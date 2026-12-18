@@ -16,9 +16,9 @@ ClockWall started as a way to rescue a 2012 Surface RT: a tablet with a slow pro
 
 ![Layout A in the morning](docs/images/layout-a-morning.png)
 
-| Big-text layout, evening | Night, with the real moon phase |
-|---|---|
-| ![Layout G](docs/images/layout-g-evening.png) | ![Layout B](docs/images/layout-b-night.png) |
+| Big-text layout, midday | Big-text layout, evening | Night, with the real moon phase |
+|---|---|---|
+| ![Layout E](docs/images/layout-e-midday.png) | ![Layout G](docs/images/layout-g-evening.png) | ![Layout B](docs/images/layout-b-night.png) |
 
 ## What it shows
 
