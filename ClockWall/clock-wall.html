@@ -1,0 +1,1854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clock wall</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#16222c;color:#eef2f3;font-family:"Segoe UI",Tahoma,Arial,sans-serif;transition:background-color 4s}
+body.night{background:#06090c}
+
+/* Photos: the new one fades in on top of the old one */
+.layer{position:absolute;left:0;top:0;width:100%;height:100%;background-size:cover;background-position:center;background-repeat:no-repeat;opacity:0;transition:opacity 2s}
+.layer.on{opacity:1}
+.layer.top{z-index:1}
+.layer:not(.on){transition:none}
+body.night .layer.on{opacity:0;transition:opacity 4s}
+
+/* Soft shade behind the clock and events */
+#scrim{position:absolute;left:0;right:0;z-index:2;pointer-events:none;transition:opacity 4s}
+body.lay-a #scrim,body.lay-b #scrim{bottom:0;height:65%;background:linear-gradient(to top,rgba(10,18,24,.7),rgba(10,18,24,0))}
+body.lay-c #scrim{top:0;height:55%;background:linear-gradient(to bottom,rgba(10,18,24,.6),rgba(10,18,24,0))}
+body.lay-d #scrim,body.night #scrim{opacity:0}
+
+/* Everything drawn over the photo */
+.ui{position:absolute;z-index:2;display:none;transition:opacity 4s}
+body.night .ui{opacity:.45}
+.pnl{background:rgba(10,18,24,.8)}
+body.night .pnl{background:rgba(6,9,12,.92)}
+.mint{color:#a8d8cc}
+.muted{color:#9fb3bd}
+.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ico svg{width:100%;height:100%;display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tap{cursor:pointer}
+
+/* Clock */
+#clock{z-index:2;text-shadow:0 2px 14px rgba(0,0,0,.4);display:block}
+#time{font-family:"Segoe UI Light","Segoe UI",sans-serif;font-weight:300;line-height:1;letter-spacing:-.02em}
+#date{color:#a8d8cc}
+#cWx{display:none;align-items:flex-end}
+#next{display:none}
+
+/* Current weather card (layouts A and B) */
+#wCard{left:5vw;top:2.9vw;padding:1.2vw 1.6vw;flex-direction:column;align-items:flex-start}
+#wRow{display:flex;align-items:center}
+#wCard .ico{width:3.4vw;height:3.4vw;margin-right:1.2vw}
+.w-temp{font-family:"Segoe UI Light","Segoe UI",sans-serif;font-weight:300;font-size:4.1vw;line-height:1;margin-right:1.2vw}
+.w-desc{font-size:1.5vw}
+.w-sub{font-size:1.2vw;color:#a8d8cc}
+
+/* A: bottom band */
+#band{left:0;right:0;bottom:0;height:10.8vw;box-sizing:border-box;padding:1.6vw 5vw}
+.b-sum{width:9.6vw;flex:none;white-space:nowrap;display:flex;flex-direction:column;justify-content:center}
+.b-card{flex:1;min-width:0;margin-left:1vw;padding:1vw 1.3vw;background:rgba(255,255,255,.07);border-radius:.75vw;display:flex;flex-direction:column;justify-content:center}
+.b-more{width:7.9vw;flex:none;margin-left:1vw;border:1px solid #4b6577;border-radius:.75vw;display:flex;flex-direction:column;align-items:center;justify-content:center}
+
+/* B: next up card, under the date */
+.n-badge{width:4vw;height:4vw;border-radius:.75vw;background:#a8d8cc;color:#10251f;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;flex:none}
+
+/* C: week strip */
+#strip{left:0;right:0;bottom:0;height:19.6vw;box-sizing:border-box;padding:1.5vw 5vw 1.6vw}
+.s-col{flex:1;min-width:0;margin-left:.75vw;padding:.9vw;border-radius:.75vw;overflow:hidden}
+.s-col.first{margin-left:0}
+.s-col.today{background:rgba(168,216,204,.14)}
+.s-wx{display:flex;align-items:center;font-size:1.2vw;margin:.5vw 0}
+.s-wx .ico{width:2vw;height:2vw;margin-right:.5vw;flex:none}
+.s-ev{margin-top:.5vw}
+
+/* D: left column */
+#col{left:0;top:0;bottom:0;width:32.2vw;box-sizing:border-box;padding:2.9vw 3.2vw;flex-direction:column;overflow:hidden}
+#colWx{display:flex;align-items:center}
+#colWx .ico{width:2.5vw;height:2.5vw;margin-right:.9vw}
+.a-day{font-size:1.1vw;color:#a8d8cc;margin:1vw 0 .15vw}
+.a-row{display:flex;align-items:baseline;padding:.45vw 0;border-bottom:1px solid #243541}
+.a-t{flex:0 0 5.1vw;font-size:1vw;color:#9fb3bd}
+.a-n{flex:1;min-width:0;font-size:1.45vw}
+
+/* Layout switches */
+body.lay-a #clock{position:absolute;left:4.7vw;bottom:4vw}
+body.lay-a.has-events #clock{bottom:13.3vw}
+body.lay-a #time{font-size:13.9vw}
+body.lay-a #date{font-size:2.5vw;margin:.4vw 0 0 .6vw}
+body.lay-a.has-weather #wCard{display:flex}
+body.lay-a.has-events #band{display:flex}
+
+body.lay-b #clock{position:absolute;left:4.7vw;bottom:4.1vw}
+body.lay-b #time{font-size:15.4vw}
+body.lay-b #date{font-size:2.6vw;margin:.4vw 0 0 .6vw}
+body.lay-b.has-weather #wCard{display:flex}
+body.lay-b.has-events #next{display:inline-flex}
+
+body.lay-c #clock{position:absolute;left:4.7vw;top:2.6vw}
+body.lay-c #time{font-size:12.4vw}
+body.lay-c #date{font-size:2.5vw;margin:.6vw 0 0 .4vw;color:#e2f3ee}
+body.lay-c.has-weather #cWx{display:block}
+body.lay-c.has-strip #strip{display:flex}
+
+body.lay-d #col{display:flex}
+body.lay-d #clock{position:static;text-shadow:none;margin-top:1.3vw}
+body.lay-d #time{font-size:9.7vw}
+body.lay-d #date{font-size:1.9vw;margin:.4vw 0 0 .3vw}
+body.lay-d #colWx{display:none}
+body.lay-d.has-weather #colWx{display:flex}
+
+/* Rain alert and air quality lines */
+.xtra{display:flex;flex-wrap:wrap;align-items:center}
+.xtra:empty{display:none}
+#wExtra{margin-top:.8vw}
+#cExtra{margin-top:.7vw;display:none}
+body.lay-c #cExtra{display:flex}
+#dExtra{margin-top:.8vw}
+.aq{display:inline-flex;align-items:center;font-size:1.05vw;margin-right:1.1vw;white-space:nowrap}
+.aq-dot{width:.8vw;height:.8vw;border-radius:50%;margin-right:.5vw;flex:none}
+.rain{display:inline-flex;align-items:center;font-size:1.05vw;color:#8fc1e6;white-space:nowrap}
+.rain .ico,#wCard .rain .ico{width:1.4vw;height:1.4vw;margin-right:.4vw}
+
+/* Countdowns, under the date */
+#cdown{display:none;margin:1.3vw 0 0 .6vw;text-shadow:none}
+body.has-cd #cdown{display:flex}
+.cd{display:flex;align-items:center;padding:.7vw 1.3vw .7vw .9vw;margin-right:.9vw;border-radius:.8vw;background:rgba(10,18,24,.62);min-width:0;max-width:24vw}
+.cd-num{min-width:3.4vw;text-align:center;margin-right:1vw;flex:none;line-height:1}
+.cd-big{font-family:"Segoe UI Light","Segoe UI",sans-serif;font-weight:300;font-size:2.7vw}
+.cd-unit{font-size:.9vw;color:#a8d8cc;margin-top:.2vw}
+.cd-title{font-size:1.35vw}
+.cd-when{font-size:.95vw;color:#9fb3bd;margin-top:.15vw}
+body.lay-d #cdown{margin-left:0}
+body.lay-d .cd{max-width:none;flex:1}
+
+/* Battery indicator, top right */
+#batt{right:1.6vw;top:1.4vw;padding:.45vw .8vw;border-radius:.6vw;align-items:center;font-size:1.05vw;background:rgba(10,18,24,.6)}
+body.has-batt #batt{display:flex}
+.bt-body{position:relative;width:2.1vw;height:1vw;border:.12vw solid currentColor;border-radius:.2vw;box-sizing:border-box;padding:.1vw}
+.bt-cap{width:.18vw;height:.45vw;background:currentColor;border-radius:0 .1vw .1vw 0;margin-right:.6vw}
+.bt-fill{height:100%;background:currentColor;border-radius:.08vw}
+#batt.low{color:#ffb4a3}
+#batt.away{color:#ffd59a}
+
+/* Big-text layouts E-H */
+#big{position:absolute;left:0;top:0;right:0;bottom:0;z-index:2;pointer-events:none}
+body.big #big{display:block}
+#big .bx{position:absolute;pointer-events:auto}
+body.big #wCard,body.big #cdown,body.big #next{display:none!important}
+body.big #batt{left:50%;right:auto;transform:translateX(-50%)}
+body.big #batt:not(.low):not(.away){display:none!important}
+.bpn{background:rgba(8,14,19,.6);border-radius:1.4vw}
+.bdk{background:rgba(8,14,19,.8);border-radius:1.6vw}
+.bmint{color:#a8d8cc}.bmut{color:#a9bcc5}.bblue{color:#9fd3f5}
+.bl{font-family:"Segoe UI Light","Segoe UI",sans-serif;font-weight:300;line-height:1}
+.ell2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-height:2.3em;padding-bottom:.18em}
+#big .ell{padding-bottom:.2em;margin-bottom:-.08em}
+.bdots{position:absolute;right:3.2vw;top:2.2vw;display:flex}
+.bdot{width:1vw;height:1vw;border-radius:50%;margin-left:.9vw;background:rgba(255,255,255,.28)}
+.bdot.on{background:#a8d8cc}
+body.lay-e #clock,body.lay-f #clock{position:absolute;left:4.4vw}
+body.lay-e #clock{bottom:3.8vw}
+body.lay-e #time{font-size:19.8vw;letter-spacing:-.03em}
+body.lay-e #date{font-size:3.66vw;margin:1vw 0 0 .7vw}
+body.lay-f #clock{bottom:4.1vw}
+body.lay-f #time{font-size:16.8vw}
+body.lay-f #date{font-size:3.37vw;margin:1vw 0 0 .6vw}
+body.lay-g #clock,body.lay-h #clock{position:absolute;left:4.4vw;top:2.6vw}
+body.lay-g #time{font-size:21.2vw;letter-spacing:-.03em}
+body.lay-g #date{font-size:3.8vw;margin:.9vw 0 0 .7vw}
+body.lay-h #time{font-size:18.3vw}
+body.lay-h #date{font-size:3.5vw;margin:.7vw 0 0 .7vw}
+body.lay-e #scrim{top:auto;bottom:0;height:72%;background:linear-gradient(to top,rgba(8,14,19,.86),rgba(8,14,19,0))}
+body.lay-f #scrim{top:auto;bottom:0;height:70%;right:auto;width:56%;background:linear-gradient(to top,rgba(8,14,19,.82),rgba(8,14,19,0))}
+body.lay-g #scrim,body.lay-h #scrim{top:0;bottom:0;height:auto;background:linear-gradient(to bottom,rgba(8,14,19,.72),rgba(8,14,19,0) 62%),linear-gradient(to top,rgba(8,14,19,.7),rgba(8,14,19,0) 48%)}
+body.big #clock{text-shadow:0 2px 4px rgba(0,0,0,.35),0 2px 18px rgba(0,0,0,.45)}
+body.big #date{color:#eef6f4;text-shadow:0 1px 3px rgba(0,0,0,.6),0 2px 14px rgba(0,0,0,.45)}
+
+/* Week view */
+#week{position:absolute;left:0;top:0;right:0;bottom:0;z-index:5;background:rgba(6,10,14,.72);display:none}
+#week.open{display:block}
+#wkSheet{position:absolute;left:5vw;right:5vw;top:3.2vw;bottom:3.2vw;box-sizing:border-box;padding:2vw 2.3vw 1.6vw;background:#0f1a22;border-radius:1.2vw;display:flex;flex-direction:column}
+#wkGrid{flex:1;min-height:0;display:flex;margin:1.4vw 0}
+.k-col{flex:1;min-width:0;margin-left:.75vw;padding:1vw .9vw;border-radius:.9vw;overflow:hidden}
+.k-col.first{margin-left:0}
+.k-col.today{background:rgba(168,216,204,.1)}
+.k-wx{display:flex;align-items:center;font-size:1.05vw;color:#c9d6dc;padding:.4vw 0 .6vw;margin-bottom:.6vw;border-bottom:1px solid #243541}
+.k-wx .ico{width:1.6vw;height:1.6vw;margin-right:.45vw;flex:none}
+.k-ev{padding:.65vw .75vw;border-radius:.6vw;background:rgba(255,255,255,.07);margin-bottom:.6vw}
+.k-ev.all{background:#a8d8cc;color:#10251f}
+.k-t{font-size:.95vw;color:#a8d8cc}
+.k-ev.all .k-t{color:#2c5a4e}
+.k-n{font-size:1.2vw;line-height:1.3}
+.wkBtn{font:inherit;font-size:1.25vw;color:#eef2f3;background:#2a3d4b;border:1px solid #4b6577;border-radius:.75vw;padding:.8vw 1.5vw;cursor:pointer}
+
+/* Settings */
+#tapBar{position:fixed;right:18px;top:16px;z-index:6;display:none}
+#tapBar button{font:inherit;font-size:16px;color:#eef2f3;background:rgba(10,18,24,.85);border:1px solid #4b6577;padding:10px 18px;min-height:44px;margin-left:10px}
+button{font:inherit;font-size:16px;color:#eef2f3;background:#2a3d4b;border:1px solid #4b6577;padding:10px 16px;cursor:pointer}
+button:hover{background:#38505f}
+select{font:inherit;font-size:16px;color:#eef2f3;background:#2a3d4b;border:1px solid #4b6577;padding:9px 10px}
+#panel{position:fixed;left:0;top:0;right:0;bottom:0;z-index:7;background:#0f1a22;display:none;overflow:auto}
+#panel .wrap{max-width:560px;margin:0 auto;padding:84px 24px 50px}
+#panelBar{position:fixed;left:0;right:0;top:0;z-index:8;background:#0f1a22;border-bottom:1px solid #243541}
+#panelBar .in{max-width:560px;margin:0 auto;padding:12px 24px;display:flex;align-items:center}
+#back{display:inline-flex;align-items:center;min-height:44px}
+#back svg{width:18px;height:18px;margin-right:6px;fill:none;stroke:#eef2f3;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#panel h2{margin:0 0 6px;font-weight:300;font-size:30px}
+#panel h3{margin:30px 0 4px;font-weight:600;font-size:17px;color:#a8d8cc}
+#panel .row{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid #243541}
+#panel .note{font-size:14px;color:#8ea2ad;margin:8px 0 0}
+#panel .btns button{margin-left:8px}
+#file{display:none}
+</style>
+</head>
+<body class="lay-a">
+<div class="layer" id="a"></div>
+<div class="layer" id="b"></div>
+<div id="scrim"></div>
+
+<div id="wCard" class="ui pnl"><div id="wRow"></div><div id="wExtra" class="xtra"></div></div>
+<div id="batt" class="ui" aria-live="polite"></div>
+<div id="band" class="ui pnl tap"></div>
+<div id="strip" class="ui pnl tap"></div>
+<div id="big" class="ui"></div>
+<div id="col" class="ui pnl">
+  <div id="colWx"></div>
+  <div id="dExtra" class="xtra"></div>
+  <div id="colClock"></div>
+  <div id="agenda" class="tap"></div>
+</div>
+
+<div id="clock" class="ui">
+  <div style="display:flex;align-items:flex-end">
+    <div id="time">--:--</div>
+    <div style="margin:0 0 1.4vw 2vw"><div id="cWx"></div><div id="cExtra" class="xtra"></div></div>
+  </div>
+  <div id="date"></div>
+  <div id="cdown"></div>
+  <div id="next" class="pnl tap" style="margin:1.9vw 0 0 .6vw;align-items:center;padding:1vw 1.6vw 1vw 1.2vw;border-radius:.9vw;text-shadow:none"></div>
+</div>
+
+<div id="week">
+  <div id="wkSheet" role="dialog" aria-label="This week's events">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <div><span style="font-size:2.35vw;font-weight:300">This week</span> <span id="wkSub" class="muted" style="font-size:1.25vw;margin-left:1.2vw"></span></div>
+      <div style="display:flex;align-items:center">
+        <span id="wkSynced" class="muted" style="font-size:1vw;margin-right:1vw"></span>
+        <button id="wkSync" class="wkBtn" style="margin-right:.75vw">Sync</button>
+        <button id="wkClose" class="wkBtn">Close</button>
+      </div>
+    </div>
+    <div id="wkGrid"></div>
+    <div style="font-size:1vw;color:#6f8793">Goes back to the photo wall by itself after 30 seconds.</div>
+  </div>
+</div>
+
+<div id="tapBar"><button id="fsBtn">Full screen</button><button id="gear">Settings</button></div>
+
+<div id="panel">
+  <div id="panelBar"><div class="in">
+    <button id="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button>
+    <span style="font-size:22px;font-weight:300;margin-left:16px">Settings</span>
+  </div></div>
+  <div class="wrap">
+
+    <h3>Layout</h3>
+    <div class="row"><span>Layout</span><select id="laySel">
+      <optgroup label="Standard">
+        <option value="a">A · Bottom band</option>
+        <option value="b">B · Next up only</option>
+        <option value="c">C · Week strip with weather</option>
+        <option value="d">D · Left column</option>
+      </optgroup>
+      <optgroup label="Big text, readable from across the room">
+        <option value="e">E · One big next-up</option>
+        <option value="f">F · Big list, three events</option>
+        <option value="g">G · Rotating spotlight</option>
+        <option value="h">H · Three big tiles</option>
+      </optgroup>
+    </select></div>
+    <p class="note">Tap the events on the wall to see the whole week.</p>
+
+    <h3>Photos</h3>
+    <div class="row"><span id="count">Showing built-in scenes</span>
+      <span class="btns"><button id="nextBtn">Next photo</button><button id="pick">Choose photos</button></span></div>
+
+    <div class="row" id="sceneRow"><span>Built-in scenes</span><select id="sceneModeSel">
+      <option value="sun">Follow the sun (one scene)</option>
+      <option value="rotate">Rotate scenes</option>
+    </select></div>
+    <div class="row" id="pickRow"><span>Scene</span><select id="scenePickSel">
+      <option value="daily">A different one each day</option>
+      <option value="0">Misty hills</option>
+      <option value="1">Lake</option>
+      <option value="3">Seaside</option>
+      <option value="4">Pine forest</option>
+      <option value="5">Dunes</option>
+    </select></div>
+    <div class="row" id="intRow"><span>Change the picture every</span><select id="intSel">
+      <option value="15000">15 seconds</option>
+      <option value="30000">30 seconds</option>
+      <option value="60000">1 minute</option>
+      <option value="120000">2 minutes</option>
+      <option value="300000">5 minutes</option>
+      <option value="600000">10 minutes</option>
+      <option value="1800000">30 minutes</option>
+      <option value="3600000">1 hour</option>
+    </select></div>
+    <p class="note">Without photos, the wall shows built-in scenes. In Follow the sun, one scene stays up and its light, sun and moon follow the time of day. Add photos with the button, or list them in photos.js.</p>
+
+    <h3>Clock</h3>
+    <div class="row"><span>Time format</span><button id="fmt">12-hour</button></div>
+
+    <h3>Calendar</h3>
+    <div class="row"><span>Show this week's events</span><button id="evBtn">On</button></div>
+    <div class="row"><span>Get the latest events and weather</span><button id="evRefresh">Update now</button></div>
+    <p class="note" id="evStatus">No calendar yet.</p>
+
+    <h3>Countdowns</h3>
+    <div class="row"><span>Count down to</span><select id="cdSel">
+      <option value="mark">Events marked with *</option>
+      <option value="allday">All all-day events</option>
+      <option value="off">Nothing (off)</option>
+    </select></div>
+    <p class="note">To mark an event, start its title with * in Google Calendar, like *Amma's birthday. The * isn't shown on the wall. Countdowns look up to 90 days ahead.</p>
+
+    <h3>Weather</h3>
+    <div class="row"><span>Show the weather</span><button id="wBtn">On</button></div>
+    <div class="row"><span>Rain alert for the next 12 hours</span><button id="rainBtn">On</button></div>
+    <div class="row"><span>Air quality (AQI)</span><button id="aqBtn">On</button></div>
+    <p class="note" id="wStatus">No weather yet.</p>
+    <p class="note" id="aqStatus"></p>
+
+    <h3>Battery</h3>
+    <div class="row"><span>Show the battery</span><button id="bBtn">On</button></div>
+    <p class="note" id="bStatus">No battery reading yet.</p>
+
+    <h3>Night dimming</h3>
+    <div class="row"><span>Dim at night</span><button id="nightBtn">On</button></div>
+    <div class="row"><span>Start dimming</span><select id="nFrom"></select></div>
+    <div class="row"><span>Back to photos</span><select id="nTo"></select></div>
+    <div class="row"><span>Try it for 10 seconds</span><button id="preview">Preview night</button></div>
+    <p class="note">At night the photos fade out and everything on screen turns dim.</p>
+
+    <h3>Display</h3>
+    <div class="row"><span>Fill the screen</span><button id="full">Fullscreen</button></div>
+
+    <div class="row" style="border:0;padding-top:30px"><span></span><button id="close">Done</button></div>
+  </div>
+</div>
+<input type="file" id="file" accept="image/*" multiple>
+
+<!-- Optional: a photos.js next to this file, e.g.  var PHOTOS=["photos/a.jpg","photos/b.jpg"]; -->
+<script src="photos.js"></script>
+<script>
+/*ICAL-START*/
+// Small iCalendar reader: expands repeating events into a time window.
+// Times with a TZID use that zone's fixed offset when it has no daylight saving
+// (e.g. Asia/Kolkata); otherwise they are read as the tablet's local time.
+var ICAL = (function () {
+  var DAYMAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
+
+  function unfold(text) {
+    return text.replace(/\r\n[ \t]/g, "").replace(/\n[ \t]/g, "").split(/\r?\n/);
+  }
+
+  function parseLine(line) {
+    var inQ = false, i, c;
+    for (i = 0; i < line.length; i++) {
+      c = line.charAt(i);
+      if (c === '"') { inQ = !inQ; } else if (c === ":" && !inQ) { break; }
+    }
+    var parts = line.substring(0, i).split(";"), params = {};
+    for (var j = 1; j < parts.length; j++) {
+      var eq = parts[j].indexOf("=");
+      if (eq > 0) { params[parts[j].substring(0, eq).toUpperCase()] = parts[j].substring(eq + 1).replace(/^"|"$/g, ""); }
+    }
+    return { name: parts[0].toUpperCase(), params: params, value: line.substring(i + 1) };
+  }
+
+  function unescapeText(s) {
+    return s.replace(/\\[nN]/g, " ").replace(/\\([,;\\])/g, "$1");
+  }
+
+  function parseOffset(v) {
+    var m = /^([+-])(\d\d)(\d\d)/.exec(v);
+    if (!m) { return null; }
+    var mins = parseInt(m[2], 10) * 60 + parseInt(m[3], 10);
+    return m[1] === "-" ? -mins : mins;
+  }
+
+  function parseDate(value, params, zones) {
+    var v = value, y = +v.substr(0, 4), mo = +v.substr(4, 2) - 1, d = +v.substr(6, 2);
+    if (params.VALUE === "DATE" || /^\d{8}$/.test(v)) { return { date: new Date(y, mo, d), allDay: true }; }
+    var h = +v.substr(9, 2), mi = +v.substr(11, 2), s = +v.substr(13, 2);
+    if (v.charAt(15) === "Z") { return { date: new Date(Date.UTC(y, mo, d, h, mi, s)), allDay: false }; }
+    if (params.TZID && typeof zones[params.TZID] === "number") {
+      return { date: new Date(Date.UTC(y, mo, d, h, mi, s) - zones[params.TZID] * 60000), allDay: false };
+    }
+    return { date: new Date(y, mo, d, h, mi, s), allDay: false };
+  }
+
+  function parseDuration(v) {
+    var m = /^([+-])?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(v);
+    if (!m) { return 0; }
+    var ms = ((+(m[2] || 0) * 7 + +(m[3] || 0)) * 86400 + +(m[4] || 0) * 3600 + +(m[5] || 0) * 60 + +(m[6] || 0)) * 1000;
+    return m[1] === "-" ? -ms : ms;
+  }
+
+  function parseRule(v, zones) {
+    var r = { INTERVAL: 1 }, parts = v.split(";");
+    for (var i = 0; i < parts.length; i++) {
+      var kv = parts[i].split("="), k = kv[0].toUpperCase(), val = kv[1] || "";
+      if (k === "FREQ") { r.FREQ = val.toUpperCase(); }
+      else if (k === "INTERVAL") { r.INTERVAL = parseInt(val, 10) || 1; }
+      else if (k === "COUNT") { r.COUNT = parseInt(val, 10); }
+      else if (k === "UNTIL") { r.UNTIL = parseDate(val, {}, zones).date; }
+      else if (k === "BYDAY") { r.BYDAY = val.toUpperCase().split(","); }
+      else if (k === "BYMONTHDAY") { r.BYMONTHDAY = val.split(","); }
+      else if (k === "BYMONTH") { r.BYMONTH = val.split(","); }
+    }
+    return r;
+  }
+
+  function daysInMonth(y, m) { return new Date(y, m + 1, 0).getDate(); }
+
+  // Day numbers in month m of year y that the rule picks (sorted)
+  function monthDays(y, m, rule, defDay) {
+    var dim = daysInMonth(y, m), out = [], i, n;
+    if (rule.BYDAY) {
+      for (i = 0; i < rule.BYDAY.length; i++) {
+        var mt = /^([+-]?\d+)?([A-Z]{2})$/.exec(rule.BYDAY[i]);
+        if (!mt || DAYMAP[mt[2]] === undefined) { continue; }
+        var wd = DAYMAP[mt[2]], all = [];
+        for (n = 1; n <= dim; n++) { if (new Date(y, m, n).getDay() === wd) { all.push(n); } }
+        if (mt[1]) {
+          var ord = parseInt(mt[1], 10), pick = ord > 0 ? all[ord - 1] : all[all.length + ord];
+          if (pick) { out.push(pick); }
+        } else {
+          out = out.concat(all);
+        }
+      }
+    } else if (rule.BYMONTHDAY) {
+      for (i = 0; i < rule.BYMONTHDAY.length; i++) {
+        n = parseInt(rule.BYMONTHDAY[i], 10);
+        if (n < 0) { n = dim + 1 + n; }
+        if (n >= 1 && n <= dim) { out.push(n); }
+      }
+    } else if (defDay <= dim) {
+      out.push(defDay);
+    }
+    out.sort(function (a, b) { return a - b; });
+    return out;
+  }
+
+  // All start dates of a repeating event, up to limit
+  function occurrences(start, rule, limit) {
+    var res = [], count = 0, stop = false;
+    var sy = start.getFullYear(), sm = start.getMonth(), sd = start.getDate();
+    var sh = start.getHours(), smi = start.getMinutes(), ss = start.getSeconds();
+    var iv = rule.INTERVAL, guard = 0, i, k;
+
+    function emit(dt) {
+      if (dt < start) { return; }
+      if ((rule.UNTIL && dt > rule.UNTIL) || dt > limit) { stop = true; return; }
+      count++;
+      if (rule.COUNT && count > rule.COUNT) { stop = true; return; }
+      res.push(dt);
+    }
+
+    if (rule.FREQ === "DAILY") {
+      for (k = 0; !stop && guard < 20000; k += iv, guard++) {
+        var dd = new Date(sy, sm, sd + k, sh, smi, ss);
+        if (rule.BYDAY) {
+          var ok = false;
+          for (i = 0; i < rule.BYDAY.length; i++) { if (DAYMAP[rule.BYDAY[i].slice(-2)] === dd.getDay()) { ok = true; } }
+          if (!ok) { if (dd > limit) { break; } continue; }
+        }
+        emit(dd);
+      }
+    } else if (rule.FREQ === "WEEKLY") {
+      var off = (start.getDay() + 6) % 7, wdays = [];
+      if (rule.BYDAY) {
+        for (i = 0; i < rule.BYDAY.length; i++) {
+          var code = rule.BYDAY[i].slice(-2);
+          if (DAYMAP[code] !== undefined) { wdays.push((DAYMAP[code] + 6) % 7); }
+        }
+      }
+      if (!wdays.length) { wdays.push(off); }
+      wdays.sort(function (a, b) { return a - b; });
+      for (k = 0; !stop && guard < 5000; k += iv, guard++) {
+        for (i = 0; i < wdays.length && !stop; i++) {
+          emit(new Date(sy, sm, sd - off + k * 7 + wdays[i], sh, smi, ss));
+        }
+      }
+    } else if (rule.FREQ === "MONTHLY") {
+      for (k = 0; !stop && guard < 3000; k += iv, guard++) {
+        var first = new Date(sy, sm + k, 1);
+        if (first > limit) { break; }
+        var days = monthDays(first.getFullYear(), first.getMonth(), rule, sd);
+        for (i = 0; i < days.length && !stop; i++) {
+          emit(new Date(first.getFullYear(), first.getMonth(), days[i], sh, smi, ss));
+        }
+      }
+    } else if (rule.FREQ === "YEARLY") {
+      var months = [];
+      if (rule.BYMONTH) { for (i = 0; i < rule.BYMONTH.length; i++) { months.push(parseInt(rule.BYMONTH[i], 10) - 1); } }
+      else { months.push(sm); }
+      months.sort(function (a, b) { return a - b; });
+      for (k = 0; !stop && guard < 500; k += iv, guard++) {
+        var yr = sy + k;
+        if (new Date(yr, 0, 1) > limit) { break; }
+        for (var mi = 0; mi < months.length && !stop; mi++) {
+          var md = monthDays(yr, months[mi], rule, sd);
+          for (i = 0; i < md.length && !stop; i++) { emit(new Date(yr, months[mi], md[i], sh, smi, ss)); }
+        }
+      }
+    } else {
+      emit(start);
+    }
+    return res;
+  }
+
+  function parse(text) {
+    var lines = unfold(text), zones = {}, events = [], ev = null, tz = null, depth = 0, i, p;
+    for (i = 0; i < lines.length; i++) {
+      if (!lines[i]) { continue; }
+      p = parseLine(lines[i]);
+      if (p.name === "BEGIN") {
+        if (p.value === "VEVENT") { ev = { exdates: [], lines: [] }; depth = 0; }
+        else if (p.value === "VTIMEZONE") { tz = { id: null, offset: null, dst: false }; }
+        else if (ev) { depth++; }
+        else if (tz && p.value === "DAYLIGHT") { tz.dst = true; }
+        continue;
+      }
+      if (p.name === "END") {
+        if (p.value === "VEVENT" && ev) { events.push(ev); ev = null; }
+        else if (p.value === "VTIMEZONE" && tz) { if (tz.id) { zones[tz.id] = tz.dst ? null : tz.offset; } tz = null; }
+        else if (ev && depth > 0) { depth--; }
+        continue;
+      }
+      if (ev && depth === 0) { ev.lines.push(p); }
+      else if (tz) {
+        if (p.name === "TZID") { tz.id = p.value; }
+        else if (p.name === "TZOFFSETTO" && !tz.dst) { tz.offset = parseOffset(p.value); }
+      }
+    }
+    // Read event properties once all time zones are known
+    for (i = 0; i < events.length; i++) {
+      var e = events[i];
+      for (var j = 0; j < e.lines.length; j++) {
+        p = e.lines[j];
+        if (p.name === "SUMMARY") { e.title = unescapeText(p.value); }
+        else if (p.name === "UID") { e.uid = p.value; }
+        else if (p.name === "STATUS") { e.status = p.value.toUpperCase(); }
+        else if (p.name === "DTSTART") { var st = parseDate(p.value, p.params, zones); e.start = st.date; e.allDay = st.allDay; }
+        else if (p.name === "DTEND") { e.end = parseDate(p.value, p.params, zones).date; }
+        else if (p.name === "DURATION") { e.duration = parseDuration(p.value); }
+        else if (p.name === "RRULE") { e.rule = parseRule(p.value, zones); }
+        else if (p.name === "RECURRENCE-ID") { e.recurId = parseDate(p.value, p.params, zones).date.getTime(); }
+        else if (p.name === "EXDATE") {
+          var vals = p.value.split(",");
+          for (var x = 0; x < vals.length; x++) { e.exdates.push(parseDate(vals[x], p.params, zones).date.getTime()); }
+        }
+      }
+      e.lines = null;
+    }
+    return events;
+  }
+
+  // Events that overlap [from, to), as {title, start, end, allDay} with ms times
+  function expand(text, from, to) {
+    var events = parse(text), moved = {}, out = [], i, e;
+    for (i = 0; i < events.length; i++) {
+      e = events[i];
+      if (e.recurId !== undefined && e.uid) { moved[e.uid + "|" + e.recurId] = true; }
+    }
+    function add(e, s) {
+      var dur = e.end ? e.end - e.start : (e.duration !== undefined ? e.duration : (e.allDay ? 86400000 : 0));
+      var st = s.getTime(), en = st + dur;
+      if ((en > from.getTime() || st >= from.getTime()) && st < to.getTime()) {
+        out.push({ title: e.title || "(No title)", start: st, end: en, allDay: !!e.allDay });
+      }
+    }
+    for (i = 0; i < events.length; i++) {
+      e = events[i];
+      if (!e.start || e.status === "CANCELLED") { continue; }
+      if (e.recurId !== undefined || !e.rule) { add(e, e.start); continue; }
+      var starts = occurrences(e.start, e.rule, to);
+      for (var j = 0; j < starts.length; j++) {
+        var ms = starts[j].getTime(), skip = false;
+        for (var x = 0; x < e.exdates.length; x++) { if (e.exdates[x] === ms) { skip = true; } }
+        if (!skip && !moved[(e.uid || "") + "|" + ms]) { add(e, starts[j]); }
+      }
+    }
+    out.sort(function (a, b) { return a.start - b.start || (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0); });
+    return out;
+  }
+
+  return { expand: expand };
+})();
+/*ICAL-END*/
+</script>
+<script>
+(function () {
+  var DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  var MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  var INTERVALS = [15000, 30000, 60000, 120000, 300000, 600000, 1800000, 3600000];
+  var DATA_REFRESH = 300000;     // ms between re-reading calendar.js and weather.js
+  var WEEK = 7 * 86400000;       // events starting within 7 days
+  var WEEK_CLOSE = 30000;        // the week view closes itself after this long
+  var $ = function (id) { return document.getElementById(id); };
+  var layers = [$("a"), $("b")], cur = 0, list = [], idx = -1, timer = null, gearTimer = null, fadeTimer = null, weekTimer = null;
+  var preview = false, isNight = false, lastMinute = -1;
+  var events = [], evUpdated = 0, fileEvents = 0;
+
+  function load(k, d) { try { var v = window.localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
+  function save(k, v) { try { window.localStorage.setItem(k, String(v)); } catch (e) {} }
+
+  var h24 = load("h24", "0") === "1";
+  var nightOn = load("nightOn", "1") === "1";
+  var showEvents = load("showEvents", "1") === "1";
+  var showWeather = load("showWeather", "1") === "1";
+  var showBattery = load("showBattery", "1") === "1";
+  var showRain = load("showRain", "1") === "1";
+  var showAq = load("showAq", "1") === "1";
+  var cdMode = load("cdMode", "mark");
+  if (cdMode !== "mark" && cdMode !== "allday" && cdMode !== "off") { cdMode = "mark"; }
+  var CD_AHEAD = 90 * 86400000;   // countdowns look this far ahead
+  var cdEvents = [];
+  var sceneMode = load("sceneMode", "sun");      // "sun": one scene that follows the time of day; "rotate": cycle scenes
+  if (sceneMode !== "sun" && sceneMode !== "rotate") { sceneMode = "sun"; }
+  var scenePick = load("scenePick", "daily");    // "daily" or a scene number
+  if (!/^(daily|0|1|3|4|5)$/.test(scenePick)) { scenePick = "daily"; }
+  var INTERVAL = parseInt(load("interval", "120000"), 10);   // ms between pictures
+  if (INTERVALS.indexOf(INTERVAL) < 0) { INTERVAL = 120000; }
+  var layout = load("layout", "a");
+  if ("abcdefgh".indexOf(layout) < 0 || layout.length !== 1) { layout = "a"; }
+  var nFrom = parseInt(load("nFrom", "22"), 10);
+  var nTo = parseInt(load("nTo", "6"), 10);
+
+  // ---------- Helpers ----------
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+  function hourLabel(h) { var s = h % 12; if (s === 0) { s = 12; } return s + ":00 " + (h < 12 ? "am" : "pm"); }
+  function timeLabel(d, full) {
+    var h = d.getHours(), m = d.getMinutes();
+    if (h24) { return pad(h) + ":" + pad(m); }
+    var s = h % 12; if (s === 0) { s = 12; }
+    return s + (m || full ? ":" + pad(m) : "") + " " + (h < 12 ? "am" : "pm");
+  }
+  function rangeLabel(ev) {
+    if (ev.allDay) { return "All day"; }
+    var s = new Date(ev.start), e = new Date(ev.end);
+    if (ev.end <= ev.start) { return timeLabel(s); }
+    if (h24) { return timeLabel(s) + " – " + timeLabel(e); }
+    var a = timeLabel(s, true), b = timeLabel(e, true);
+    if ((s.getHours() < 12) === (e.getHours() < 12)) { a = a.replace(/ (am|pm)$/, ""); }
+    return a + " – " + b;
+  }
+  function midnight(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
+  function dayDiff(d, today) { return Math.round((midnight(d) - today) / 86400000); }
+  function dayLabel(d, today) {
+    var diff = dayDiff(d, today);
+    if (diff <= 0) { return "Today"; }
+    if (diff === 1) { return "Tomorrow"; }
+    return DAYS[d.getDay()] + " " + d.getDate();
+  }
+  function shortDay(d, today) { var diff = dayDiff(d, today); return diff <= 0 ? "Today" : (diff === 1 ? "Tomorrow" : DAYS[d.getDay()].slice(0, 3) + " " + d.getDate()); }
+  function longDay(d, today) { var diff = dayDiff(d, today); return diff <= 0 ? "Today" : (diff === 1 ? "Tomorrow" : DAYS[d.getDay()].slice(0, 3) + " " + d.getDate() + " " + MONTHS[d.getMonth()].slice(0, 3)); }
+  function whenLabel(ev, now) { return ev.allDay ? "All day" : (ev.start <= now ? "Now" : timeLabel(new Date(ev.start))); }
+  function el(tag, cls, text, style) {
+    var e = document.createElement(tag);
+    if (cls) { e.className = cls; }
+    if (text !== undefined && text !== null) { e.textContent = text; }
+    if (style) { e.style.cssText = style; }
+    return e;
+  }
+  function clear(node) { while (node.firstChild) { node.removeChild(node.firstChild); } return node; }
+  function stop(ev) {
+    ev = ev || window.event;
+    if (ev.stopPropagation) { ev.stopPropagation(); } else { ev.cancelBubble = true; }
+  }
+  function stamp(v) {
+    var m = /^(\d+)-(\d+)-(\d+)(?: (\d+):(\d+):(\d+))?/.exec(v || "");
+    return m ? new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)) : null;
+  }
+
+  // ---------- Weather icons and codes ----------
+  var ICONS = {
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+    moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+    partly: '<circle cx="8.5" cy="8.5" r="3"/><path d="M8.5 2.5V4M2.5 8.5H4M4.3 4.3l1 1M12.7 4.3l-1 1"/><path d="M9 19h8.5a3.5 3.5 0 0 0 .4-6.98A5 5 0 0 0 8.6 12.7 3.2 3.2 0 0 0 9 19z"/>',
+    cloud: '<path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 9.6 4.2 4.2 0 0 0 7 18z"/>',
+    fog: '<path d="M7 11h10a3.5 3.5 0 0 0 .3-6.98A5.5 5.5 0 0 0 6.6 4.3 3.4 3.4 0 0 0 7 11z"/><path d="M4 15h16M6 18.5h12M8 22h8"/>',
+    rain: '<path d="M7 14h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 5.6 4.2 4.2 0 0 0 7 14z"/><path d="M8.5 17l-1 3M12.5 17l-1 3M16.5 17l-1 3"/>',
+    storm: '<path d="M7 14h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 5.6 4.2 4.2 0 0 0 7 14z"/><path d="M12.5 15.5l-2 3h3l-2 3.5"/>',
+    snow: '<path d="M7 14h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 5.6 4.2 4.2 0 0 0 7 14z"/><path d="M8 18h.01M12 18h.01M16 18h.01M10 21h.01M14 21h.01" stroke-width="2.4"/>'
+  };
+  ICONS.cal = '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>';
+  ICONS.gift = '<rect x="3.5" y="9" width="17" height="11" rx="1.5"/><path d="M2.5 6h19v3h-19zM12 6v14M12 6c-1.5-3-5-3-5-1s3 1 5 1zM12 6c1.5-3 5-3 5-1s-3 1-5 1z"/>';
+
+  function wmo(code, isDay) {
+    if (code === 0) { return { icon: isDay === 0 ? "moon" : "sun", text: "Clear" }; }
+    if (code === 1) { return { icon: isDay === 0 ? "moon" : "sun", text: "Mostly clear" }; }
+    if (code === 2) { return { icon: "partly", text: "Partly cloudy" }; }
+    if (code === 3) { return { icon: "cloud", text: "Cloudy" }; }
+    if (code === 45 || code === 48) { return { icon: "fog", text: "Fog" }; }
+    if (code >= 51 && code <= 57) { return { icon: "rain", text: "Drizzle" }; }
+    if (code === 65) { return { icon: "rain", text: "Heavy rain" }; }
+    if (code >= 61 && code <= 67) { return { icon: "rain", text: "Rain" }; }
+    if (code >= 71 && code <= 77) { return { icon: "snow", text: "Snow" }; }
+    if (code >= 80 && code <= 82) { return { icon: "rain", text: "Showers" }; }
+    if (code === 85 || code === 86) { return { icon: "snow", text: "Snow showers" }; }
+    if (code >= 95) { return { icon: "storm", text: "Thunderstorm" }; }
+    return { icon: "cloud", text: "" };
+  }
+  function icon(name, cls) {
+    var d = el("div", "ico" + (cls ? " " + cls : ""));
+    d.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + "</svg>";
+    return d;
+  }
+
+  // ---------- Data for the next 7 days ----------
+  function buildWeek() {
+    var nowD = new Date(), now = nowD.getTime(), today = midnight(nowD), i, j;
+    var up = [], days = [];
+    for (i = 0; i < events.length; i++) {
+      var e = events[i];
+      if ((e.end > now || e.start >= now) && e.start < now + WEEK) { up.push(e); }
+    }
+    for (i = 0; i < 7; i++) {
+      var d = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate() + i);
+      days.push({ date: d, start: d.getTime(), end: new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime(), events: [], wx: null });
+    }
+    // An event shows on each day it covers (multi-day trips too)
+    for (i = 0; i < up.length; i++) {
+      for (j = 0; j < 7; j++) {
+        var st = up[i].start, en = Math.max(up[i].end, up[i].start + 1);
+        if (st < days[j].end && en > days[j].start && (j === 0 ? en > now || st >= now : true)) { days[j].events.push(up[i]); }
+      }
+    }
+    var W = window.WEATHER, cur = null;
+    if (W && W.daily && W.daily.time) {
+      for (i = 0; i < W.daily.time.length; i++) {
+        var wd = stamp(W.daily.time[i]);
+        if (!wd) { continue; }
+        for (j = 0; j < 7; j++) {
+          if (wd.getTime() === days[j].start) {
+            days[j].wx = {
+              code: W.daily.weather_code[i],
+              max: Math.round(W.daily.temperature_2m_max[i]),
+              min: Math.round(W.daily.temperature_2m_min[i]),
+              rain: W.daily.precipitation_probability_max ? W.daily.precipitation_probability_max[i] : null
+            };
+          }
+        }
+      }
+      var upd = stamp(window.WEATHER_UPDATED);
+      if (W.current && upd && now - upd.getTime() < 3 * 3600000) {
+        var w = wmo(W.current.weather_code, W.current.is_day);
+        cur = { temp: Math.round(W.current.temperature_2m), icon: w.icon, text: w.text };
+      }
+    }
+    return { now: now, today: today, up: up, days: days, cur: cur, hasWx: showWeather && !!(cur || days[0].wx || window.AIR) };
+  }
+
+  // ---------- Rain alert, from the hourly forecast ----------
+  function isoLocal(v) {
+    var m = /^(\d+)-(\d+)-(\d+)T(\d+):(\d+)/.exec(v || "");
+    return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) : null;
+  }
+  function hourText(d) { return h24 ? pad(d.getHours()) + ":00" : timeLabel(d); }
+  function rainAlert() {
+    var W = window.WEATHER, upd = stamp(window.WEATHER_UPDATED), now = new Date().getTime(), i;
+    if (!W || !W.hourly || !W.hourly.time || !W.hourly.precipitation_probability) { return null; }
+    if (!upd || now - upd.getTime() > 3 * 3600000) { return null; }
+    var H = W.hourly, start = -1;
+    for (i = 0; i < H.time.length; i++) {
+      var t = isoLocal(H.time[i]);
+      if (t && t.getTime() + 3600000 > now) { start = i; break; }
+    }
+    if (start < 0) { return null; }
+    var end = Math.min(H.time.length, start + 12), best = -1, first = -1, last = -1;
+    for (i = start; i < end; i++) {
+      var pr = H.precipitation_probability[i] || 0;
+      if (pr > best) { best = pr; }
+      if (pr >= 50) { if (first < 0) { first = i; } last = i; }
+    }
+    var rainNow = (H.precipitation_probability[start] || 0) >= 50 || (H.precipitation && (H.precipitation[start] || 0) >= 0.3);
+    if (rainNow) { return "Rain likely now"; }
+    if (first >= 0) {
+      var a = isoLocal(H.time[first]), b = isoLocal(H.time[last]);
+      var pmax = 0;
+      for (i = first; i <= last; i++) { pmax = Math.max(pmax, H.precipitation_probability[i] || 0); }
+      if (last > first) {
+        var bEnd = new Date(b.getTime() + 3600000);
+        return "Rain likely " + hourText(a).replace(/ (am|pm)$/, (a.getHours() < 12) === (bEnd.getHours() < 12) ? "" : " $1") + " \u2013 " + hourText(bEnd) + " (" + Math.round(pmax) + "%)";
+      }
+      return "Rain likely around " + hourText(a) + " (" + Math.round(pmax) + "%)";
+    }
+    if (best >= 30) {
+      for (i = start; i < end; i++) { if ((H.precipitation_probability[i] || 0) === best) { break; } }
+      return "Rain possible around " + hourText(isoLocal(H.time[i])) + " (" + Math.round(best) + "%)";
+    }
+    return null;
+  }
+
+  // ---------- Air quality on India's national AQI scale (CPCB) ----------
+  // Sub-index from 24-hour average PM2.5 and PM10; the AQI is the higher of the two.
+  var PM25 = [0, 30, 60, 90, 120, 250, 380], PM10 = [0, 50, 100, 250, 350, 430, 510], IDX = [0, 50, 100, 200, 300, 400, 500];
+  var AQ_CATS = [
+    { max: 50, name: "Good", color: "#3fa34d" },
+    { max: 100, name: "Satisfactory", color: "#9ccc3c" },
+    { max: 200, name: "Moderate", color: "#f2c230" },
+    { max: 300, name: "Poor", color: "#f08a24" },
+    { max: 400, name: "Very poor", color: "#e2442f" },
+    { max: 9999, name: "Severe", color: "#a8323a" }
+  ];
+  function subIndex(c, bp) {
+    for (var i = 1; i < bp.length; i++) {
+      if (c <= bp[i]) { return IDX[i - 1] + (c - bp[i - 1]) * (IDX[i] - IDX[i - 1]) / (bp[i] - bp[i - 1]); }
+    }
+    return 500;
+  }
+  function airQuality() {
+    var A = window.AIR, upd = stamp(window.AIR_UPDATED), now = new Date().getTime(), i;
+    if (!A || !A.hourly || !A.hourly.time) { return null; }
+    if (!upd || now - upd.getTime() > 6 * 3600000) { return null; }
+    var H = A.hourly, cur = -1;
+    for (i = 0; i < H.time.length; i++) {
+      var t = isoLocal(H.time[i]);
+      if (t && t.getTime() <= now) { cur = i; }
+    }
+    if (cur < 0) { return null; }
+    function avg(list) {
+      if (!list) { return null; }
+      var sum = 0, n = 0;
+      for (var j = Math.max(0, cur - 23); j <= cur; j++) { if (typeof list[j] === "number") { sum += list[j]; n++; } }
+      return n >= 16 ? sum / n : null;
+    }
+    var p25 = avg(H.pm2_5), p10 = avg(H.pm10);
+    if (p25 === null && p10 === null) { return null; }
+    var aqi = Math.round(Math.max(p25 === null ? 0 : subIndex(p25, PM25), p10 === null ? 0 : subIndex(p10, PM10)));
+    for (i = 0; i < AQ_CATS.length; i++) { if (aqi <= AQ_CATS[i].max) { break; } }
+    return { aqi: Math.min(aqi, 500), cat: AQ_CATS[i], pm25: p25, pm10: p10 };
+  }
+
+  function renderExtras() {
+    var ids = ["wExtra", "cExtra", "dExtra"], rain = showWeather && showRain ? rainAlert() : null;
+    var aq = showWeather && showAq ? airQuality() : null, k;
+    for (k = 0; k < ids.length; k++) {
+      var box = clear($(ids[k]));
+      if (aq) {
+        var a = el("span", "aq");
+        a.appendChild(el("span", "aq-dot", null, "background:" + aq.cat.color));
+        a.appendChild(el("span", null, "AQI " + aq.aqi + " \u00b7 " + aq.cat.name));
+        box.appendChild(a);
+      }
+      if (rain) {
+        var r = el("span", "rain");
+        r.appendChild(icon("rain"));
+        r.appendChild(el("span", null, rain));
+        box.appendChild(r);
+      }
+    }
+    var full = airQuality();
+    $("aqStatus").textContent = full ?
+      "AQI " + full.aqi + " (" + full.cat.name + ") on India's national scale, from 24-hour average PM2.5 and PM10. " +
+      "It's a model estimate for your area, so it can differ from the nearest pollution-board station." :
+      "No air quality data yet. It downloads every hour along with the weather.";
+    return !!(aq || rain);
+  }
+
+  // ---------- Renderers ----------
+  function renderWeatherCard(wk) {
+    var box = clear($("wRow")), t = wk.days[0].wx;
+    if (wk.cur) {
+      box.appendChild(icon(wk.cur.icon));
+      box.appendChild(el("div", "w-temp", wk.cur.temp + "°"));
+    } else if (t) {
+      box.appendChild(icon(wmo(t.code).icon));
+    }
+    var desc = el("div", "w-desc", wk.cur ? wk.cur.text : (t ? wmo(t.code).text : ""));
+    if (t) { desc.appendChild(el("div", "w-sub", "High " + t.max + "°  Low " + t.min + "°")); }
+    box.appendChild(desc);
+  }
+
+  function renderBand(wk) {
+    var box = clear($("band")), i;
+    var sum = el("div", "b-sum");
+    sum.appendChild(el("div", "muted", "This week", "font-size:1.1vw"));
+    sum.appendChild(el("div", null, wk.up.length + (wk.up.length === 1 ? " event" : " events"), "font-size:2.2vw;font-weight:300"));
+    box.appendChild(sum);
+    for (i = 0; i < wk.up.length && i < 4; i++) {
+      var ev = wk.up[i], card = el("div", "b-card");
+      card.appendChild(el("div", "mint ell", shortDay(new Date(Math.max(ev.start, wk.today)), wk.today) + " · " + whenLabel(ev, wk.now), "font-size:1.1vw"));
+      card.appendChild(el("div", "ell", ev.title, "font-size:1.7vw;margin-top:.3vw"));
+      box.appendChild(card);
+    }
+    var more = el("div", "b-more");
+    if (wk.up.length > 4) { more.appendChild(el("div", null, "+" + (wk.up.length - 4) + " more", "font-size:1.45vw")); }
+    more.appendChild(el("div", "mint", "See week", "font-size:1vw;margin-top:.3vw"));
+    box.appendChild(more);
+  }
+
+  function renderNext(wk) {
+    var box = clear($("next")), nxt = nextEvent(wk);
+    if (!nxt) { return; }
+    var s = new Date(Math.max(nxt.start, wk.today));
+    var badge = el("div", "n-badge");
+    badge.appendChild(el("div", null, DAYS[s.getDay()].slice(0, 3).toUpperCase(), "font-size:.9vw;font-weight:600"));
+    badge.appendChild(el("div", null, s.getDate(), "font-size:1.6vw;font-weight:600"));
+    box.appendChild(badge);
+    var txt = el("div", null, null, "margin-left:1.3vw;min-width:0");
+    var kick = nxt.start >= wk.now ? "Next up · " + dayLabel(s, wk.today) + (nxt.allDay ? ", all day" : ", " + timeLabel(new Date(nxt.start))) :
+      (nxt.allDay ? "Today, all day" : "Now · until " + timeLabel(new Date(nxt.end)));
+    txt.appendChild(el("div", "mint", kick, "font-size:1.1vw"));
+    txt.appendChild(el("div", "ell", nxt.title, "font-size:1.9vw;max-width:34vw"));
+    box.appendChild(txt);
+    var rest = wk.up.length - 1;
+    var more = el("div", "muted", rest > 0 ? rest + " more this week" : "See the week", "font-size:1.15vw;margin-left:1.5vw;padding-left:1.3vw;border-left:1px solid #36505f;max-width:7vw");
+    box.appendChild(more);
+  }
+
+  function renderStrip(wk) {
+    var box = clear($("strip")), i, j;
+    for (i = 0; i < 7; i++) {
+      var d = wk.days[i], col = el("div", "s-col" + (i === 0 ? " first today" : ""));
+      var head = el("div", null, i === 0 ? "Today" : DAYS[d.date.getDay()].slice(0, 3) + " ", "font-size:1.2vw;font-weight:600");
+      if (i > 0) { head.appendChild(el("span", "muted", d.date.getDate(), "font-weight:400")); }
+      col.appendChild(head);
+      if (showWeather && d.wx) {
+        var wx = el("div", "s-wx");
+        wx.appendChild(icon(wmo(d.wx.code).icon));
+        wx.appendChild(el("span", null, d.wx.max + "° "));
+        wx.appendChild(el("span", "muted", d.wx.min + "°", "margin-left:.3vw"));
+        col.appendChild(wx);
+        if (d.wx.rain !== null && d.wx.rain >= 20) { col.appendChild(el("div", null, "Rain " + Math.round(d.wx.rain) + "%", "font-size:.95vw;color:#8fc1e6")); }
+      }
+      if (showEvents) {
+        for (j = 0; j < d.events.length && j < 2; j++) {
+          var e = el("div", "s-ev");
+          e.appendChild(el("div", "mint", whenLabel(d.events[j], wk.now), "font-size:.95vw"));
+          e.appendChild(el("div", "ell", d.events[j].title, "font-size:1.2vw"));
+          col.appendChild(e);
+        }
+        if (d.events.length > 2) { col.appendChild(el("div", "muted", "+" + (d.events.length - 2) + " more", "font-size:.95vw;margin-top:.4vw")); }
+        if (!d.events.length) { col.appendChild(el("div", "muted", "Free", "font-size:1.1vw;margin-top:.5vw")); }
+      }
+      box.appendChild(col);
+    }
+  }
+
+  function renderColumn(wk) {
+    var wx = clear($("colWx")), t = wk.days[0].wx;
+    if (wk.cur || t) {
+      wx.appendChild(icon(wk.cur ? wk.cur.icon : wmo(t.code).icon));
+      if (wk.cur) { wx.appendChild(el("div", null, wk.cur.temp + "°", "font-size:2.2vw;font-weight:300;margin-right:.9vw")); }
+      wx.appendChild(el("div", "muted", (wk.cur ? wk.cur.text : wmo(t.code).text) + (t ? " · " + t.max + "° / " + t.min + "°" : ""), "font-size:1.2vw"));
+    }
+    var ag = clear($("agenda"));
+    if (!showEvents) { return; }
+    ag.appendChild(el("div", null, null, "height:1px;background:#36505f;margin:1.6vw 0 .3vw"));
+    if (!wk.up.length) { ag.appendChild(el("div", "muted", "Nothing planned this week", "font-size:1.3vw;margin-top:1vw")); return; }
+    var lastDay = null, shown = 0, i;
+    var rows = (cdMode !== "off" && $("cdown").firstChild) ? 4 : 6;
+    for (i = 0; i < wk.up.length && shown < rows; i++) {
+      var ev = wk.up[i], s = new Date(Math.max(ev.start, wk.today)), day = dayLabel(s, wk.today);
+      if (day !== lastDay) { ag.appendChild(el("div", "a-day", day)); lastDay = day; }
+      var row = el("div", "a-row");
+      row.appendChild(el("span", "a-t", whenLabel(ev, wk.now)));
+      row.appendChild(el("span", "a-n ell", ev.title));
+      ag.appendChild(row);
+      shown++;
+    }
+    ag.appendChild(el("div", "muted", wk.up.length > shown ? "+" + (wk.up.length - shown) + " more this week" : "Tap to see the week", "font-size:1vw;margin-top:.9vw"));
+  }
+
+  function renderWeek(wk) {
+    var grid = clear($("wkGrid")), i, j, last = wk.days[6].date;
+    if (evUpdated) {
+      var u = new Date(evUpdated);
+      $("wkSynced").textContent = "Updated " + (midnight(u) === wk.today ? "" : u.getDate() + " " + MONTHS[u.getMonth()].slice(0, 3) + ", ") + timeLabel(u);
+    }
+    if (!syncing) { $("wkSync").textContent = "Sync"; }
+    var first = wk.days[0].date;
+    $("wkSub").textContent = first.getDate() + (first.getMonth() !== last.getMonth() ? " " + MONTHS[first.getMonth()].slice(0, 3) : "") +
+      " – " + last.getDate() + " " + MONTHS[last.getMonth()] + " · " + wk.up.length + (wk.up.length === 1 ? " event" : " events");
+    for (i = 0; i < 7; i++) {
+      var d = wk.days[i], col = el("div", "k-col" + (i === 0 ? " first today" : ""));
+      var head = el("div", null, (i === 0 ? "Today" : DAYS[d.date.getDay()].slice(0, 3)) + " ", "font-size:1.25vw;font-weight:600");
+      head.appendChild(el("span", "muted", d.date.getDate(), "font-weight:400"));
+      col.appendChild(head);
+      if (showWeather && d.wx) {
+        var wx = el("div", "k-wx");
+        wx.appendChild(icon(wmo(d.wx.code).icon));
+        wx.appendChild(el("span", null, d.wx.max + "° / " + d.wx.min + "°" + (d.wx.rain !== null && d.wx.rain >= 20 ? "  · " + Math.round(d.wx.rain) + "%" : "")));
+        col.appendChild(wx);
+      }
+      for (j = 0; j < d.events.length; j++) {
+        var ev = d.events[j], card = el("div", "k-ev" + (ev.allDay ? " all" : ""));
+        card.appendChild(el("div", "k-t", rangeLabel(ev)));
+        card.appendChild(el("div", "k-n", ev.title));
+        col.appendChild(card);
+      }
+      if (!d.events.length) { col.appendChild(el("div", null, "Nothing planned", "font-size:1.05vw;color:#6f8793;margin-top:.4vw")); }
+      grid.appendChild(col);
+    }
+  }
+
+  function renderStatus(wk) {
+    var today = wk.today, st;
+    var tz = -new Date().getTimezoneOffset(), tzs = "UTC" + (tz < 0 ? "-" : "+") + pad(Math.floor(Math.abs(tz) / 60)) + ":" + pad(Math.abs(tz) % 60);
+    if (evUpdated) {
+      var u = new Date(evUpdated);
+      st = wk.up.length + (wk.up.length === 1 ? " event" : " events") + " in the next 7 days, out of " + fileEvents +
+        " in the calendar file. Updated " + (midnight(u) === today ? "" : u.getDate() + " " + MONTHS[u.getMonth()].slice(0, 3) + ", ") + timeLabel(u) +
+        ". Tablet time zone: " + tzs + ".";
+    } else {
+      st = "No calendar yet. Follow the README to set up calendar-url.txt and install-schedule.bat.";
+    }
+    $("evStatus").textContent = st;
+
+    var upd = stamp(window.WEATHER_UPDATED);
+    $("wStatus").textContent = upd ?
+      (window.WEATHER_PLACE ? window.WEATHER_PLACE + ". " : "") + "Updated " +
+      (midnight(upd) === today ? "" : upd.getDate() + " " + MONTHS[upd.getMonth()].slice(0, 3) + ", ") + timeLabel(upd) + ". Weather data by Open-Meteo.com." :
+      "No weather yet. It downloads along with the calendar.";
+  }
+
+  function renderCountdowns(today) {
+    var box = clear($("cdown")), picked = [], seen = {}, i;
+    if (cdMode === "off") { return false; }
+    var max = layout === "d" ? 1 : 2;
+    for (i = 0; i < cdEvents.length && picked.length < max; i++) {
+      var e = cdEvents[i];
+      if (cdMode === "mark" ? !e.marked : !e.allDay) { continue; }
+      var startDay = midnight(new Date(e.start));
+      if (startDay < today) { continue; }            // already started
+      if (seen[e.title]) { continue; }               // next one of a repeat only
+      seen[e.title] = true;
+      picked.push(e);
+    }
+    for (i = 0; i < picked.length; i++) {
+      var ev = picked[i], s = new Date(ev.start), days = dayDiff(s, today);
+      var chip = el("div", "cd"), num = el("div", "cd-num");
+      if (days === 0) {
+        num.appendChild(el("div", "cd-big", "Today", "font-size:1.7vw"));
+      } else {
+        num.appendChild(el("div", "cd-big", days));
+        num.appendChild(el("div", "cd-unit", days === 1 ? "day" : "days"));
+      }
+      chip.appendChild(num);
+      var txt = el("div", null, null, "min-width:0");
+      txt.appendChild(el("div", "cd-title ell", ev.title));
+      txt.appendChild(el("div", "cd-when ell", days === 1 ? "Tomorrow" : DAYS[s.getDay()].slice(0, 3) + " " + s.getDate() + " " + MONTHS[s.getMonth()].slice(0, 3)));
+      chip.appendChild(txt);
+      box.appendChild(chip);
+    }
+    return picked.length > 0;
+  }
+
+  // battery.js is written by update-calendar.ps1 every 5 minutes
+  function renderBattery() {
+    var B = window.BATTERY, box = clear($("batt")), up = B ? stamp(B.updated) : null;
+    var fresh = up && new Date().getTime() - up.getTime() < 20 * 60000;
+    if (!B || typeof B.percent !== "number") {
+      $("bStatus").textContent = "No battery reading yet. It's read along with the calendar.";
+      return false;
+    }
+    var pct = Math.max(0, Math.min(100, Math.round(B.percent)));
+    var state = B.charging ? "Charging" : (B.online ? "Plugged in" : "On battery");
+    $("bStatus").textContent = pct + "%, " + state.toLowerCase() + ". Checked " + timeLabel(up) + (fresh ? "." : ", which is over 20 minutes ago: the update task may have stopped.");
+    if (!fresh) { return false; }
+    box.className = "ui" + (!B.online ? (pct <= 20 ? " low" : " away") : "");
+    var body = el("div", "bt-body");
+    body.appendChild(el("div", "bt-fill", null, "width:" + Math.max(pct, 6) + "%"));
+    box.appendChild(body);
+    box.appendChild(el("div", "bt-cap"));
+    box.appendChild(el("span", null, pct + "%"));
+    box.appendChild(el("span", null, state, "margin-left:.6vw;opacity:.85"));
+    return showBattery;
+  }
+
+  // ---------- Big-text layouts (E-H) ----------
+  var spotIdx = 0, spotCards = [], pendingFits = [];
+  // Long text gets a smaller font, down to a minimum, before it's cut off with "..."
+  function fitLater(node, maxVw, minVw) { node.style.fontSize = maxVw + "vw"; pendingFits.push([node, maxVw, minVw]); }
+  function runFits() {
+    for (var i = 0; i < pendingFits.length; i++) {
+      var n = pendingFits[i][0], v = pendingFits[i][1], min = pendingFits[i][2];
+      n.style.fontSize = v + "vw";
+      while (v > min && n.scrollWidth > n.clientWidth + 1) { v = Math.max(min, Math.round((v - 0.2) * 10) / 10); n.style.fontSize = v + "vw"; }
+    }
+    pendingFits = [];
+  }
+  function isBig() { return "efgh".indexOf(layout) >= 0; }
+  // Which single event to show: 1) in progress now, 2) starting later today,
+  // 3) all-day today (multi-day trips too), 4) the next one on a later day
+  function nextEvent(wk) {
+    var i, e, tomorrow = wk.today + 86400000;
+    for (i = 0; i < wk.up.length; i++) { e = wk.up[i]; if (!e.allDay && e.start <= wk.now && e.end > wk.now) { return e; } }
+    for (i = 0; i < wk.up.length; i++) { e = wk.up[i]; if (!e.allDay && e.start >= wk.now && e.start < tomorrow) { return e; } }
+    for (i = 0; i < wk.up.length; i++) { e = wk.up[i]; if (e.allDay && e.start < tomorrow && e.end > wk.now) { return e; } }
+    for (i = 0; i < wk.up.length; i++) { e = wk.up[i]; if (e.start >= wk.now) { return e; } }
+    return wk.up[0] || null;
+  }
+  function nextKicker(ev, wk) {
+    var s = new Date(Math.max(ev.start, wk.today)), d = dayDiff(s, wk.today);
+    if (ev.start < wk.now) { return ev.allDay ? "Today · all day" : "Now · until " + timeLabel(new Date(ev.end)); }
+    var when = ev.allDay ? "all day" : timeLabel(new Date(ev.start));
+    if (d <= 0) { return "Next · " + (ev.allDay ? "today, all day" : when); }
+    return "Next · " + (d === 1 ? "Tomorrow" : DAYS[s.getDay()]) + ", " + when;
+  }
+  function shortRain(s) {
+    return s ? s.replace("Rain likely now", "Raining now").replace(/^Rain (likely|possible) /, "Rain ").replace(/ \(\d+%\)$/, "") : null;
+  }
+  function firstCountdown(today) {
+    if (cdMode === "off") { return null; }
+    for (var i = 0; i < cdEvents.length; i++) {
+      var e = cdEvents[i];
+      if (cdMode === "mark" ? !e.marked : !e.allDay) { continue; }
+      if (midnight(new Date(e.start)) < today) { continue; }
+      return e;
+    }
+    return null;
+  }
+  function cdText(e, today) { var d = dayDiff(new Date(e.start), today); return d <= 0 ? "Today" : (d === 1 ? "1 day" : d + " days"); }
+  function bigIcon(name, size, color) {
+    var d = icon(name);
+    d.style.cssText = "width:" + size + ";height:" + size + ";flex:none" + (color ? ";color:" + color : "");
+    return d;
+  }
+  function bx(style, cls) { return el("div", "bx" + (cls ? " " + cls : ""), null, style); }
+  function weatherBlock(wk, tempSize, iconSize, lineSize, rain, aqBad) {
+    var t = wk.days[0].wx;
+    if (!wk.hasWx || !(wk.cur || t)) { return null; }
+    var b = bx("left:4.7vw;top:3.2vw;padding:1.3vw 2vw 1.4vw", "bpn");
+    var row = el("div", null, null, "display:flex;align-items:center");
+    row.appendChild(bigIcon(wk.cur ? wk.cur.icon : wmo(t.code).icon, iconSize));
+    row.appendChild(el("div", "bl", (wk.cur ? wk.cur.temp : t.max) + "°", "font-size:" + tempSize + ";margin-left:1.3vw"));
+    b.appendChild(row);
+    if (rain) {
+      var r = el("div", "bblue", null, "display:flex;align-items:center;font-size:" + lineSize + ";margin-top:.9vw");
+      r.appendChild(bigIcon("rain", lineSize));
+      r.appendChild(el("span", null, rain, "margin-left:.8vw"));
+      b.appendChild(r);
+    }
+    if (aqBad) {
+      var a = el("div", null, null, "display:flex;align-items:center;font-size:" + lineSize + ";margin-top:.7vw");
+      a.appendChild(el("span", null, null, "width:1.6vw;height:1.6vw;border-radius:50%;margin-right:.9vw;background:" + aqBad.cat.color));
+      a.appendChild(el("span", null, "AQI " + aqBad.aqi + " · " + aqBad.cat.name));
+      b.appendChild(a);
+    }
+    return b;
+  }
+
+  function renderBig(wk) {
+    var box = clear($("big"));
+    spotCards = [];
+    if (!isBig()) { return; }
+    var rainS = showWeather && showRain ? rainAlert() : null, rain = shortRain(rainS);
+    var aq = showWeather && showAq ? airQuality() : null, aqBad = aq && aq.aqi > 100 ? aq : null;
+    var nx = showEvents ? nextEvent(wk) : null, cd = firstCountdown(wk.today), t = wk.days[0].wx, i;
+
+    if (layout === "e") {
+      var w = weatherBlock(wk, "7vw", "5.3vw", "2.8vw", rain, aqBad);
+      if (w) { box.appendChild(w); }
+      if (nx) {
+        var c = bx("right:4.4vw;bottom:5vw;width:45.4vw;box-sizing:border-box;padding:2vw 2.6vw 2.2vw;cursor:pointer", "bdk");
+        c.appendChild(el("div", "bmint", nextKicker(nx, wk), "font-size:2.9vw"));
+        c.appendChild(el("div", "ell2", nx.title, "font-size:5.9vw;line-height:1.15;margin-top:.4vw"));
+        c.appendChild(el("div", "bmut", wk.up.length > 1 ? "+" + (wk.up.length - 1) + " more this week · tap to see" : "Tap to see the week", "font-size:2.2vw;margin-top:1vw"));
+        c.onclick = openWeek;
+        box.appendChild(c);
+      }
+    } else if (layout === "f") {
+      var w2 = weatherBlock(wk, "6.4vw", "4.7vw", "2.6vw", rain, aqBad);
+      if (w2) { box.appendChild(w2); }
+      if (showEvents) {
+        var p = bx("right:0;top:0;bottom:0;width:46.9vw;box-sizing:border-box;padding:1.9vw 3.8vw 3.5vw;background:rgba(8,14,19,.82);display:flex;flex-direction:column;cursor:pointer");
+        var last = null, shown = 0;
+        for (i = 0; i < wk.up.length && shown < 3; i++) {
+          var ev = wk.up[i], s = new Date(Math.max(ev.start, wk.today)), dd = dayDiff(s, wk.today);
+          var day = dd <= 0 ? "Today" : (dd === 1 ? "Tomorrow" : DAYS[s.getDay()]);
+          var g = el("div", null, null, "margin-top:2.2vw");
+          if (day !== last) { g.appendChild(el("div", "bmint", day, "font-size:2.5vw")); last = day; }
+          g.appendChild(el("div", "bmut", whenLabel(ev, wk.now), "font-size:2.5vw;margin-top:.5vw"));
+          var ft = el("div", "ell", ev.title, "line-height:1.12");
+          fitLater(ft, 4.25, 3);
+          g.appendChild(ft);
+          p.appendChild(g);
+          shown++;
+        }
+        if (!shown) { p.appendChild(el("div", "bmut", "Nothing planned this week", "font-size:3vw;margin-top:2.2vw")); }
+        p.appendChild(el("div", "bmut", wk.up.length > shown ? "+" + (wk.up.length - shown) + " more · tap to see the week" : "Tap to see the week", "font-size:2.05vw;margin-top:auto"));
+        p.onclick = openWeek;
+        box.appendChild(p);
+      }
+    } else if (layout === "g") {
+      if (wk.hasWx && (wk.cur || t)) {
+        var pill = bx("right:4.7vw;top:3.8vw;padding:.9vw 1.8vw;display:flex;align-items:center", "bpn");
+        pill.appendChild(bigIcon(wk.cur ? wk.cur.icon : wmo(t.code).icon, "4vw"));
+        pill.appendChild(el("div", "bl", (wk.cur ? wk.cur.temp : t.max) + "°", "font-size:4.7vw;margin-left:1vw"));
+        box.appendChild(pill);
+      }
+      if (nx) { spotCards.push({ icon: "cal", kicker: nextKicker(nx, wk), title: nx.title }); }
+      if (showEvents) {
+        for (i = 0; i < wk.up.length; i++) {
+          var ad = wk.up[i];
+          if (ad === nx || !ad.allDay || ad.start >= wk.today + 86400000 || ad.end <= wk.now) { continue; }
+          if (cd && cd.title === ad.title && cdText(cd, wk.today) === "Today") { continue; }
+          spotCards.push({ icon: "cal", kicker: "Today · all day", title: ad.title });
+          break;
+        }
+      }
+      if (cd) {
+        var cs = new Date(cd.start), ct = cdText(cd, wk.today);
+        spotCards.push({ icon: "gift", kicker: (ct === "Today" ? "Today" : "In " + ct) + " · " + DAYS[cs.getDay()] + " " + cs.getDate(), title: cd.title });
+      }
+      if (rain) {
+        var pc = /\((\d+%)\)$/.exec(rainS || "");
+        spotCards.push({ icon: "rain", color: "#9fd3f5", kicker: "Rain alert" + (pc ? " · " + pc[1] : ""), title: rain });
+      }
+      if (wk.hasWx && t) {
+        spotCards.push({ icon: wk.cur ? wk.cur.icon : wmo(t.code).icon,
+          kicker: (wk.cur ? wk.cur.text : wmo(t.code).text) + (aq ? " · AQI " + aq.aqi + " " + aq.cat.name : ""),
+          title: "High " + t.max + "° · Low " + t.min + "°" });
+      }
+      if (!spotCards.length) { return; }
+      if (spotIdx >= spotCards.length) { spotIdx = 0; }
+      var sp = bx("left:4.4vw;right:4.4vw;bottom:3.8vw;height:18.3vw;box-sizing:border-box;padding:2.5vw 3.2vw;display:flex;align-items:center;cursor:pointer", "bdk");
+      sp.id = "spot";
+      sp.onclick = openWeek;
+      box.appendChild(sp);
+      drawSpot();
+    } else if (layout === "h") {
+      var tiles = [];
+      var cdSame = !!(nx && cd && nx.start === cd.start && nx.title === cd.title);
+      if (nx && !cdSame) {
+        var nxDay = new Date(Math.max(nx.start, wk.today));
+        if (dayDiff(nxDay, wk.today) <= 0) {
+          tiles.push({ lb: "Next up", bg: nx.allDay ? "All day" : (nx.start < wk.now ? "Now" : timeLabel(new Date(nx.start))), sb: nx.title });
+        } else {   // a later day: say which day, so it doesn't look like today
+          tiles.push({ lb: "Next up · " + (nx.allDay ? "all day" : timeLabel(new Date(nx.start))), bg: longDay(nxDay, wk.today), sb: nx.title });
+        }
+      }
+      if (wk.hasWx && (wk.cur || t)) {
+        tiles.push({ lb: "Weather" + (wk.cur && wk.cur.text ? " · " + wk.cur.text.toLowerCase() : ""),
+          bg: (wk.cur ? wk.cur.temp : t.max) + "°",
+          sb: rain || (aqBad ? "AQI " + aqBad.aqi + " · " + aqBad.cat.name : (t ? "High " + t.max + "°  Low " + t.min + "°" : "")),
+          blue: !!rain });
+      }
+      if (cd) {
+        var cdDay = new Date(cd.start);
+        tiles.push({ lb: "Countdown", bg: cdText(cd, wk.today), sb: (dayDiff(cdDay, wk.today) > 1 ? shortDay(cdDay, wk.today) + " · " : "") + cd.title });
+      }
+      if (showEvents && tiles.length < 3) { tiles.push({ lb: "This week", bg: String(wk.up.length), sb: (wk.up.length === 1 ? "event" : "events") + " · tap to see" }); }
+      if (!tiles.length) { return; }
+      var grid = bx("left:4.4vw;right:4.4vw;bottom:3.8vw;height:19.2vw;display:flex;cursor:pointer");
+      for (i = 0; i < tiles.length; i++) {
+        var tl = el("div", "bdk", null, "flex:1;min-width:0;margin-left:" + (i ? "1.75vw" : "0") + ";padding:1.9vw 2.2vw;display:flex;flex-direction:column;justify-content:center");
+        tl.appendChild(el("div", "bmint ell", tiles[i].lb, "font-size:2.2vw"));
+        var tb = el("div", "bl ell", tiles[i].bg, "line-height:1.05;margin-top:.4vw");
+        var ts = el("div", "ell" + (tiles[i].blue ? " bblue" : ""), tiles[i].sb, "margin-top:.6vw");
+        fitLater(tb, 5.7, 4);
+        fitLater(ts, 2.8, 2.1);
+        tl.appendChild(tb);
+        tl.appendChild(ts);
+        grid.appendChild(tl);
+      }
+      grid.onclick = openWeek;
+      box.appendChild(grid);
+    }
+  }
+
+  // Layout G: one big card that changes every 8 seconds
+  function drawSpot() {
+    var sp = $("spot");
+    if (!sp || !spotCards.length) { return; }
+    clear(sp);
+    var n = spotIdx % spotCards.length, c = spotCards[n], i;
+    var ib = el("div", null, null, "width:11vw;height:11vw;flex:none;border-radius:1.6vw;background:rgba(168,216,204,.16);display:flex;align-items:center;justify-content:center");
+    ib.appendChild(bigIcon(c.icon, "6.7vw", c.color || "#a8d8cc"));
+    sp.appendChild(ib);
+    var tx = el("div", null, null, "flex:1;min-width:0;margin-left:2.9vw");
+    tx.appendChild(el("div", "bmint ell", c.kicker, "font-size:3.1vw"));
+    var tt = el("div", "ell", c.title, "line-height:1.1;margin-top:.3vw");
+    fitLater(tt, 6.7, 4.2);
+    tx.appendChild(tt);
+    sp.appendChild(tx);
+    if (spotCards.length > 1) {
+      var dots = el("div", "bdots");
+      for (i = 0; i < spotCards.length; i++) { dots.appendChild(el("span", "bdot" + (i === n ? " on" : ""))); }
+      sp.appendChild(dots);
+    }
+    if ((" " + document.body.className + " ").indexOf(" big ") >= 0) { runFits(); }
+  }
+  setInterval(function () {
+    if (layout === "g" && spotCards.length > 1) { spotIdx = (spotIdx + 1) % spotCards.length; drawSpot(); }
+  }, 8000);
+
+  function renderAll() {
+    var wk = buildWeek();
+    var hasCd = renderCountdowns(wk.today);
+    var hasEv = showEvents && wk.up.length > 0;
+    renderWeatherCard(wk);
+    renderBand(wk);
+    renderNext(wk);
+    renderStrip(wk);
+    renderColumn(wk);
+    renderWeek(wk);
+    renderStatus(wk);
+    var hasBatt = renderBattery();
+    renderExtras();
+    renderBig(wk);
+
+    // cWx: current temperature beside the clock in layout C
+    var c = clear($("cWx"));
+    if (wk.cur) {
+      c.appendChild(el("div", null, wk.cur.temp + "°", "font-size:3.2vw;font-weight:300;line-height:1"));
+      c.appendChild(el("div", null, wk.cur.text, "font-size:1.3vw;margin-top:.4vw"));
+    }
+
+    // Layout D keeps the clock inside the left column
+    var host = layout === "d" ? $("colClock") : document.body;
+    if ($("clock").parentNode !== host) { host.appendChild($("clock")); }
+
+    document.body.className = "lay-" + layout + (isNight ? " night" : "") +
+      (hasEv ? " has-events" : "") + (wk.hasWx ? " has-weather" : "") +
+      ((showEvents || wk.hasWx) ? " has-strip" : "") + (hasBatt ? " has-batt" : "") + (hasCd ? " has-cd" : "") + (isBig() ? " big" : "");
+    runFits();
+  }
+
+  // ---------- Week view ----------
+  function openWeek(ev) {
+    stop(ev);
+    renderAll();
+    $("week").className = "open";
+    $("tapBar").style.display = "none";
+    clearTimeout(weekTimer);
+    weekTimer = setTimeout(closeWeek, WEEK_CLOSE);
+  }
+  function closeWeek() { clearTimeout(weekTimer); $("week").className = ""; }
+  $("band").onclick = openWeek;
+  $("strip").onclick = openWeek;
+  $("next").onclick = openWeek;
+  $("agenda").onclick = openWeek;
+  $("week").onclick = function (ev) { stop(ev); closeWeek(); };
+  $("wkSheet").onclick = function (ev) { stop(ev); clearTimeout(weekTimer); weekTimer = setTimeout(closeWeek, WEEK_CLOSE); };
+  $("wkClose").onclick = function (ev) { stop(ev); closeWeek(); };
+
+  // A * or star at the start or end of a title marks an event for a countdown
+  var MARK = /^\s*[*\u2605\u2b50]+\s*|\s*[*\u2605\u2b50]+\s*$/g;
+  function cleanTitles(list) {
+    for (var i = 0; i < list.length; i++) {
+      var t = list[i].title || "";
+      list[i].marked = t.replace(MARK, "") !== t;
+      list[i].title = t.replace(MARK, "") || "(No title)";
+    }
+    return list;
+  }
+
+  // ---------- Data files written by update-calendar.ps1 ----------
+  function useCalendar() {
+    if (typeof CAL_ICS !== "string") { return; }
+    try {
+      var now = new Date();
+      var from = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      events = cleanTitles(ICAL.expand(CAL_ICS, from, new Date(now.getTime() + WEEK)));
+      cdEvents = cleanTitles(ICAL.expand(CAL_ICS, from, new Date(from.getTime() + CD_AHEAD)));
+      fileEvents = CAL_ICS.split("BEGIN:VEVENT").length - 1;
+      var u = stamp(window.CAL_UPDATED);
+      evUpdated = u ? u.getTime() : 0;
+    } catch (e) {}
+    renderAll();
+  }
+
+  function loadData(id, file, done) {
+    var head = document.getElementsByTagName("head")[0];
+    function inject(src, fallback) {
+      var old = $(id);
+      if (old) { old.parentNode.removeChild(old); }
+      var s = document.createElement("script");
+      s.id = id;
+      s.onload = done;
+      s.onerror = fallback || null;
+      s.src = src;
+      head.appendChild(s);
+    }
+    // The ?t= stops the browser reusing an old copy; if it can't load that way, try the plain name
+    inject(file + "?t=" + new Date().getTime(), function () { inject(file); });
+  }
+  function fetchData() {
+    loadData("calScript", "calendar.js", useCalendar);
+    loadData("wxScript", "weather.js", renderAll);
+    loadData("battScript", "battery.js", renderAll);
+    loadData("airScript", "air.js", renderAll);
+  }
+
+  // ---------- Clock ----------
+  function nightNow(h) {
+    if (preview) { return true; }
+    if (!nightOn || nFrom === nTo) { return false; }
+    return nFrom < nTo ? (h >= nFrom && h < nTo) : (h >= nFrom || h < nTo);
+  }
+
+  function tick() {
+    var d = new Date(), h = d.getHours();
+    var n = nightNow(h);
+    if (n !== isNight) {
+      isNight = n;
+      renderAll();
+      if (!n) { next(); }
+    }
+    if (d.getMinutes() !== lastMinute) { lastMinute = d.getMinutes(); renderAll(); }
+    if (!h24) { h = h % 12; if (h === 0) { h = 12; } }
+    $("time").textContent = (h24 ? pad(h) : h) + ":" + pad(d.getMinutes());
+    $("date").textContent = DAYS[d.getDay()] + ", " + d.getDate() + " " + MONTHS[d.getMonth()];
+  }
+
+  // ---------- Pictures: your photos, or the built-in scenes ----------
+  function showUrl(url) {
+    var img = new Image();
+    img.onload = function () {
+      var nxt = layers[1 - cur], prev = layers[cur];
+      clearTimeout(fadeTimer);
+      nxt.className = "layer top";
+      nxt.style.backgroundImage = 'url("' + url + '")';
+      void nxt.offsetWidth;
+      nxt.className = "layer top on";
+      if (prev.className.indexOf("on") !== -1) { prev.className = "layer on"; }
+      fadeTimer = setTimeout(function () { prev.className = "layer"; }, 2200);
+      cur = 1 - cur;
+    };
+    img.src = url;
+  }
+
+  function followSun() { return usingScenes && sceneMode === "sun"; }
+  // The scene to keep on screen in Follow the sun mode
+  function chosenScene() {
+    if (scenePick !== "daily") { return parseInt(scenePick, 10); }
+    var ids = [0, 1, 3, 4, 5];
+    return ids[Math.floor(midnight(new Date()) / 86400000) % ids.length];
+  }
+  function restartTimer() {
+    clearInterval(timer);
+    if (followSun()) { return; }               // redrawn every 5 minutes by refreshScene instead
+    if (usingScenes || list.length) { timer = setInterval(next, INTERVAL); }
+  }
+  // Show only the settings that apply right now
+  function sceneRows() {
+    $("sceneRow").style.display = usingScenes ? "" : "none";
+    $("pickRow").style.display = followSun() ? "" : "none";
+    $("intRow").style.display = followSun() ? "none" : "";
+    $("nextBtn").style.display = followSun() ? "none" : "";
+    $("nextBtn").textContent = usingScenes ? "Next scene" : "Next photo";
+  }
+
+  function next() {
+    if (isNight) { return; }
+    if (followSun()) { showUrl(SCENES[chosenScene()](lightState())); return; }
+    if (usingScenes) {
+      var tries = 0;
+      do { sceneIdx = (sceneIdx + 1) % sceneOrder.length; tries++; }
+      while (!sceneAllowed(sceneOrder[sceneIdx]) && tries < sceneOrder.length);
+      showUrl(sceneUrl());
+      return;
+    }
+    if (!list.length) { return; }
+    idx = (idx + 1) % list.length;
+    showUrl(list[idx]);
+  }
+
+  // Redraw the current scene so the sun, sky and light follow the time of day
+  function refreshScene() {
+    if (!usingScenes || isNight) { return; }
+    if (followSun()) { next(); return; }
+    if (sceneIdx < 0 || !sceneAllowed(sceneOrder[sceneIdx])) { next(); return; }
+    showUrl(sceneUrl());
+  }
+  setInterval(refreshScene, 300000);
+
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1)), t = a[i];
+      a[i] = a[j]; a[j] = t;
+    }
+  }
+
+  function start() {
+    clearInterval(timer);
+    $("count").textContent = usingScenes ? "Showing built-in scenes" : (list.length + (list.length === 1 ? " photo loaded" : " photos loaded"));
+    if (usingScenes) {
+      sceneOrder = [0, 1, 2, 3, 4, 5];
+      shuffle(sceneOrder);
+      sceneIdx = -1;
+    } else {
+      if (!list.length) { return; }
+      shuffle(list);
+      idx = -1;
+    }
+    sceneRows();
+    next();
+    restartTimer();
+  }
+
+  // ---------- Time of day ----------
+  // Today's sunrise and sunset in hours (6.5 = 6:30 am), from the weather download
+  function sunTimes() {
+    var W = window.WEATHER, today = midnight(new Date()), i;
+    if (W && W.daily && W.daily.time && W.daily.sunrise && W.daily.sunset) {
+      for (i = 0; i < W.daily.time.length; i++) {
+        var d = stamp(W.daily.time[i]);
+        if (d && d.getTime() === today) {
+          var a = isoLocal(W.daily.sunrise[i]), b = isoLocal(W.daily.sunset[i]);
+          if (a && b) { return { sr: a.getHours() + a.getMinutes() / 60, ss: b.getHours() + b.getMinutes() / 60 }; }
+        }
+      }
+    }
+    return { sr: 6.4, ss: 18.2 };   // typical for Bengaluru, used until the forecast has them
+  }
+
+  // Sky colours through the day, set relative to sunrise (r) and sunset (s), in hours:
+  // sky top, sky bottom, how lit the land is (0 to 1), how warm the light is (0 to 1)
+  var SKY = [
+    ["r", -1.0, "#0f1a3a", "#2c3c6d", 0.30, 0],
+    ["r", -0.3, "#3b4a7a", "#e99a7a", 0.55, 0.6],
+    ["r", 0.7, "#6f9cc8", "#f2d2a6", 0.80, 0.3],
+    ["r", 2.4, "#5b93cf", "#bfe0f0", 1, 0],
+    ["s", -2.5, "#5a90cc", "#c6e2ef", 1, 0],
+    ["s", -0.8, "#6c8fbf", "#f3c48c", 0.85, 0.55],
+    ["s", -0.1, "#4a4f86", "#ec8a5f", 0.62, 0.8],
+    ["s", 0.6, "#232c5c", "#7a5a86", 0.42, 0.3],
+    ["s", 1.4, "#0f1a3a", "#2c3c6d", 0.30, 0]
+  ];
+  // Path of the sun and moon for each layout, as fractions of the screen:
+  // where it rises, where it sets, and its highest point. Kept clear of the clock and panels.
+  var ARCS = {
+    a: [0.48, 0.94, 0.10], b: [0.54, 0.94, 0.10], c: [0.64, 0.95, 0.12], d: [0.40, 0.94, 0.10],
+    e: [0.53, 0.94, 0.10], f: [0.47, 0.50, 0.12], g: [0.64, 0.95, 0.24], h: [0.60, 0.95, 0.12]
+  };
+  function hexRgb(c) { return [parseInt(c.substr(1, 2), 16), parseInt(c.substr(3, 2), 16), parseInt(c.substr(5, 2), 16)]; }
+  function mixRgb(a, b, t) { return [Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t), Math.round(a[2] + (b[2] - a[2]) * t)]; }
+  function rgbHex(c) { return "#" + ((1 << 24) + (c[0] << 16) + (c[1] << 8) + c[2]).toString(16).slice(1); }
+  function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+
+  function lightState() {
+    var now = new Date(), h = now.getHours() + now.getMinutes() / 60, st = sunTimes(), keys = [], i;
+    for (i = 0; i < SKY.length; i++) {
+      keys.push({ h: (SKY[i][0] === "r" ? st.sr : st.ss) + SKY[i][1], top: hexRgb(SKY[i][2]), bot: hexRgb(SKY[i][3]), light: SKY[i][4], warm: SKY[i][5] });
+    }
+    var k0 = keys[0], k1 = keys[0], t = 0;
+    if (h > keys[0].h && h < keys[keys.length - 1].h) {
+      for (i = 0; i < keys.length - 1; i++) {
+        if (h >= keys[i].h && h <= keys[i + 1].h) { k0 = keys[i]; k1 = keys[i + 1]; t = (h - k0.h) / (k1.h - k0.h); break; }
+      }
+    }
+    var s = {
+      top: mixRgb(k0.top, k1.top, t), bot: mixRgb(k0.bot, k1.bot, t),
+      light: k0.light + (k1.light - k0.light) * t, warm: k0.warm + (k1.warm - k0.warm) * t
+    };
+    s.stars = clamp01((0.62 - s.light) / 0.3);
+    s.day = clamp01((s.light - 0.4) / 0.6);
+    var arc = ARCS[layout] || ARCS.a, p;
+    s.isSun = h >= st.sr - 0.35 && h <= st.ss + 0.35;
+    if (s.isSun) {
+      p = clamp01((h - st.sr) / (st.ss - st.sr));
+    } else {
+      p = ((h - st.ss + 24) % 24) / (24 - (st.ss - st.sr));     // the moon crosses the night sky
+    }
+    s.p = clamp01(p);
+    s.x = Math.round((arc[0] + (arc[1] - arc[0]) * s.p) * 1366);
+    s.y = Math.round((0.62 - Math.sin(Math.PI * s.p) * (0.62 - arc[2])) * 768);
+    s.sunCol = rgbHex(mixRgb(hexRgb("#fff6dc"), hexRgb("#ffb36b"), clamp01(1 - Math.sin(Math.PI * s.p) * 2.2)));
+    return s;
+  }
+
+  // Phase of the moon, 0 = new, 0.5 = full, from a known new moon (6 Jan 2000)
+  function moonPhase() {
+    var days = (new Date().getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 86400000;
+    var f = (days / 29.530588853) % 1;
+    return f < 0 ? f + 1 : f;
+  }
+  function moonSvg(x, y, r) {
+    var ph = moonPhase(), k = Math.cos(2 * Math.PI * ph), rx = (Math.abs(k) * r).toFixed(1);
+    var out = '<circle cx="' + x + '" cy="' + y + '" r="' + (r * 1.9) + '" fill="#f4ecd2" opacity=".07"/>' +
+      '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#f4ecd2" opacity=".14"/>';
+    if (ph > 0.02 && ph < 0.98) {
+      var waxing = ph < 0.5, outer = waxing ? 1 : 0, inner = waxing ? (k > 0 ? 0 : 1) : (k > 0 ? 1 : 0);
+      var top = x + " " + (y - r), bot = x + " " + (y + r);
+      out += '<path d="M' + top + " A" + r + " " + r + " 0 0 " + outer + " " + bot + " A" + rx + " " + r + " 0 0 " + inner + " " + top + 'Z" fill="#f4ecd2"/>';
+    }
+    return out;
+  }
+  function sky(s) {
+    var out = "";
+    if (s.stars > 0.01) { out += '<g opacity="' + s.stars.toFixed(2) + '">' + stars(140, 470) + "</g>"; }
+    if (s.isSun) {
+      out += '<circle cx="' + s.x + '" cy="' + s.y + '" r="110" fill="' + s.sunCol + '" opacity=".18"/>' +
+        '<circle cx="' + s.x + '" cy="' + s.y + '" r="56" fill="' + s.sunCol + '"/>';
+    } else {
+      out += moonSvg(s.x, s.y, 40);
+    }
+    return out;
+  }
+  // A scene colour as it looks in the current light
+  function tone(hex, s) {
+    var c = mixRgb([6, 10, 20], hexRgb(hex), 0.25 + 0.75 * s.light);
+    return rgbHex(mixRgb(c, [150, 90, 60], s.warm * 0.18));
+  }
+
+  // ---------- Built-in scenes, used when no photos are added ----------
+  function scene(top, bottom, body) {
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1366 768" preserveAspectRatio="xMidYMid slice">' +
+      '<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + top + '"/>' +
+      '<stop offset="1" stop-color="' + bottom + '"/></linearGradient></defs>' +
+      '<rect width="1366" height="768" fill="url(#s)"/>' + body + "</svg>";
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  }
+  // Each scene keeps a little of its own sky colour by day
+  function skyScene(s, ownTop, ownBot, body) {
+    var d = 0.35 * s.day;
+    return scene(rgbHex(mixRgb(s.top, hexRgb(ownTop), d)), rgbHex(mixRgb(s.bot, hexRgb(ownBot), d)), sky(s) + body);
+  }
+  function seeded(n) { var x = Math.sin(n * 9301 + 49297) * 233280; return x - Math.floor(x); }
+  function stars(count, maxY) {
+    var out = "", i;
+    for (i = 0; i < count; i++) {
+      out += '<circle cx="' + Math.round(seeded(i) * 1366) + '" cy="' + Math.round(seeded(i + 500) * maxY) +
+        '" r="' + (seeded(i + 900) * 1.4 + 0.4).toFixed(1) + '" fill="#fff" opacity="' + (seeded(i + 1300) * 0.6 + 0.3).toFixed(2) + '"/>';
+    }
+    return out;
+  }
+  function pines(y, h, step, color, seed) {
+    var out = "", x, i = 0;
+    for (x = -20; x < 1400; x += step) {
+      var hh = h * (0.7 + seeded(seed + i) * 0.5), yy = y + seeded(seed + i + 50) * 30;
+      out += '<path d="M' + x + " " + (yy - hh) + " L" + (x - hh * 0.28) + " " + yy + " L" + (x + hh * 0.28) + " " + yy + 'Z" fill="' + color + '"/>';
+      i++;
+    }
+    return out;
+  }
+  // Light on water under the sun or moon
+  function glints(s, y0, color) {
+    var w = s.isSun ? 1 - Math.sin(Math.PI * s.p) * 0.6 : 0.6, out = "", i;
+    for (i = 0; i < 4; i++) {
+      var half = (140 - i * 30) * w, y = y0 + i * 40;
+      out += '<path d="M' + (s.x - half) + " " + y + " H" + (s.x + half) + '" stroke="' + color + '" stroke-width="5" opacity="' + (0.5 - i * 0.08).toFixed(2) + '"/>';
+    }
+    return out;
+  }
+
+  var SCENES = [
+    // Misty hills
+    function (s) {
+      return skyScene(s, "#5b7896", "#ebbd92",
+        '<path d="M0 430 Q200 340 420 400 T860 360 T1366 400 V768 H0Z" fill="' + tone("#8a9cb0", s) + '"/>' +
+        '<path d="M0 490 Q260 410 520 470 T1040 440 T1366 470 V768 H0Z" fill="' + tone("#647f90", s) + '"/>' +
+        '<path d="M0 560 Q300 480 640 545 T1366 520 V768 H0Z" fill="' + tone("#41625f", s) + '"/>' +
+        '<path d="M0 640 Q380 560 760 625 T1366 610 V768 H0Z" fill="' + tone("#2b4a43", s) + '"/>' +
+        '<path d="M0 600 Q380 540 760 590 M0 620 Q380 560 760 610" stroke="' + tone("#4f7a63", s) + '" stroke-width="3" fill="none" opacity=".5"/>' +
+        '<path d="M0 700 Q420 650 900 705 T1366 690 V768 H0Z" fill="' + tone("#1b332e", s) + '"/>');
+    },
+    // Lake
+    function (s) {
+      return skyScene(s, "#283a5e", "#e3895b",
+        '<path d="M0 470 L180 380 L330 450 L520 340 L700 455 L880 360 L1080 440 L1240 370 L1366 430 V520 H0Z" fill="' + tone("#5a5f86", s) + '"/>' +
+        '<path d="M0 500 L240 430 L460 495 L760 420 L1040 490 L1366 440 V520 H0Z" fill="' + tone("#3f4470", s) + '"/>' +
+        '<rect y="520" width="1366" height="248" fill="' + rgbHex(mixRgb(hexRgb(tone("#2a3a5c", s)), s.bot, 0.25)) + '"/>' +
+        glints(s, 560, s.isSun ? s.sunCol : "#f4ecd2") +
+        pines(540, 90, 46, tone("#1c2742", s), 7));
+    },
+    // Starry night (shown only after dark)
+    function (s) {
+      return scene("#0b1430", "#2c3c6d",
+        stars(140, 470) + moonSvg(s.x, s.y, 44) +
+        '<path d="M0 520 Q300 430 640 500 T1366 470 V768 H0Z" fill="#17244a"/>' +
+        '<path d="M0 610 Q420 520 820 600 T1366 580 V768 H0Z" fill="#101a36"/>' +
+        '<path d="M0 690 Q460 630 960 690 T1366 680 V768 H0Z" fill="#0a1124"/>');
+    },
+    // Seaside
+    function (s) {
+      return skyScene(s, "#7fb6d6", "#f5e0bf",
+        '<rect y="460" width="1366" height="308" fill="' + tone("#4d93ba", s) + '"/>' +
+        glints(s, 480, s.isSun ? s.sunCol : "#f4ecd2") +
+        '<rect y="540" width="1366" height="228" fill="' + tone("#33779f", s) + '"/>' +
+        '<rect y="620" width="1366" height="148" fill="' + tone("#245c80", s) + '"/>' +
+        '<path d="M0 500 Q60 490 120 500 T240 500 T360 500 T480 500 T600 500 T720 500 T840 500 T960 500 T1080 500 T1200 500 T1320 500 T1440 500" stroke="#fff" stroke-width="2" fill="none" opacity="' + (0.35 * (0.3 + 0.7 * s.light)).toFixed(2) + '"/>' +
+        '<path d="M0 585 Q80 572 160 585 T320 585 T480 585 T640 585 T800 585 T960 585 T1120 585 T1280 585 T1440 585" stroke="#fff" stroke-width="2" fill="none" opacity="' + (0.3 * (0.3 + 0.7 * s.light)).toFixed(2) + '"/>' +
+        '<path d="M0 700 Q400 660 760 700 T1366 690 V768 H0Z" fill="' + tone("#1b4864", s) + '"/>' +
+        '<path d="M980 768 Q1120 650 1366 640 V768Z" fill="' + tone("#d8bf95", s) + '"/>');
+    },
+    // Pine forest
+    function (s) {
+      return skyScene(s, "#a7c4c2", "#ebe3c8",
+        '<path d="M0 420 Q260 350 560 410 T1366 380 V768 H0Z" fill="' + tone("#85a59c", s) + '"/>' +
+        '<path d="M0 500 Q320 430 700 490 T1366 470 V768 H0Z" fill="' + tone("#628779", s) + '"/>' +
+        pines(520, 130, 38, tone("#3f6a5a", s), 31) +
+        '<rect y="530" width="1366" height="238" fill="' + tone("#3f6a5a", s) + '"/>' +
+        pines(640, 170, 52, tone("#22423a", s), 73) +
+        '<rect y="650" width="1366" height="118" fill="' + tone("#1a342d", s) + '"/>');
+    },
+    // Dunes
+    function (s) {
+      return skyScene(s, "#e9a26f", "#f7dbad",
+        '<path d="M0 470 Q300 400 620 460 T1366 430 V768 H0Z" fill="' + tone("#d68a52", s) + '"/>' +
+        '<path d="M0 560 Q380 470 760 545 T1366 520 V768 H0Z" fill="' + tone("#b8673a", s) + '"/>' +
+        '<path d="M0 650 Q420 560 900 640 T1366 620 V768 H0Z" fill="' + tone("#8a4527", s) + '"/>' +
+        '<path d="M0 720 Q480 660 1000 715 T1366 705 V768 H0Z" fill="' + tone("#5e2c19", s) + '"/>');
+    }
+  ];
+  var sceneOrder = [0, 1, 2, 3, 4, 5], sceneIdx = -1;
+  function sceneAllowed(n) { return n !== 2 || lightState().light < 0.5; }
+  function sceneUrl() { return SCENES[sceneOrder[sceneIdx < 0 ? 0 : sceneIdx]](lightState()); }
+  // For troubleshooting from the browser console
+  window.ClockWallDebug = { lightState: lightState, sunTimes: sunTimes, moonPhase: moonPhase, sceneSvg: function (n) { return SCENES[n](lightState()); } };
+
+  var usingScenes = false;
+  if (typeof PHOTOS !== "undefined" && PHOTOS.length) {
+    for (var k = 0; k < PHOTOS.length; k++) { list.push(encodeURI(PHOTOS[k])); }
+  }
+  if (!list.length) { usingScenes = true; }
+
+  // ---------- Settings ----------
+  for (var hh = 0; hh < 24; hh++) {
+    var o1 = document.createElement("option"), o2 = document.createElement("option");
+    o1.value = o2.value = hh;
+    o1.text = o2.text = hourLabel(hh);
+    $("nFrom").appendChild(o1);
+    $("nTo").appendChild(o2);
+  }
+  $("nFrom").value = nFrom;
+  $("nTo").value = nTo;
+  $("laySel").value = layout;
+  $("intSel").value = String(INTERVAL);
+  $("sceneModeSel").value = sceneMode;
+  $("scenePickSel").value = scenePick;
+  $("cdSel").value = cdMode;
+
+  function refreshButtons() {
+    $("fmt").textContent = h24 ? "24-hour" : "12-hour";
+    $("nightBtn").textContent = nightOn ? "On" : "Off";
+    $("evBtn").textContent = showEvents ? "On" : "Off";
+    $("wBtn").textContent = showWeather ? "On" : "Off";
+    $("bBtn").textContent = showBattery ? "On" : "Off";
+    $("rainBtn").textContent = showRain ? "On" : "Off";
+    $("aqBtn").textContent = showAq ? "On" : "Off";
+  }
+
+  function openPanel() { closeWeek(); $("tapBar").style.display = "none"; $("panel").style.display = "block"; }
+  function closePanel() { $("panel").style.display = "none"; }
+
+  $("gear").onclick = function (ev) { stop(ev); openPanel(); };
+
+  // Full screen, from the tap bar
+  function fsElement() { return document.fullscreenElement || document.msFullscreenElement || document.webkitFullscreenElement || null; }
+  function fsLabel() { $("fsBtn").textContent = fsElement() ? "Exit full screen" : "Full screen"; }
+  $("fsBtn").onclick = function (ev) {
+    stop(ev);
+    var d = document, e = d.documentElement, f;
+    if (fsElement()) { f = d.exitFullscreen || d.msExitFullscreen || d.webkitExitFullscreen; if (f) { f.call(d); } }
+    else { f = e.requestFullscreen || e.msRequestFullscreen || e.webkitRequestFullscreen; if (f) { f.call(e); } }
+    $("tapBar").style.display = "none";
+  };
+  document.onfullscreenchange = document.onmsfullscreenchange = document.onwebkitfullscreenchange = fsLabel;
+  if (document.addEventListener) {
+    document.addEventListener("MSFullscreenChange", fsLabel, false);
+    document.addEventListener("webkitfullscreenchange", fsLabel, false);
+  }
+  $("panel").onclick = stop;
+  $("close").onclick = closePanel;
+  $("back").onclick = closePanel;
+  document.onkeydown = function (ev) { ev = ev || window.event; if (ev.keyCode === 27) { closePanel(); closeWeek(); } };
+
+  $("laySel").onchange = function () { layout = this.value; save("layout", layout); renderAll(); refreshScene(); };
+  $("intSel").onchange = function () {
+    INTERVAL = parseInt(this.value, 10);
+    save("interval", INTERVAL);
+    restartTimer();
+  };
+  $("sceneModeSel").onchange = function () { sceneMode = this.value; save("sceneMode", sceneMode); sceneRows(); restartTimer(); next(); };
+  $("scenePickSel").onchange = function () { scenePick = this.value; save("scenePick", scenePick); next(); };
+  $("rainBtn").onclick = function () { showRain = !showRain; save("showRain", showRain ? "1" : "0"); refreshButtons(); renderAll(); };
+  $("aqBtn").onclick = function () { showAq = !showAq; save("showAq", showAq ? "1" : "0"); refreshButtons(); renderAll(); };
+  $("cdSel").onchange = function () { cdMode = this.value; save("cdMode", cdMode); renderAll(); };
+  $("bBtn").onclick = function () { showBattery = !showBattery; save("showBattery", showBattery ? "1" : "0"); refreshButtons(); renderAll(); };
+  $("pick").onclick = function () { $("file").click(); };
+  $("file").onchange = function () {
+    var files = this.files, u = window.URL || window.webkitURL, out = [];
+    for (var i = 0; i < files.length; i++) { out.push(u.createObjectURL(files[i])); }
+    if (out.length) { list = out; usingScenes = false; start(); }
+  };
+  $("nextBtn").onclick = next;
+
+  $("fmt").onclick = function () { h24 = !h24; save("h24", h24 ? "1" : "0"); refreshButtons(); tick(); renderAll(); };
+  $("evBtn").onclick = function () { showEvents = !showEvents; save("showEvents", showEvents ? "1" : "0"); refreshButtons(); renderAll(); };
+  $("wBtn").onclick = function () { showWeather = !showWeather; save("showWeather", showWeather ? "1" : "0"); refreshButtons(); renderAll(); };
+  $("nightBtn").onclick = function () { nightOn = !nightOn; save("nightOn", nightOn ? "1" : "0"); refreshButtons(); tick(); };
+  $("nFrom").onchange = function () { nFrom = parseInt(this.value, 10); save("nFrom", nFrom); tick(); };
+  $("nTo").onchange = function () { nTo = parseInt(this.value, 10); save("nTo", nTo); tick(); };
+
+  // Update now: opens the clockwall: link that install-schedule.bat registers,
+  // which runs update-calendar.ps1, then re-reads the data files a few times.
+  var refreshTimers = [], syncing = false;
+  function syncNow() {
+    syncing = true;
+    $("evStatus").textContent = "Updating the calendar, weather, air quality and battery...";
+    $("wkSync").textContent = "Syncing...";
+    try {
+      var f = $("launcher");
+      if (!f) { f = document.createElement("iframe"); f.id = "launcher"; f.style.display = "none"; document.body.appendChild(f); }
+      f.src = "clockwall:update";
+    } catch (e) {}
+    for (var t = 0; t < refreshTimers.length; t++) { clearTimeout(refreshTimers[t]); }
+    refreshTimers = [setTimeout(fetchData, 6000), setTimeout(fetchData, 15000),
+      setTimeout(function () { syncing = false; fetchData(); }, 30000)];
+  }
+  $("evRefresh").onclick = syncNow;
+  $("wkSync").onclick = function (ev) {
+    stop(ev);
+    syncNow();
+    clearTimeout(weekTimer);
+    weekTimer = setTimeout(closeWeek, WEEK_CLOSE + 30000);   // stay open while it syncs
+  };
+
+  $("preview").onclick = function () {
+    preview = true;
+    closePanel();
+    tick();
+    setTimeout(function () { preview = false; tick(); }, 10000);
+  };
+
+  $("full").onclick = function () {
+    var e = document.documentElement;
+    var f = e.requestFullscreen || e.msRequestFullscreen || e.webkitRequestFullscreen;
+    if (f) { f.call(e); }
+    closePanel();
+  };
+
+  // Tap anywhere else to show the Settings button for a few seconds
+  document.body.onclick = function () {
+    if ($("panel").style.display === "block") { return; }
+    var g = $("tapBar");
+    clearTimeout(gearTimer);
+    if (g.style.display === "block") { g.style.display = "none"; return; }
+    g.style.display = "block";
+    gearTimer = setTimeout(function () { g.style.display = "none"; }, 5000);
+  };
+
+  refreshButtons();
+  renderAll();
+  tick();
+  setInterval(tick, 1000);
+  start();
+  fetchData();
+  setInterval(fetchData, DATA_REFRESH);
+})();
+</script>
+</body>
+</html>

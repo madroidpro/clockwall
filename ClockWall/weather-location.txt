@@ -1,0 +1,3 @@
+# Latitude, longitude, place name shown in Settings.
+# To change it, right-click a spot in Google Maps and copy the numbers it shows.
+12.9716, 77.5946, Bengaluru

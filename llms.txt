@@ -1,0 +1,9 @@
+# ClockWall
+
+> A self-contained wall clock, photo frame and family dashboard for old Windows tablets and PCs (built for the Surface RT). One ES5 HTML page plus one PowerShell 5.1 updater run by Task Scheduler; no server.
+
+- [README.md](README.md): what it is, setup steps for people, troubleshooting
+- [AGENTS.md](AGENTS.md): constraints, code map, install and extension runbooks, verification steps for AI agents
+- [ClockWall/clock-wall.html](ClockWall/clock-wall.html): the page (clock, time-of-day scenes, layouts A–H, Google Calendar via iCal, weather, AQI)
+- [ClockWall/update-calendar.ps1](ClockWall/update-calendar.ps1): downloads calendar, Open-Meteo weather and air quality, battery status
+- [ClockWall/install-schedule.bat](ClockWall/install-schedule.bat): one-time admin installer
