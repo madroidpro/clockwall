@@ -72,7 +72,10 @@ import com.madroid.clockwall.ui.wall.WallCallbacks
 import com.madroid.clockwall.ui.wall.WallScreen
 import com.madroid.clockwall.ui.wall.tap
 
-private enum class Screen { WALL, SETTINGS, SCAN, LICENCES }
+private enum class Screen { WALL, SETTINGS, SCAN, SCAN_PERSON, LICENCES }
+
+/** The person whose calendar link is being scanned, as typed in their editor. */
+private data class PersonDraft(val id: String?, val name: String, val color: Int)
 
 /** What to do once the PIN has been typed correctly. */
 private enum class AfterPin { EXIT_CHOICES, TO_APP, TO_HOME, CHANGE_PIN }
@@ -225,7 +228,7 @@ class MainActivity : ComponentActivity() {
         // A home app, and kiosk above all, has nothing to go back to.
         BackHandler(screen != Screen.WALL || mode != DisplayMode.APP) {
             screen = when (screen) {
-                Screen.LICENCES, Screen.SCAN -> Screen.SETTINGS
+                Screen.LICENCES, Screen.SCAN, Screen.SCAN_PERSON -> Screen.SETTINGS
                 else -> Screen.WALL
             }
         }
@@ -320,17 +323,23 @@ class MainActivity : ComponentActivity() {
         onScreen: (Screen) -> Unit,
         onDialog: (KioskDialog) -> Unit,
     ) {
+        var draft by remember { mutableStateOf<PersonDraft?>(null) }
+        // Coming back from a scan opens Settings on Calendar, where it started.
+        var section by remember { mutableStateOf(com.madroid.clockwall.ui.settings.Section.MODE) }
         when (screen) {
             Screen.WALL -> {}
-            Screen.SETTINGS -> SettingsScreen(s, syncing, system = system, cb = object : SettingsCallbacks {
-                override fun back() { onScreen(Screen.WALL) }
+            Screen.SETTINGS -> SettingsScreen(s, syncing, system = system, initial = section, cb = object : SettingsCallbacks {
+                override fun back() { section = com.madroid.clockwall.ui.settings.Section.MODE; onScreen(Screen.WALL) }
                 override fun update(change: (WallSettings) -> WallSettings) { vm.updateSettings(change) }
                 override fun setCalendarUrl(url: String?) { vm.setCalendarUrl(url) }
                 override fun syncNow() = vm.syncNow()
                 override fun previewNight() { vm.previewNight(); onScreen(Screen.WALL) }
                 override fun pickPhotoFolder() = pickFolder.launch(null)
                 override fun openLicenses() { onScreen(Screen.LICENCES) }
-                override fun scanQr() { onScreen(Screen.SCAN) }
+                override fun scanQr() { section = com.madroid.clockwall.ui.settings.Section.CALENDAR; onScreen(Screen.SCAN) }
+                override fun scanPersonQr(id: String?, name: String, color: Int) {
+                    draft = PersonDraft(id, name, color); section = com.madroid.clockwall.ui.settings.Section.CALENDAR; onScreen(Screen.SCAN_PERSON)
+                }
                 override fun savePerson(id: String?, name: String, color: Int, url: String?) { vm.savePerson(id, name, color, url) }
                 override fun removePerson(id: String) { vm.removePerson(id) }
                 override fun chooseMode(to: DisplayMode) {
@@ -351,6 +360,11 @@ class MainActivity : ComponentActivity() {
                 }
             })
             Screen.SCAN -> ScanScreen(onPayload = { vm.applySetup(it) }, onBack = { onScreen(Screen.SETTINGS) })
+            Screen.SCAN_PERSON -> {
+                val d = draft
+                if (d == null) LaunchedEffect(Unit) { onScreen(Screen.SETTINGS) }
+                else com.madroid.clockwall.ui.setup.PersonScanScreen(d.name, onLink = { vm.savePerson(d.id, d.name, d.color, it) }, onBack = { onScreen(Screen.SETTINGS) })
+            }
             Screen.LICENCES -> Licences { onScreen(Screen.SETTINGS) }
         }
     }

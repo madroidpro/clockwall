@@ -105,7 +105,7 @@ Sam (teal): https://calendar.google.com/calendar/ical/…sam…/basic.ics
 
 Colours are picked in turn, or name one in brackets: coral, amber, lime, teal, sky, violet, pink, sand. The family line is optional. The next update downloads each calendar into its own file next to the clock. Events in the family calendar whose title starts with a person's name and a colon, like "Alex: haircut", count as theirs too; turn that off in Settings → *Calendar* → *Match names in event titles*.
 
-On Android, add people in Settings → *Calendar* → *People*, or put them on the setup QR page, which makes one code for everyone's calendars. On the tablet a person doesn't need a calendar of their own: without one, their events come from the family calendar by name.
+On Android, add people in Settings → *Calendar* → *People*, or put them on the setup QR page, which makes one code for everyone's calendars. To add one person's calendar without typing it, press *Scan QR code* on their card: on their own phone or computer they open the setup page, fill in just their row, and hold it up to the tablet (a QR code of just their secret address works too). On the tablet a person doesn't need a calendar of their own: without one, their events come from the family calendar by name.
 
 ### Using your own photos
 

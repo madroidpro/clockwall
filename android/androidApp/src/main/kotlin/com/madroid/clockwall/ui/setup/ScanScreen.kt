@@ -64,3 +64,55 @@ fun ScanScreen(
         }
     }
 }
+
+/**
+ * Settings → Calendar → a person → Scan QR code: reads just that person's calendar link. Any code with one link
+ * works: one from the setup page with only their row filled in, or a QR code of the bare secret address.
+ */
+@Composable
+fun PersonScanScreen(
+    name: String,
+    onLink: (String) -> Unit,
+    onBack: () -> Unit,
+    scanner: @Composable (Modifier, (SetupPayload) -> Unit) -> Unit = { m, f -> ScanPanel(f, m) },
+) {
+    var saved by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    var attempt by remember { mutableStateOf(0) }
+    LaunchedEffect(saved) { if (saved) { delay(1_500); onBack() } }
+    DesignScreen {
+        val px = LocalPx.current
+        Column(Modifier.fillMaxSize().padding(horizontal = px.dp(64), vertical = px.dp(48))) {
+            BasicText("Scan $name's calendar", Modifier.padding(bottom = px.dp(32)), style(40, weight = FontWeight.Medium))
+            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(px.dp(48))) {
+                androidx.compose.runtime.key(attempt) {
+                    scanner(Modifier.width(px.dp(520)).fillMaxHeight()) { p ->
+                        val link = p.linkFor(name)
+                        if (link == null) {
+                            problem = if (p.people.size > 1) "That code has calendars for ${p.people.joinToString(", ") { it.name }}, but not $name. " +
+                                "Make one with just $name's row filled in, or scan it from Settings → Calendar → Scan a QR code to add everyone."
+                            else "That code has no calendar address in it."
+                        } else { problem = null; saved = true; onLink(link) }
+                    }
+                }
+                Column(Modifier.weight(1f)) {
+                    when {
+                        saved -> BasicText("Saved $name's calendar", style = style(22))
+                        problem != null -> {
+                            BasicText(problem!!, style = style(20, C.error))
+                            Row(Modifier.padding(top = px.dp(16))) { Button("Scan again") { problem = null; attempt++ } }
+                        }
+                        else -> {
+                            BasicText("On $name's phone or computer, open android/setup-qr/index.html, fill in just their name and calendar address under People, and hold this tablet up to the code.", style = style(21))
+                            BasicText("A QR code of just their secret address works too.", Modifier.padding(top = px.dp(14)), style(18, C.muted))
+                        }
+                    }
+                    Box(Modifier.padding(top = px.dp(20))) {
+                        Note("The link is saved encrypted on this tablet only. It's never sent anywhere except to Google Calendar to fetch $name's events.")
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = px.dp(28))) { Button("Back", primary = false, onClick = onBack) }
+        }
+    }
+}

@@ -145,23 +145,29 @@ private fun PersonEditor(s: WallState, p: PersonUi?, cb: SettingsCallbacks, clos
         BasicText("Their own calendar (optional)", Modifier.padding(top = px.dp(18), bottom = px.dp(6)), style(17, C.muted))
         BasicText(
             if (p?.hasLink == true) "A secret address is saved, encrypted on this tablet. Paste a new one to replace it."
-            else "Their Google Calendar's secret iCal address. Without one, their events come from the family calendar by name.",
+            else "Their Google Calendar's secret iCal address: paste it, or use Scan QR code. Without one, their events come from the family calendar by name.",
             Modifier.padding(bottom = px.dp(8)), style(16, C.muted),
         )
         Field(link, "https://calendar.google.com/calendar/ical/…/basic.ics", secret = true, keyboard = KeyboardType.Uri)
         error?.let { BasicText(it, Modifier.padding(top = px.dp(8)), style(16, C.error)) }
 
         Row(Modifier.padding(top = px.dp(18)), horizontalArrangement = Arrangement.spacedBy(px.dp(12)), verticalAlignment = Alignment.CenterVertically) {
+            fun check(n: String, u: String): String? = when {
+                others.any { it.name.equals(n, ignoreCase = true) } -> "$n is already here. Give each person a different name."
+                u.isNotEmpty() && !Endpoints.isCalendarUrl(u) ->
+                    "That isn't a Google Calendar secret address. In Google Calendar, open their calendar's settings and copy \"Secret address in iCal format\"."
+                else -> null
+            }
             Button("Save", enabled = name.text.isNotBlank()) {
                 val n = name.text.toString().trim().take(SetupPayload.MAX_NAME)
                 val u = link.text.toString().trim()
-                error = when {
-                    others.any { it.name.equals(n, ignoreCase = true) } -> "$n is already here. Give each person a different name."
-                    u.isNotEmpty() && !Endpoints.isCalendarUrl(u) ->
-                        "That isn't a Google Calendar secret address. In Google Calendar, open their calendar's settings and copy \"Secret address in iCal format\"."
-                    else -> null
-                }
+                error = check(n, u)
                 if (error == null) { cb.savePerson(p?.id, n, color, u.ifEmpty { null }); close() }
+            }
+            Button("Scan QR code", primary = false, enabled = name.text.isNotBlank()) {
+                val n = name.text.toString().trim().take(SetupPayload.MAX_NAME)
+                error = check(n, "")
+                if (error == null) { close(); cb.scanPersonQr(p?.id, n, color) }
             }
             Button("Cancel", primary = false, onClick = close)
             if (p != null && p.hasLink) Button("Unlink calendar", primary = false) { cb.savePerson(p.id, p.name, color, ""); close() }

@@ -99,6 +99,16 @@ class SetupTest {
     // Made up too: a second fake address for a person.
     private val fake2 = "https://calendar.google.com/calendar/ical/alex.test%40example.com/private-11111111111111111111111111111111/basic.ics"
 
+    @Test fun findsOnePersonsLinkInACode() {
+        val sam = fake2.replace("alex.test", "sam.test")
+        val both = SetupPayload(fake, null, listOf(SetupPayload.Person("Alex", fake2), SetupPayload.Person("Sam", sam)))
+        assertEquals(sam, both.linkFor(" sam "))                  // their row, by name
+        assertEquals(null, both.linkFor("Jamie"))                 // several others: can't tell
+        assertEquals(fake2, SetupPayload(null, null, listOf(SetupPayload.Person("Alex", fake2))).linkFor("Alexander"))
+        assertEquals(fake, SetupPayload(fake, null).linkFor("Jamie"))   // a code of just an address
+        assertEquals(null, SetupPayload(null, Location(12.97, 77.59, "Bengaluru")).linkFor("Jamie"))
+    }
+
     @Test fun readsPeople() {
         val p = assertIs<Result.Ok>(SetupPayload.parse("""{"v":1,"ical":"$fake","people":[{"name":" Alex ","ical":"$fake2"},{"name":"alex","ical":"$fake"},{"name":"Sam","ical":"$fake"}]}""")).payload
         assertEquals(listOf("Alex", "Sam"), p.people.map { it.name })     // trimmed; a repeated name counts once

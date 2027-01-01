@@ -95,6 +95,8 @@ interface SettingsCallbacks {
     fun savePerson(id: String?, name: String, color: Int, url: String?) {}
     /** Removes a person, their link and their downloaded calendar. */
     fun removePerson(id: String) {}
+    /** Opens the camera for a person's calendar link; saves them with [name] and [color] once it's read. */
+    fun scanPersonQr(id: String?, name: String, color: Int) {}
 }
 
 enum class Section(val title: String, val sub: String) {

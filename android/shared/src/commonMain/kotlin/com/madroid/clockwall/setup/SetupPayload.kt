@@ -23,6 +23,17 @@ import kotlinx.serialization.json.jsonObject
  */
 data class SetupPayload(val calendarUrl: String?, val location: Location?, val people: List<Person> = emptyList()) {
     /** One person's name and secret calendar address. */
+    /**
+     * The calendar link this code gives for one person, scanned from their row in Settings: their entry by name,
+     * else the only person in the code, else the code's calendar if it names no people (a code of just the
+     * address). Null when it can't tell, such as a code for several other people.
+     */
+    fun linkFor(name: String): String? {
+        people.firstOrNull { it.name.equals(name.trim(), ignoreCase = true) }?.let { return it.calendarUrl }
+        if (people.size == 1) return people[0].calendarUrl
+        return if (people.isEmpty()) calendarUrl else null
+    }
+
     data class Person(val name: String, val calendarUrl: String) {
         override fun toString() = "Person($name, link set)"
     }

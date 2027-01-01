@@ -26,6 +26,7 @@ import com.madroid.clockwall.setup.ScanPanel
 import com.madroid.clockwall.setup.SetupPayload
 import com.madroid.clockwall.ui.common.DesignScreen
 import com.madroid.clockwall.ui.setup.ScanScreen
+import com.madroid.clockwall.ui.setup.PersonScanScreen
 import com.madroid.clockwall.ui.setup.SetupCallbacks
 import com.madroid.clockwall.ui.setup.SetupScreen
 import com.madroid.clockwall.ui.setup.SetupState
@@ -99,6 +100,12 @@ abstract class SetupScreens(private val ratio: String) {
     }
     @Test fun step3Set() { setup(3, SetupState(DisplayMode.APP, true, Location(12.9716, 77.5946, "Bengaluru"))); shot("3-set") }
     @Test fun step4Done() { setup(4, SetupState(DisplayMode.APP, true, Location(12.9716, 77.5946, "Bengaluru"))); shot("4-done") }
+    @Test fun scanForAPerson() {
+        compose.setContent { PersonScanScreen("Alex", onLink = {}, onBack = {}, scanner = idleScanner) }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/$ratio/settings-scan-person.png")
+    }
+
     @Test fun scanFromSettings() {
         compose.setContent { ScanScreen(onPayload = {}, onBack = {}, scanner = idleScanner) }
         compose.waitForIdle()
@@ -117,6 +124,39 @@ class Setup16x9 : SetupScreens("16x9")
 @Config(qualifiers = "w1280dp-h800dp-land-mdpi")
 class SetupBehaviourTest {
     @get:Rule val compose = createComposeRule()
+
+    private val alexLink = FAKE.replace("wall.test", "alex.test")
+    private val samLink = FAKE.replace("wall.test", "sam.test")
+
+    private fun scanForPerson(name: String, vararg codes: String): MutableList<String> {
+        val links = mutableListOf<String>()
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            PersonScanScreen(name, onLink = { links += it }, onBack = {}, scanner = { m, f ->
+                ScanPanel(f, m, FakeAccess(granted = true), fakeCamera(codes.toList()))
+            })
+        }
+        compose.mainClock.advanceTimeBy(500)
+        return links
+    }
+
+    @Test fun aPersonsCodeGivesTheirLink() {
+        val both = """{"v":1,"people":[{"name":"Alex","ical":"$alexLink"},{"name":"Sam","ical":"$samLink"}]}"""
+        assertEquals(listOf(samLink), scanForPerson("Sam", both))
+        compose.onNodeWithText("Saved Sam's calendar").assertExists()
+    }
+
+    @Test fun aBareAddressCodeWorksForAPerson() {
+        assertEquals(listOf(alexLink), scanForPerson("Alex", alexLink))
+    }
+
+    @Test fun aCodeForOtherPeopleIsExplainedAndScanningCanGoOn() {
+        val both = """{"v":1,"people":[{"name":"Alex","ical":"$alexLink"},{"name":"Sam","ical":"$samLink"}]}"""
+        val links = scanForPerson("Jamie", both)
+        assertTrue(links.isEmpty())
+        compose.onNodeWithText("That code has calendars for Alex, Sam, but not Jamie", substring = true).assertExists()
+        compose.onNodeWithText("Scan again").assertExists()
+    }
 
     @Test fun otherCodesAreTurnedAwayAndScanningGoesOn() {
         val got = mutableListOf<SetupPayload>()
