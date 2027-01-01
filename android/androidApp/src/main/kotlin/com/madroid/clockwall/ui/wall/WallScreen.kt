@@ -47,7 +47,21 @@ import com.madroid.clockwall.ui.theme.ProvideWall
 import com.madroid.clockwall.ui.theme.Wall
 import com.madroid.clockwall.ui.theme.WallColors
 import com.madroid.clockwall.ui.theme.text
+import com.madroid.clockwall.tools.TimerState
+import com.madroid.clockwall.ui.tools.TimerButton
+import com.madroid.clockwall.ui.tools.TimerChip
+import com.madroid.clockwall.ui.tools.TimerDone
+import com.madroid.clockwall.ui.tools.TimerFull
+import com.madroid.clockwall.ui.tools.TimerPicker
+import com.madroid.clockwall.ui.tools.TimerUi
+import com.madroid.clockwall.ui.tools.timerSpot
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
 import kotlinx.coroutines.delay
+
+/** The timer screens opened from the wall. */
+enum class TimerPanel { PICKER, FULL }
 
 /** What the wall can ask of the app. */
 interface WallCallbacks {
@@ -68,8 +82,11 @@ fun WallScreen(
     callbacks: WallCallbacks,
     initialOverlay: Overlay? = null,
     showBackground: Boolean = true,
+    timer: TimerUi? = null,
+    initialTimerPanel: TimerPanel? = null,
 ) {
     var overlay by remember { mutableStateOf(initialOverlay) }
+    var timerPanel by remember { mutableStateOf(initialTimerPanel) }
     var tapBar by remember { mutableIntStateOf(0) }
     val actions = remember {
         object : WallActions {
@@ -107,19 +124,50 @@ fun WallScreen(
             LaunchedEffect(tapBar) {
                 if (tapBar > 0) { barVisible = true; delay(5_000); barVisible = false }
             }
+            // While a timer runs, its chip sits in the spot kept free for it on this layout.
+            val active = timer?.state as? TimerState.Active
+            if (timer != null && active != null) {
+                val (x, y) = timerSpot(s.layout)
+                TimerChip(timer, active.countdown, { s.labels.time(it) }, s.night, onOpen = { timerPanel = TimerPanel.FULL },
+                    modifier = Modifier.offset(maxWidth * x, maxHeight * y))
+            }
             AnimatedVisibility(barVisible, Modifier.align(Alignment.TopEnd), enter = fadeIn(), exit = fadeOut()) {
-                Box(
-                    Modifier.padding(top = wall.vw(if (s.batteryBadge != null && !s.layout.isBig) 4.6f else 1.5f), end = wall.vw(2.4f))
-                        .clip(RoundedCornerShape(wall.vw(0.6f))).background(Color(0xE62A3D4B))
-                        .tap { barVisible = false; callbacks.openSettings() }
-                        .padding(horizontal = wall.vw(1.6f), vertical = wall.vw(0.8f)),
-                ) { Line("Settings", wall.text(1.3f, weight = FontWeight.Medium)) }
+                Row(
+                    Modifier.padding(top = wall.vw(if (s.batteryBadge != null && !s.layout.isBig) 4.6f else 1.5f), end = wall.vw(2.4f)),
+                    horizontalArrangement = Arrangement.spacedBy(wall.vw(0.8f)),
+                ) {
+                    if (timer != null) TimerButton {
+                        barVisible = false
+                        timerPanel = if (timer.state is TimerState.Active) TimerPanel.FULL else TimerPanel.PICKER
+                    }
+                    Box(
+                        Modifier.clip(RoundedCornerShape(wall.vw(0.6f))).background(Color(0xE62A3D4B))
+                            .tap { barVisible = false; callbacks.openSettings() }
+                            .padding(horizontal = wall.vw(1.6f), vertical = wall.vw(0.8f)),
+                    ) { Line("Settings", wall.text(1.3f, weight = FontWeight.Medium)) }
+                }
             }
             when (overlay) {
                 Overlay.WEEK -> WeekOverlay(s, syncing, callbacks::syncNow) { overlay = null }
                 Overlay.TODO -> TodoOverlay(s, callbacks::toggleTodo) { overlay = null }
                 Overlay.WEATHER -> WeatherOverlay(s) { overlay = null }
                 null -> Unit
+            }
+            if (timer != null) {
+                // The full view closes when the timer goes off or is cancelled elsewhere.
+                LaunchedEffect(timerPanel, active == null) { if (timerPanel == TimerPanel.FULL && active == null) timerPanel = null }
+                when (timerPanel) {
+                    TimerPanel.PICKER -> TimerPicker(
+                        timer.lastCustomMs,
+                        onPreset = { timer.actions.start(it); timerPanel = null },
+                        onCustom = { timer.actions.startCustom(it); timerPanel = null },
+                        onClose = { timerPanel = null },
+                    )
+                    TimerPanel.FULL -> if (active != null) TimerFull(timer, active.countdown, { s.labels.time(it) }) { timerPanel = null }
+                    null -> Unit
+                }
+                // Time's up shows over everything on the wall, overlays included.
+                (timer.state as? TimerState.Up)?.let { TimerDone(timer, it) { t -> s.labels.time(t) } }
             }
         }
     }

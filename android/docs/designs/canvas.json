@@ -178,6 +178,60 @@
       "w": 1280,
       "h": 800,
       "title": "Android · Kiosk exit PIN"
+    },
+    {
+      "file": "TimerTapBar.dc.html",
+      "x": 0,
+      "y": 7708,
+      "w": 1280,
+      "h": 800,
+      "title": "Timer · 1. Tap bar: Timer beside Settings",
+      "is_interactive": true
+    },
+    {
+      "file": "TimerPicker.dc.html",
+      "x": 1360,
+      "y": 7708,
+      "w": 1280,
+      "h": 800,
+      "title": "Timer · 2. Pick a time",
+      "is_interactive": true
+    },
+    {
+      "file": "TimerRunningChip.dc.html",
+      "x": 2720,
+      "y": 7708,
+      "w": 1280,
+      "h": 800,
+      "title": "Timer · 3A. Running: corner chip (built)",
+      "is_interactive": true
+    },
+    {
+      "file": "TimerRunningBar.dc.html",
+      "x": 4080,
+      "y": 7708,
+      "w": 1280,
+      "h": 800,
+      "title": "Timer · 3B. Running: top bar (not chosen)",
+      "is_interactive": true
+    },
+    {
+      "file": "TimerFull.dc.html",
+      "x": 0,
+      "y": 8708,
+      "w": 1280,
+      "h": 800,
+      "title": "Timer · 4. Full view",
+      "is_interactive": true
+    },
+    {
+      "file": "TimerDone.dc.html",
+      "x": 1360,
+      "y": 8708,
+      "w": 1280,
+      "h": 800,
+      "title": "Timer · 5. Time's up (chiming)",
+      "is_interactive": true
     }
   ],
   "annotations": [
@@ -224,6 +278,15 @@
       "w": 240,
       "maxW": 5360,
       "text": "Android app: new screens (1280×800 tablet, landscape)",
+      "kind": "title1"
+    },
+    {
+      "id": "timer",
+      "x": 0,
+      "y": 7408,
+      "w": 240,
+      "maxW": 5360,
+      "text": "Android tools: a kitchen timer on the wall (built with 3A, the corner chip)",
       "kind": "title1"
     }
   ],

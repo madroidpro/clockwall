@@ -175,6 +175,8 @@ To show your own pictures instead of the built-in scenes, pick a folder of photo
 
 After 5 wrong PINs it makes you wait 30 seconds, doubling after each further mistake. If you forget the PIN, the only way out is a factory reset, so keep it somewhere safe.
 
+**Kitchen timer.** Tap the wall, then *Timer*, and pick 1, 3, 5, 10, 15 or 30 minutes, or set your own time. A small ring on the wall shows the time left; tap it to pause, add a minute or cancel. When time's up, ClockWall chimes softly every few seconds for a minute and shows a big *Time's up* until you tap it. The chime follows the tablet's alarm volume, so it still sounds when media is muted. It works in every mode, including Kiosk. In App mode it only chimes while ClockWall is open. The timer is an Android-only extra; the web version doesn't have it.
+
 **Screen saver.** In any mode, ClockWall can also be the tablet's screen saver while it charges. Settings → *Display mode* → *Show as screen saver while charging* opens Android's settings, where you pick ClockWall.
 
 ### Keeping it fresh

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Timer · Full view</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.btn{font-family:inherit;font-size:20px;border-radius:12px;padding:14px 28px;cursor:pointer}
+.pri{border:0;background:#a8d8cc;color:#10201c;font-weight:500}
+.sec{border:1px solid #4b6577;background:transparent;color:#f2f6f7}
+.muted{color:#8fa7b0}
+.mint{color:#a8d8cc}
+/* Timer motion. The app draws the same with Compose animations. */
+@keyframes cw-drain{from{stroke-dashoffset:var(--from)}to{stroke-dashoffset:var(--len)}}
+@keyframes cw-breathe{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes cw-ripple{from{transform:translate(-50%,-50%) scale(.35);opacity:.75}to{transform:translate(-50%,-50%) scale(1.6);opacity:0}}
+@keyframes cw-swing{0%,100%{transform:rotate(0)}15%{transform:rotate(14deg)}30%{transform:rotate(-12deg)}45%{transform:rotate(8deg)}60%{transform:rotate(-5deg)}75%{transform:rotate(0)}}
+@keyframes cw-glow{0%,100%{box-shadow:0 0 0 0 rgba(241,194,125,.0)}50%{box-shadow:0 0 90px 30px rgba(241,194,125,.35)}}
+@keyframes cw-fill{from{width:100%}to{width:0%}}
+@keyframes cw-fade{0%{opacity:0}8%,70%{opacity:1}100%{opacity:0}}
+.ring-run{animation:cw-drain 234s linear forwards}
+.tick{animation:cw-breathe 2s ease-in-out infinite}
+</style>
+</helmet>
+  <!-- Tapping the chip opens this. In the last 10 seconds the ring and digits turn amber (#f1c27d). Paused: the ring stops and the digits blink slowly. -->
+<div style="position:relative;width:1280px;height:800px;overflow:hidden;font-family:Inter,sans-serif;color:#f2f6f7;background:#0f1a22">
+  <svg aria-hidden="true" viewBox="0 0 1280 800" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
+    <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b9fcf"/><stop offset=".6" stop-color="#9fb4c2"/></linearGradient></defs>
+    <rect width="1280" height="480" fill="url(#sky)"/>
+    <circle cx="940" cy="80" r="114" fill="#ffffff" opacity=".25"/><circle cx="940" cy="80" r="58" fill="#fff5d8"/>
+    <rect y="480" width="1280" height="320" fill="#3b6e8c"/><rect y="560" width="1280" height="240" fill="#2a5673"/>
+    <path d="M0 515 Q160 500 320 515 T640 515 T960 515 T1280 515" stroke="#8fb0c2" stroke-width="2" fill="none" opacity=".5"/>
+    <path d="M0 600 Q160 585 320 600 T640 600 T960 600 T1280 600" stroke="#8fb0c2" stroke-width="2" fill="none" opacity=".35"/>
+  </svg>
+  <div style="position:absolute;left:64px;top:37px;width:379px;height:123px;background:#1e2c38;box-sizing:border-box;padding:22px 20px">
+    <div style="display:flex;align-items:center;gap:16px"><svg aria-hidden="true" viewBox="0 0 24 24" style="width:44px;height:44px;fill:none;stroke:#fff;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M2.5 8H1M3.8 3.8l1 1M12.2 3.8l-1 1"/><path d="M7 20h11a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.5 1.5A3.3 3.3 0 0 0 7 20z"/></svg><span style="font-size:52px;font-weight:300">31°</span><span><div style="font-size:19px">Partly cloudy</div><div class="mint" style="font-size:16px">High 32°&nbsp; Low 21°</div></span></div>
+    <div style="font-size:14px;margin-top:10px"><span style="color:#9bd14b">●</span> AQI 78 · Satisfactory &nbsp;&nbsp;<span style="color:#8cc8ea">Rain likely 3 – 6 pm (75%)</span></div>
+  </div>
+  <div style="position:absolute;left:58px;top:296px;font-size:170px;font-weight:300;letter-spacing:-4px;color:#eef2f3;text-shadow:0 6px 30px rgba(0,0,0,.25)">12:30</div>
+  <div class="mint" style="position:absolute;left:68px;top:497px;font-size:33px">Friday, 6 March</div>
+  <div style="position:absolute;left:0;right:0;bottom:0;height:138px;background:#0b141b"></div>
+  <div style="position:absolute;left:64px;bottom:44px"><div class="muted" style="font-size:14px">This week</div><div style="font-size:30px;font-weight:300">11 events</div></div>
+  <div style="position:absolute;left:200px;bottom:20px;display:flex;gap:13px">
+    <div style="width:214px;height:96px;border:1px solid #4b6577;border-radius:10px;box-sizing:border-box;padding:24px 16px;background:#1a2630"><div class="mint" style="font-size:14px">To-do · 4 left</div><div style="font-size:21px;margin-top:4px">○ Buy milk</div></div>
+    <div style="width:216px;height:96px;border-radius:10px;box-sizing:border-box;padding:24px 16px;background:#1d2830"><div class="mint" style="font-size:14px">Today · 4:30 pm</div><div style="font-size:21px;margin-top:4px">Piano lesson</div></div>
+    <div style="width:216px;height:96px;border-radius:10px;box-sizing:border-box;padding:24px 16px;background:#1d2830"><div class="mint" style="font-size:14px">Today · 7:30 pm</div><div style="font-size:21px;margin-top:4px">Dinner with Priya</div></div>
+    <div style="width:216px;height:96px;border-radius:10px;box-sizing:border-box;padding:24px 16px;background:#1d2830"><div class="mint" style="font-size:14px">Tomorrow · All day</div><div style="font-size:21px;margin-top:4px">Farmers' market</div></div>
+  </div>
+  <div style="position:absolute;inset:0;background:rgba(6,10,14,.72)"></div>
+  <div style="position:absolute;left:50%;top:300px;transform:translate(-50%,-50%);width:430px;height:430px">
+    <svg aria-hidden="true" viewBox="0 0 430 430" style="position:absolute;inset:0;width:430px;height:430px;transform:rotate(-90deg)"><circle cx="215" cy="215" r="207" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="16"/><circle class="ring-run" cx="215" cy="215" r="207" fill="none" stroke="#a8d8cc" stroke-width="16" stroke-linecap="round" stroke-dasharray="1300.6" stroke-dashoffset="286.1" style="--len:1300.6;--from:286.1;"/></svg>
+    <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
+      <div class="muted" style="font-size:20px">5 min timer</div>
+      <div style="font-size:120px;font-weight:300;font-variant-numeric:tabular-nums;line-height:1.05;letter-spacing:-2px">3:54</div>
+      <div class="mint" style="font-size:20px">Ends at 12:34</div>
+    </div>
+  </div>
+  <div style="position:absolute;left:0;right:0;top:572px;display:flex;justify-content:center;gap:16px">
+    <button type="button" class="btn sec" style="width:170px">+1 min</button>
+    <button type="button" class="btn pri" style="width:170px">Pause</button>
+    <button type="button" class="btn sec" style="width:170px">Cancel</button>
+  </div>
+  <div class="muted" style="position:absolute;left:0;right:0;top:640px;text-align:center;font-size:16px">Tap outside to go back to the wall. The timer keeps running.</div>
+</div>
+</x-dc>
+</body>
+</html>

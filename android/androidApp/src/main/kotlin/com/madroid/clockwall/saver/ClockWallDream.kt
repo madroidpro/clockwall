@@ -74,7 +74,11 @@ class ClockWallDream : DreamService(), LifecycleOwner, ViewModelStoreOwner, Save
                 } else {
                     val folder = s.settings.photoFolder
                     val photos = remember(folder) { folder?.let { FolderPhotoSource(applicationContext, Uri.parse(it)) } }
-                    WallScreen(s, photos, syncing, NoActions)
+                    // The timer keeps its chip and "Time's up" here too; a touch ends the screen saver, back to the wall.
+                    val timer = (application as com.madroid.clockwall.ClockWallApp).graph.timer
+                    val timerState by timer.state.collectAsState()
+                    val lastCustom by timer.lastCustom.collectAsState()
+                    WallScreen(s, photos, syncing, NoActions, timer = com.madroid.clockwall.ui.tools.TimerUi(timerState, lastCustom, timer, timer.elapsed))
                 }
             }
         }

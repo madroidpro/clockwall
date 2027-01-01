@@ -54,6 +54,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import com.madroid.clockwall.tools.TimerState
+import com.madroid.clockwall.ui.tools.TimerDone
+import com.madroid.clockwall.ui.tools.TimerUi
 import kotlinx.coroutines.launch
 import com.madroid.clockwall.data.WallSettings
 import com.madroid.clockwall.model.Location
@@ -276,12 +279,49 @@ class MainActivity : ComponentActivity() {
         onDialog: (KioskDialog) -> Unit,
     ) {
         val mode = s.settings.displayMode
+        val timerState by graph.timer.state.collectAsState()
+        val lastCustom by graph.timer.lastCustom.collectAsState()
+        val timer = TimerUi(timerState, lastCustom, graph.timer, graph.timer.elapsed)
+        // Time's up also shows over Settings and the other screens; on the wall, the wall shows it.
+        if (screen != Screen.WALL) (timerState as? TimerState.Up)?.let { up ->
+            Box(Modifier.fillMaxSize()) {
+                OtherScreens(s, syncing, screen, system, mode, onScreen, onDialog)
+                ProvideWallFor { TimerDone(timer, up) { t -> s.labels.time(t) } }
+            }
+            return
+        }
         when (screen) {
             Screen.WALL -> WallScreen(s, photos, syncing, object : WallCallbacks {
                 override fun openSettings() { onScreen(Screen.SETTINGS) }
                 override fun syncNow() = vm.syncNow()
                 override fun toggleTodo(key: String) { vm.toggleTodo(key) }
-            })
+            }, timer = timer)
+            else -> OtherScreens(s, syncing, screen, system, mode, onScreen, onDialog)
+        }
+    }
+
+    /** The wall's sizing for the timer screens when they show over Settings. */
+    @Composable
+    private fun ProvideWallFor(content: @Composable () -> Unit) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+            com.madroid.clockwall.ui.theme.ProvideWall(
+                com.madroid.clockwall.ui.theme.Wall(maxWidth.value, maxHeight.value, androidx.compose.ui.platform.LocalDensity.current), content,
+            )
+        }
+    }
+
+    @Composable
+    private fun OtherScreens(
+        s: com.madroid.clockwall.ui.WallState,
+        syncing: Boolean,
+        screen: Screen,
+        system: SystemStatus,
+        mode: DisplayMode,
+        onScreen: (Screen) -> Unit,
+        onDialog: (KioskDialog) -> Unit,
+    ) {
+        when (screen) {
+            Screen.WALL -> {}
             Screen.SETTINGS -> SettingsScreen(s, syncing, system = system, cb = object : SettingsCallbacks {
                 override fun back() { onScreen(Screen.WALL) }
                 override fun update(change: (WallSettings) -> WallSettings) { vm.updateSettings(change) }

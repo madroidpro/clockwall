@@ -121,6 +121,8 @@ A Kotlin Multiplatform project: `shared/` holds all the rules (calendar, events,
 ### Hard constraints (Android)
 
 1. **`clock-wall.html` is the reference.** The Android version must show exactly what the web version shows. When a rule changes in `clock-wall.html`, port it to `shared/`, then run `node tools/web-parity/golden.js` (from `android/`) to refresh the expected results, and make `ParityTest` pass. Never edit the files under `parity/expected/` by hand.
+
+   The one agreed exception is the kitchen timer (`tools/`, `ui/tools/`): an Android-only tool that sits on top of the wall and never changes a layout. Don't add other Android-only features without the owner's say-so. If you move a layout's clock, date, weather or panels, check the timer chip's spot (`timerSpot`) still fits: `SunPathTest` fails if the chip covers any of them or the sun's path.
 2. **Network:** outbound HTTPS only, and only to `calendar.google.com`, `api.open-meteo.com` and `air-quality-api.open-meteo.com`. Cleartext is blocked in the network security config. No servers, sockets or local listeners.
 3. **No dependency that phones home.** No Firebase, Google Play Services, analytics, crash reporting, ads or remote config. Setup QR decoding uses ZXing's core library, which is offline, not ML Kit. Before adding a library, check what it adds to the merged manifest and whether it makes network calls.
 4. **Manifest:** don't add a permission, an exported component or a `<queries>` entry without explaining why to the user. The current lists are in ARCHITECTURE.md section 7, which must be updated to match.
@@ -138,8 +140,9 @@ android/
   ARCHITECTURE.md             design, security model, release plan
   shared/src/commonMain/      rules ported from clock-wall.html (no Android imports)
   shared/src/commonTest/      tests, with resources/parity/ shared with the web version
-  androidApp/src/main/        app: ui/ (wall, settings, setup), sync/, photos/, setup/ (QR),
-                              kiosk/ (device owner, lock task, PIN), saver/ (screen saver), system/
+  androidApp/src/main/        app: ui/ (wall, settings, setup, tools), sync/, photos/, setup/ (QR),
+                              kiosk/ (device owner, lock task, PIN), saver/ (screen saver), system/,
+                              tools/ (kitchen timer and its chime)
   androidApp/src/test/        Robolectric and Roborazzi screenshot tests
   setup-qr/index.html         offline page that turns the calendar link and city into a QR code
   tools/web-parity/           golden.js: runs clock-wall.html's own functions for the parity tests
