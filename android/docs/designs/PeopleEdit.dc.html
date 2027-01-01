@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>People · 6. Add or edit a person (Android)</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.btn{font-family:inherit;font-size:20px;border-radius:12px;padding:14px 28px;cursor:pointer}
+.pri{border:0;background:#a8d8cc;color:#10201c;font-weight:500}
+.sec{border:1px solid #4b6577;background:transparent;color:#f2f6f7}
+.muted{color:#8fa7b0}
+.mint{color:#a8d8cc}
+.av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:#10201c;font-weight:600;flex:none;box-sizing:border-box}
+.stack .av+.av{margin-left:-7px}
+</style>
+</helmet>
+  <!-- Colours already taken show whose they are, faded; they can still be picked. The link is added by QR code or typed, and saved encrypted like today's. Removing a person deletes their link and their events from the wall. -->
+<div style="position:relative;width:1280px;height:800px;overflow:hidden;font-family:Inter,sans-serif;color:#f2f6f7;background:#0f1a22">
+  <div style="position:absolute;left:0;top:0;bottom:0;width:300px;background:#0b141b;padding:28px 18px;box-sizing:border-box">
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:22px"><button type="button" class="btn sec" style="font-size:15px;padding:8px 14px">Back</button><span style="font-size:24px">Settings</span></div><div style="padding:11px 16px;border-radius:10px;font-size:16px;">Display mode</div><div style="padding:11px 16px;border-radius:10px;font-size:16px;">Layout</div><div style="padding:11px 16px;border-radius:10px;font-size:16px;">Clock & night</div><div style="padding:11px 16px;border-radius:10px;font-size:16px;background:#1c2e3a">Calendar</div><div style="padding:11px 16px;border-radius:10px;font-size:16px;">To-dos</div><div style="padding:11px 16px;border-radius:10px;font-size:16px;">Weather</div><div style="padding:11px 16px;border-radius:10px;font-size:16px;">Photos</div><div style="padding:11px 16px;border-radius:10px;font-size:16px;">About</div></div>
+  <div style="position:absolute;left:300px;right:0;top:0;bottom:0;padding:34px 56px;box-sizing:border-box"><div style="font-size:30px">Calendar</div></div>
+  <div style="position:absolute;inset:0;background:rgba(6,10,14,.72)"></div>
+  <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:820px;box-sizing:border-box;padding:34px 40px;border-radius:24px;background:#0f1a22;border:1px solid #233542">
+    <div style="display:flex;align-items:center;gap:16px"><span class="av" style="width:56px;height:56px;font-size:29px;background:#ff8a7a;border:2px solid #0f1a22">A</span><div style="font-size:28px;font-weight:500">Asha</div></div>
+    <div class="muted" style="font-size:15px;margin-top:24px">Name</div>
+    <div style="margin-top:8px;height:52px;border-radius:12px;background:#15232d;border:1px solid #4b6577;display:flex;align-items:center;padding:0 16px;font-size:20px">Asha</div>
+    <div class="muted" style="font-size:15px;margin-top:22px">Colour</div>
+    <div style="display:flex;gap:22px;margin-top:12px"><div style="display:flex;flex-direction:column;align-items:center;gap:6px"><div style="width:52px;height:52px;border-radius:50%;background:#ff8a7a;box-sizing:border-box;outline:3px solid #f2f6f7;outline-offset:3px"></div><div class="muted" style="font-size:13px">Coral</div></div><div style="display:flex;flex-direction:column;align-items:center;gap:6px"><div style="width:52px;height:52px;border-radius:50%;background:#f4c15d;box-sizing:border-box;opacity:.35"></div><div class="muted" style="font-size:13px">Dev</div></div><div style="display:flex;flex-direction:column;align-items:center;gap:6px"><div style="width:52px;height:52px;border-radius:50%;background:#a6d86a;box-sizing:border-box;"></div><div class="muted" style="font-size:13px">Lime</div></div><div style="display:flex;flex-direction:column;align-items:center;gap:6px"><div style="width:52px;height:52px;border-radius:50%;background:#4fd1c5;box-sizing:border-box;"></div><div class="muted" style="font-size:13px">Teal</div></div><div style="display:flex;flex-direction:column;align-items:center;gap:6px"><div style="width:52px;height:52px;border-radius:50%;background:#6cb8ff;box-sizing:border-box;opacity:.35"></div><div class="muted" style="font-size:13px">Ravi</div></div><div style="display:flex;flex-direction:column;align-items:center;gap:6px"><div style="width:52px;height:52px;border-radius:50%;background:#b39dff;box-sizing:border-box;opacity:.35"></div><div class="muted" style="font-size:13px">Meera</div></div><div style="display:flex;flex-direction:column;align-items:center;gap:6px"><div style="width:52px;height:52px;border-radius:50%;background:#f48fc7;box-sizing:border-box;"></div><div class="muted" style="font-size:13px">Pink</div></div><div style="display:flex;flex-direction:column;align-items:center;gap:6px"><div style="width:52px;height:52px;border-radius:50%;background:#d9b68c;box-sizing:border-box;"></div><div class="muted" style="font-size:13px">Sand</div></div></div>
+    <div class="muted" style="font-size:15px;margin-top:22px">Asha's calendar</div>
+    <div style="display:flex;align-items:center;gap:12px;margin-top:8px"><div style="flex:1;font-size:17px">Secret link set · updated 12:24 pm</div>
+      <button type="button" class="btn sec" style="font-size:16px;padding:10px 18px">Scan QR code</button><button type="button" class="btn sec" style="font-size:16px;padding:10px 18px">Type it in</button></div>
+    <div style="display:flex;justify-content:space-between;margin-top:30px"><button type="button" class="btn sec" style="color:#ff9d8f;border-color:#6b3b36">Remove Asha</button><button type="button" class="btn pri">Save</button></div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

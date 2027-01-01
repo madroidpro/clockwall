@@ -232,6 +232,69 @@
       "h": 800,
       "title": "Timer · 5. Time's up (chiming)",
       "is_interactive": true
+    },
+    {
+      "file": "PeopleWall.dc.html",
+      "x": 0,
+      "y": 10008,
+      "w": 1280,
+      "h": 800,
+      "title": "People · 1. The wall (layout A)",
+      "is_interactive": true
+    },
+    {
+      "file": "PeopleWeek.dc.html",
+      "x": 1360,
+      "y": 10008,
+      "w": 1280,
+      "h": 800,
+      "title": "People · 2. Week view, everyone",
+      "is_interactive": true
+    },
+    {
+      "file": "PeopleWeekAsha.dc.html",
+      "x": 2720,
+      "y": 10008,
+      "w": 1280,
+      "h": 800,
+      "title": "People · 3. Week view, just Asha",
+      "is_interactive": true
+    },
+    {
+      "file": "PeopleNextUp.dc.html",
+      "x": 4080,
+      "y": 10008,
+      "w": 1280,
+      "h": 800,
+      "title": "People · 4. Big-text layout (G)",
+      "is_interactive": true
+    },
+    {
+      "file": "PeopleSettings.dc.html",
+      "x": 0,
+      "y": 11008,
+      "w": 1280,
+      "h": 800,
+      "title": "People · 5. Settings → Calendar (Android)",
+      "is_interactive": true
+    },
+    {
+      "file": "PeopleEdit.dc.html",
+      "x": 1360,
+      "y": 11008,
+      "w": 1280,
+      "h": 800,
+      "title": "People · 6. Add or edit a person (Android)",
+      "is_interactive": true
+    },
+    {
+      "file": "PeopleSetupQr.dc.html",
+      "x": 2720,
+      "y": 11008,
+      "w": 1280,
+      "h": 800,
+      "title": "People · 7. QR setup page (computer)",
+      "is_interactive": true
     }
   ],
   "annotations": [
@@ -287,6 +350,15 @@
       "w": 240,
       "maxW": 5360,
       "text": "Android tools: a kitchen timer on the wall (built with 3A, the corner chip)",
+      "kind": "title1"
+    },
+    {
+      "id": "people",
+      "x": 0,
+      "y": 9708,
+      "w": 240,
+      "maxW": 5360,
+      "text": "Colour per family member (proposal, for review): web and Android",
       "kind": "title1"
     }
   ],

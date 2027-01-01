@@ -10,3 +10,8 @@ I, J, K, H1a and H1b are explorations; the app follows what `ClockWall/clock-wal
 Timer: `Timer*.dc.html`. An Android-only tool: Timer sits beside Settings on the tap bar, presets or a custom time,
 a running indicator on the wall, a full view, and a chiming "Time's up" screen. Built with 3A, the corner chip;
 3B (top bar) is kept for reference. The motion is in the CSS, so open the files in a browser to see it.
+
+Colour per family member (proposal, for review): `People*.dc.html`. Each person gets their own secret calendar link,
+a colour from eight, and their initial. Events show a colour bar and initials on the wall, in the week view (where
+the names also filter) and on the big layouts. The family calendar stays as it is today. Set up on Android in
+Settings → Calendar or with one QR code; on Windows, one line per person in the calendar link file.
