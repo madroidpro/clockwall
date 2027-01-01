@@ -33,10 +33,30 @@ class SetupTest {
     }
 
     @Test fun otherCodesAreNotClockWall() {
-        for (t in listOf("https://example.com", "hello", "{}", """{"v":1}""", """{"ical":"$fake"}""", """{"v":"1","ical":"$fake"}""", "[1,2]", "x".repeat(5000))) {
+        for (t in listOf("hello", "{}", """{"v":1}""", """{"ical":"$fake"}""", """{"v":"1","ical":"$fake"}""", "[1,2]", "x".repeat(5000))) {
             assertEquals(Result.NotClockWall, SetupPayload.parse(t), t.take(40))
         }
         assertEquals(Result.NewerVersion, SetupPayload.parse("""{"v":2,"ical":"$fake"}"""))
+    }
+
+    @Test fun aCodeOfJustTheSecretAddressIsTheCalendar() {
+        for (t in listOf(fake, "  $fake\n", fake.replace("basic.ics", "basic.ics?ctz=Asia%2FKolkata"))) {
+            val p = assertIs<Result.Ok>(SetupPayload.parse(t), t.take(40)).payload
+            assertEquals(t.trim(), p.calendarUrl)
+            assertEquals(null, p.location)
+        }
+    }
+
+    @Test fun otherLinksAreSaidToBeLinks() {
+        for (t in listOf(
+            "https://example.com",
+            "http://calendar.google.com/calendar/ical/x/basic.ics",
+            "https://calendar.google.com@evil.test/calendar/ical/x/basic.ics",
+            "https://calendar.google.com/calendar/embed?src=x",
+            "file:///Users/someone/ClockWall/setup-qr/index.html",
+        )) {
+            assertEquals(Result.OtherLink, SetupPayload.parse(t), t)
+        }
     }
 
     @Test fun badPartsAreRejectedWithoutRepeatingTheLink() {

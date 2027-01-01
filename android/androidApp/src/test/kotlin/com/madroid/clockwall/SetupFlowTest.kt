@@ -124,7 +124,7 @@ class SetupBehaviourTest {
             DesignScreen { ScanPanel({ got += it }, access = FakeAccess(granted = true), camera = fakeCamera(listOf("https://example.com/menu"))) }
         }
         compose.waitForIdle()
-        compose.onNodeWithText("That QR code isn't from ClockWall's setup page").assertExists()
+        compose.onNodeWithText("That QR code is a link, but not a Google Calendar secret address").assertExists()
         assertTrue(got.isEmpty())
     }
 

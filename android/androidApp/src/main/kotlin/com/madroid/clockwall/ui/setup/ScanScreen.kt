@@ -46,7 +46,7 @@ fun ScanScreen(
                 Column(Modifier.weight(1f)) {
                     val p = got
                     if (p == null) {
-                        BasicText("On your laptop, open setup-qr/index.html from the ClockWall folder, fill it in, and hold this tablet up to the code.", style = style(21))
+                        BasicText("On your laptop, open android/setup-qr/index.html from the ClockWall download, fill it in, and hold this tablet up to the code. A QR code of just the secret calendar address works too.", style = style(21))
                         BasicText("Whatever the code holds replaces what's saved: the calendar, the location, or both.", Modifier.padding(top = px.dp(14)), style(18, C.muted))
                     } else {
                         BasicText("Saved" + listOfNotNull(

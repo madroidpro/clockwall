@@ -145,7 +145,7 @@ The first time it opens, ClockWall walks you through a few steps:
    2. Paste your calendar's secret address (see [Set it up](#set-it-up) above for where to find it) and pick your city.
    3. Hold the tablet up to the QR code the page shows.
 
-   You can also *Type it in instead*, or *Skip for now*. The camera is only used to read the code.
+   A QR code of just the secret address, made any other way, works too (for the calendar only). You can also *Type it in instead*, or *Skip for now*. The camera is only used to read the code.
 3. **Pick a PIN**, if you chose Kiosk.
 
 To show your own pictures instead of the built-in scenes, pick a folder of photos on the tablet in Settings → *Photos*.

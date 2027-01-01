@@ -93,6 +93,18 @@ class SetupPageTest {
         }
     }
 
+    @Test fun aCodeMadeElsewhereFromJustTheSecretAddressIsRead() {
+        // What any ordinary QR maker gives for the address alone. Made up: never a real iCal link.
+        val fake = "https://calendar.google.com/calendar/ical/wall.test%40example.com/private-00000000000000000000000000000000/basic.ics"
+        val m = com.google.zxing.qrcode.QRCodeWriter().encode(fake, com.google.zxing.BarcodeFormat.QR_CODE, 0, 0)
+        val c = Code(fake, 0, m.width, Array(m.height) { y -> BooleanArray(m.width) { x -> m.get(x, y) } })
+        val (px, w, h) = frame(c, scale = 6, margin = 60, dark = 40, light = 210, noise = 20, bg = 120)
+        val text = QrDecoder.decode(px, w, h)!!
+        val p = (SetupPayload.parse(text) as SetupPayload.Result.Ok).payload
+        assertEquals(fake, p.calendarUrl)
+        assertEquals(null, p.location)
+    }
+
     @Test fun samplesAreValidSetupCodes() {
         for (c in codes("samples")) {
             val r = SetupPayload.parse(c.text)

@@ -165,6 +165,7 @@ fun ScanPanel(
                 when (val r = SetupPayload.parse(text)) {
                     is SetupPayload.Result.Ok -> { found = true; status = "Found it"; onPayload(r.payload); true }
                     SetupPayload.Result.NotClockWall -> { status = "That QR code isn't from ClockWall's setup page"; false }
+                    SetupPayload.Result.OtherLink -> { status = "That QR code is a link, but not a Google Calendar secret address"; false }
                     SetupPayload.Result.NewerVersion -> { status = "This code is from a newer ClockWall. Update the app, or type it in instead"; false }
                     is SetupPayload.Result.Invalid -> { status = r.reason; false }
                 }

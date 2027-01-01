@@ -200,7 +200,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.CalendarStep(
                 typing -> TypeCalendar(state, cb) { typing = false }
                 else -> {
                     listOf(
-                        "On your laptop, open setup-qr/index.html from the ClockWall folder. It works offline.",
+                        "On your laptop, open android/setup-qr/index.html from the ClockWall download. It works offline.",
                         "Paste your calendar's secret iCal link and pick your city.",
                         "Hold this tablet up to the QR code it shows.",
                     ).forEachIndexed { i, t ->
