@@ -3,6 +3,7 @@ package com.madroid.clockwall
 import com.madroid.clockwall.air.AirData
 import com.madroid.clockwall.air.Aqi
 import com.madroid.clockwall.battery.BatteryLeft
+import com.madroid.clockwall.people.People
 import com.madroid.clockwall.events.CalendarData
 import com.madroid.clockwall.events.Countdowns
 import com.madroid.clockwall.events.Labels
@@ -207,6 +208,28 @@ class ParityTest {
                 }
             })
 
+            put("people", buildJsonObject {
+                val p = cases.getValue("people").jsonObject
+                for (c in p.getValue("calendars").jsonArray.map { it.jsonObject }) {
+                    val now = local(str(c, "now")!!)
+                    val ppl = c.getValue("people").jsonArray.map { it.jsonObject }
+                    val cal = CalendarData.from(
+                        str(c, "family")?.let { fixture(it) }, ppl.map { o -> str(o, "ics")?.let { fixture(it) } },
+                        ppl.map { str(it, "name")!! }, c.getValue("match").jsonPrimitive.boolean, now, clock,
+                    )
+                    fun who(e: com.madroid.clockwall.model.Event) = buildJsonArray { e.who.forEach { add(JsonPrimitive(it)) } }
+                    put(str(c, "id")!!, buildJsonObject {
+                        putJsonArray("events") { (cal.todoEvents + cal.events).sortedWith(compareBy<com.madroid.clockwall.model.Event> { it.start }.thenBy { if (it.allDay) 0 else 1 })
+                            .forEach { add(arr(it.title, it.start, it.end, it.allDay, it.marked, who(it))) } }
+                        putJsonArray("countdownPool") { cal.countdownEvents.forEach { add(arr(it.title, it.start, it.marked, who(it))) } }
+                    })
+                }
+                putJsonArray("colors") { p.getValue("colors").jsonArray.forEach { a -> add(buildJsonArray { People.colors(a.jsonArray.map { if (it is JsonNull) null else it.jsonPrimitive.content }).forEach { add(JsonPrimitive(it)) } }) } }
+                putJsonArray("initials") { p.getValue("initials").jsonArray.forEach { add(JsonPrimitive(People.initial(if (it is JsonNull) null else it.jsonPrimitive.content))) } }
+                putJsonArray("prefix") { p.getValue("prefix").jsonArray.forEach { x -> add(People.namePrefix(x.jsonArray[0].jsonPrimitive.content, x.jsonArray[1].jsonPrimitive.content)?.let { JsonPrimitive(it) } ?: JsonNull) } }
+                putJsonArray("palette") { People.COLORS.forEach { add(arr(it.first, it.second)) }; add(arr("max", People.MAX.toString())) }
+            })
+
             putJsonArray("battLeft") {
                 for (m in cases.getValue("battLeft").jsonArray) { val n = m.jsonPrimitive.int; add(arr(n, BatteryLeft.text(n))) }
             }
@@ -220,6 +243,7 @@ class ParityTest {
                 is String -> JsonPrimitive(x)
                 is Number -> JsonPrimitive(x)
                 is Boolean -> JsonPrimitive(x)
+                is JsonElement -> x
                 else -> error("Can't put $x in JSON")
             },
         )

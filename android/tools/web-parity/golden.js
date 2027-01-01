@@ -79,8 +79,9 @@ const FUNCS = ["pad", "timeLabel", "rangeLabel", "midnight", "dayDiff", "dayLabe
   "whenLabel", "stamp", "wmo", "isTodoTitle", "todoItems", "todoState", "todoLabel", "buildWeek", "isoLocal",
   "hourText", "rainAlert", "subIndex", "airQuality", "renderCountdowns", "nextEvent", "nextKicker",
   "shortRain", "firstCountdown", "cdText", "cleanTitles", "nightNow", "sunTimes", "hexRgb", "mixRgb",
-  "rgbHex", "clamp01", "lightState", "moonPhase", "battLeft"];
-const VARS = ["DAYS", "MONTHS", "WEEK", "TODO_KEEP", "CD_AHEAD", "PM25", "AQ_CATS", "MARK", "SKY", "ARCS"];
+  "rgbHex", "clamp01", "lightState", "moonPhase", "battLeft",
+  "peopleColors", "initialOf", "namePrefix", "mergePeople"];
+const VARS = ["DAYS", "MONTHS", "WEEK", "TODO_KEEP", "CD_AHEAD", "PEOPLE_COLORS", "PEOPLE_MAX", "PM25", "AQ_CATS", "MARK", "SKY", "ARCS"];
 
 const RealDate = Date;
 let NOW = 0;
@@ -139,7 +140,7 @@ function loadCalendar(ics) {
 const r6 = (v) => (typeof v === "number" ? Math.round(v * 1e6) / 1e6 : v);
 
 // ---------- Cases ----------
-const out = { timeZone: process.env.TZ, calendar: {}, todo: {}, todoItems: [], rain: {}, air: {}, light: {}, wmo: [], night: {}, battLeft: [] };
+const out = { timeZone: process.env.TZ, calendar: {}, todo: {}, todoItems: [], rain: {}, air: {}, light: {}, wmo: [], night: {}, battLeft: [], people: {} };
 
 for (const c of cases.calendar) {
   NOW = localMs(c.now);
@@ -262,6 +263,29 @@ for (const [from, to] of cases.night) {
 }
 
 for (const m of cases.battLeft) out.battLeft.push([m, ctx.battLeft(m)]);
+
+// Same steps as useCalendar() with people: the family calendar and one per person, merged
+const P = cases.people;
+for (const c of P.calendars) {
+  NOW = localMs(c.now);
+  const now = new FakeDate(), from = new FakeDate(now.getFullYear(), now.getMonth(), now.getDate());
+  const names = c.people.map((p) => p.name);
+  const win = (to) => {
+    const groups = [{ who: -1, events: c.family ? ctx.cleanTitles(ctx.ICAL.expand(readText(c.family), from, to)) : [] }];
+    c.people.forEach((p, i) => groups.push({ who: i, events: p.ics ? ctx.cleanTitles(ctx.ICAL.expand(readText(p.ics), from, to)) : [] }));
+    return ctx.mergePeople(groups, names, c.match);
+  };
+  const all = win(new FakeDate(now.getTime() + ctx.WEEK));
+  const ahead = win(new FakeDate(from.getTime() + ctx.CD_AHEAD));
+  out.people[c.id] = {
+    events: all.map((e) => [e.title, e.start, e.end, e.allDay, e.marked, e.who.slice()]),
+    countdownPool: ahead.filter((e) => !ctx.isTodoTitle(e.title)).map((e) => [e.title, e.start, e.marked, e.who.slice()])
+  };
+}
+out.people.colors = P.colors.map((a) => ctx.peopleColors(a));
+out.people.initials = P.initials.map((n) => ctx.initialOf(n));
+out.people.prefix = P.prefix.map((x) => ctx.namePrefix(x[0], x[1]));
+out.people.palette = ctx.PEOPLE_COLORS.concat([["max", String(ctx.PEOPLE_MAX)]]);
 
 // Objects one key per line, arrays of plain values on one line, so diffs stay readable
 function fmt(v, ind) {

@@ -359,7 +359,7 @@ select{font:inherit;font-size:16px;color:#eef2f3;background:#2a3d4b;border:1px s
       <option value="allday">All all-day events</option>
       <option value="off">Nothing (off)</option>
     </select></div>
-    <p class="note">To mark an event, start its title with * in Google Calendar, like *Amma's birthday. The * isn't shown on the wall. Countdowns look up to 90 days ahead.</p>
+    <p class="note">To mark an event, start its title with * in Google Calendar, like *Gran's birthday. The * isn't shown on the wall. Countdowns look up to 90 days ahead.</p>
 
     <h3>Weather</h3>
     <div class="row"><span>Show the weather</span><button id="wBtn">On</button></div>
@@ -666,6 +666,11 @@ var ICAL = (function () {
   var cdMode = load("cdMode", "mark");
   if (cdMode !== "mark" && cdMode !== "allday" && cdMode !== "off") { cdMode = "mark"; }
   var CD_AHEAD = 90 * 86400000;   // countdowns look this far ahead
+  // Colour per person: eight colours that read on the dark panels and on the day scenes. Mint stays the
+  // family calendar's. Every marker also shows the person's initial, so nobody has to tell colours apart.
+  var PEOPLE_COLORS = [["coral", "#ff8a7a"], ["amber", "#f4c15d"], ["lime", "#a6d86a"], ["teal", "#4fd1c5"],
+    ["sky", "#6cb8ff"], ["violet", "#b39dff"], ["pink", "#f48fc7"], ["sand", "#d9b68c"]];
+  var PEOPLE_MAX = 6;
   var cdEvents = [];
   var sceneMode = load("sceneMode", "sun");      // "sun": one scene that follows the time of day; "rotate": cycle scenes
   if (sceneMode !== "sun" && sceneMode !== "rotate") { sceneMode = "sun"; }
@@ -1584,6 +1589,69 @@ var ICAL = (function () {
       list[i].title = t.replace(MARK, "") || "(No title)";
     }
     return list;
+  }
+
+  // ---------- People: a calendar and a colour each ----------
+  // Which colour each person gets, by place in PEOPLE_COLORS. A colour asked for by name is kept unless an
+  // earlier person already has it; everyone else gets the next unused colour, in order.
+  function peopleColors(asked) {
+    var used = {}, out = [], i, j, k, a;
+    for (i = 0; i < asked.length; i++) {
+      a = String(asked[i] || "").replace(/^\s+|\s+$/g, "").toLowerCase(); out.push(-1);
+      for (j = 0; j < PEOPLE_COLORS.length; j++) {
+        if (PEOPLE_COLORS[j][0] === a && !used[j]) { out[i] = j; used[j] = true; break; }
+      }
+    }
+    for (i = 0; i < out.length; i++) {
+      if (out[i] >= 0) { continue; }
+      k = -1;
+      for (j = 0; j < PEOPLE_COLORS.length; j++) { if (!used[j]) { k = j; break; } }
+      if (k < 0) { k = i % PEOPLE_COLORS.length; }
+      used[k] = true; out[i] = k;
+    }
+    return out;
+  }
+  function initialOf(name) {
+    var n = String(name || "").replace(/^\s+|\s+$/g, "");
+    return n ? n.charAt(0).toUpperCase() : "?";
+  }
+  // "Alex: haircut" in the family calendar belongs to Alex. Returns the rest of the title, or null.
+  function namePrefix(title, name) {
+    var n = String(name || "").replace(/^\s+|\s+$/g, ""), t = String(title || "");
+    if (!n || t.length <= n.length || t.substring(0, n.length).toLowerCase() !== n.toLowerCase()) { return null; }
+    var m = /^[ \t]*:[ \t]*/.exec(t.substring(n.length));
+    if (!m) { return null; }
+    return t.substring(n.length + m[0].length) || null;
+  }
+  // groups: [{who: -1 for the family calendar or the person's place, events: [...]}]. Each event gets a
+  // "who" list of people (empty for family). An event in more than one calendar is shown once, with
+  // everyone's initials. With only the family calendar and no names, the events are as they were.
+  function mergePeople(groups, names, match) {
+    var out = [], seen = {}, g, i, j, e, who, title, rest, key, r;
+    for (g = 0; g < groups.length; g++) {
+      for (i = 0; i < groups[g].events.length; i++) {
+        e = groups[g].events[i]; title = e.title; who = groups[g].who >= 0 ? [groups[g].who] : [];
+        if (groups[g].who < 0 && match) {
+          for (j = 0; j < names.length; j++) {
+            rest = namePrefix(title, names[j]);
+            if (rest !== null) { who = [j]; title = rest; break; }
+          }
+        }
+        key = title + "\n" + e.start + "\n" + e.end + "\n" + (e.allDay ? 1 : 0);
+        r = seen.hasOwnProperty(key) ? seen[key] : null;
+        if (r && r.group !== g) {
+          r = out[r.at];
+          for (j = 0; j < who.length; j++) { if (r.who.indexOf(who[j]) < 0) { r.who.push(who[j]); } }
+          r.who.sort(function (a, b) { return a - b; });
+          r.marked = r.marked || e.marked;
+          continue;
+        }
+        out.push({ title: title, start: e.start, end: e.end, allDay: e.allDay, desc: e.desc, marked: e.marked, who: who });
+        if (!r) { seen[key] = { at: out.length - 1, group: g }; }
+      }
+    }
+    if (groups.length > 1) { out.sort(function (a, b) { return a.start - b.start || (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0); }); }
+    return out;
   }
 
   // ---------- Data files written by update-calendar.ps1 ----------
