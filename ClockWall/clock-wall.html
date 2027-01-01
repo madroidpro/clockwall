@@ -132,8 +132,10 @@ body.has-batt #batt{display:flex}
 .bt-body{position:relative;width:2.1vw;height:1vw;border:.12vw solid currentColor;border-radius:.2vw;box-sizing:border-box;padding:.1vw}
 .bt-cap{width:.18vw;height:.45vw;background:currentColor;border-radius:0 .1vw .1vw 0;margin-right:.6vw}
 .bt-fill{height:100%;background:currentColor;border-radius:.08vw}
-#batt.low{color:#ffb4a3}
-#batt.away{color:#ffd59a}
+/* Colour by charge left: green above 75%, yellow above 20%, red at 20% or less */
+#batt.lv-high{color:#8fdc8f}
+#batt.lv-mid{color:#f2d46b}
+#batt.lv-low{color:#ff7b72}
 
 /* Big-text layouts E-H */
 #big{position:absolute;left:0;top:0;right:0;bottom:0;z-index:2;pointer-events:none}
@@ -141,7 +143,7 @@ body.big #big{display:block}
 #big .bx{position:absolute;pointer-events:auto}
 body.big #wCard,body.big #cdown,body.big #next{display:none!important}
 body.big #batt{left:50%;right:auto;transform:translateX(-50%)}
-body.big #batt:not(.low):not(.away){display:none!important}
+body.big #batt:not(.away){display:none!important}
 .bpn{background:rgba(8,14,19,.6);border-radius:1.4vw}
 .bdk{background:rgba(8,14,19,.8);border-radius:1.6vw}
 .bmint{color:#a8d8cc}.bmut{color:#a9bcc5}.bblue{color:#9fd3f5}
@@ -1202,7 +1204,8 @@ var ICAL = (function () {
     var state = B.charging ? "Charging" : (B.online ? "Plugged in" : "On battery");
     $("bStatus").textContent = pct + "%, " + state.toLowerCase() + ". Checked " + timeLabel(up) + (fresh ? "." : ", which is over 20 minutes ago: the update task may have stopped.");
     if (!fresh) { return false; }
-    box.className = "ui" + (!B.online ? (pct <= 20 ? " low" : " away") : "");
+    // The colour says how much is left; "away" (on battery) also shows it on the big layouts.
+    box.className = "ui " + (pct > 75 ? "lv-high" : pct > 20 ? "lv-mid" : "lv-low") + (!B.online ? " away" : "");
     var body = el("div", "bt-body");
     body.appendChild(el("div", "bt-fill", null, "width:" + Math.max(pct, 6) + "%"));
     box.appendChild(body);

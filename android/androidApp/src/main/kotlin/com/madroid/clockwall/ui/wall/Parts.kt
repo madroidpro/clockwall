@@ -214,15 +214,18 @@ private fun Chip(c: Countdown, w: Wall, modifier: Modifier) {
     }
 }
 
+/** The badge's colour says how much charge is left: green above 75%, yellow above 20%, red at 20% or less. */
+fun batteryColor(percent: Int): Color = when {
+    percent > 75 -> WallColors.batteryHigh
+    percent > 20 -> WallColors.batteryMid
+    else -> WallColors.batteryLow
+}
+
 /** The battery badge: top right, or top centre on the big layouts (shown there only when unplugged). */
 @Composable
 fun BatteryBadge(b: BatteryState, modifier: Modifier = Modifier) {
     val w = LocalWall.current
-    val color = when {
-        b.pluggedIn -> WallColors.text
-        b.percent <= 20 -> WallColors.batteryLow
-        else -> WallColors.batteryAway
-    }
+    val color = batteryColor(b.percent)
     Row(
         modifier.clip(RoundedCornerShape(w.vw(0.6f))).background(Color(0x990A1218))
             .padding(horizontal = w.vw(0.8f), vertical = w.vw(0.45f)),
