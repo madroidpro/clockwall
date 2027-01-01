@@ -68,6 +68,8 @@ import com.madroid.clockwall.ui.wall.tap
 
 import com.madroid.clockwall.ui.common.*
 import com.madroid.clockwall.ui.common.LocationPicker
+import com.madroid.clockwall.kiosk.Kiosk
+import com.madroid.clockwall.system.SystemStatus
 /** Settings actions that reach beyond the settings themselves. */
 interface SettingsCallbacks {
     fun back()
@@ -77,6 +79,16 @@ interface SettingsCallbacks {
     fun previewNight()
     fun pickPhotoFolder()
     fun openLicenses()
+    /** App, Home screen or Kiosk. The activity asks for the PIN or opens Android's settings where that's needed. */
+    fun chooseMode(to: DisplayMode)
+    fun openHomeSettings()
+    fun openScreenSaverSettings()
+    /** Asks for the PIN, then offers the ways out of kiosk. */
+    fun leaveKiosk()
+    /** Asks for the current PIN, then a new one. */
+    fun changePin()
+    /** Ends a "Leave kiosk for 10 minutes" early. */
+    fun lockNow()
     /** Opens the camera to read a code from android/setup-qr/index.html. */
     fun scanQr()
 }
@@ -93,7 +105,7 @@ enum class Section(val title: String, val sub: String) {
 }
 
 @Composable
-fun SettingsScreen(s: WallState, syncing: Boolean, cb: SettingsCallbacks, initial: Section = Section.MODE) {
+fun SettingsScreen(s: WallState, syncing: Boolean, cb: SettingsCallbacks, initial: Section = Section.MODE, system: SystemStatus = SystemStatus()) {
     var section by rememberSaveable { mutableStateOf(initial) }
     BoxWithConstraints(Modifier.fillMaxSize().background(C.bg)) {
         val px = Px(maxWidth.value / 1280f, LocalDensity.current)
@@ -121,7 +133,7 @@ fun SettingsScreen(s: WallState, syncing: Boolean, cb: SettingsCallbacks, initia
                     BasicText(section.sub, Modifier.padding(top = px.dp(6), bottom = px.dp(14)), style(18, C.muted))
                     val st = s.settings
                     when (section) {
-                        Section.MODE -> ModeSection(st, cb)
+                        Section.MODE -> ModeSection(st, system, cb)
                         Section.LAYOUT -> LayoutSection(st, cb)
                         Section.CLOCK -> ClockSection(s, cb)
                         Section.CALENDAR -> CalendarSection(s, syncing, cb)
@@ -139,15 +151,52 @@ fun SettingsScreen(s: WallState, syncing: Boolean, cb: SettingsCallbacks, initia
 // ---------- sections ----------
 
 @Composable
-private fun ModeSection(st: WallSettings, cb: SettingsCallbacks) {
-    ChoiceRow("App", "A normal app. Open it yourself after a restart.", st.displayMode == DisplayMode.APP, onClick = { cb.update { it.copy(displayMode = DisplayMode.APP) } })
-    ChoiceRow("Home screen", "ClockWall is the home app. Home returns here, and it starts after a restart. Change it back in Android's settings. Coming in a later update.",
-        st.displayMode == DisplayMode.HOME, enabled = false, onClick = {})
-    ChoiceRow("Kiosk", "Locked to ClockWall: no notifications, status bar or lock screen. Leave by holding the top-left corner for 5 seconds, then the PIN. Coming in a later update.",
-        st.displayMode == DisplayMode.KIOSK, enabled = false, onClick = {}) {
-        Note("To enable: factory-reset the tablet, skip adding a Google account, install ClockWall, then run",
-            "adb shell dpm set-device-owner com.madroid.clockwall/.kiosk.KioskAdminReceiver")
+private fun ModeSection(st: WallSettings, system: SystemStatus, cb: SettingsCallbacks) {
+    val px = LocalPx.current
+    val mode = st.displayMode
+    val kioskOn = mode == DisplayMode.KIOSK
+    ChoiceRow("App", "A normal app. Open it yourself after a restart.", mode == DisplayMode.APP,
+        onClick = { if (mode != DisplayMode.APP) cb.chooseMode(DisplayMode.APP) })
+    ChoiceRow("Home screen", "ClockWall is the home app. Home returns here, and it starts after a restart. Change it back in Android's settings.",
+        mode == DisplayMode.HOME, onClick = { if (mode != DisplayMode.HOME) cb.chooseMode(DisplayMode.HOME) }) {
+        if (mode == DisplayMode.HOME) {
+            if (system.isDefaultHome) {
+                BasicText("✓  ClockWall is the home app", Modifier.padding(top = px.dp(12)), style(17, C.mint))
+            } else {
+                BasicText("Not the home app yet: pick ClockWall in Android's home-app list.", Modifier.padding(top = px.dp(12)), style(17, C.navText))
+                Box(Modifier.padding(top = px.dp(10))) { Button("Choose the home app", small = true, onClick = cb::openHomeSettings) }
+            }
+        }
     }
+    ChoiceRow("Kiosk", "Locked to ClockWall: no notifications, status bar or lock screen. Leave by holding the top-left corner for 5 seconds, then the PIN.",
+        kioskOn, enabled = system.isDeviceOwner || kioskOn, onClick = { if (!kioskOn) cb.chooseMode(DisplayMode.KIOSK) }) {
+        when {
+            !system.isDeviceOwner && !kioskOn -> Note("To enable: factory-reset the tablet, skip adding a Google account, install ClockWall, then run", Kiosk.ADB_COMMAND)
+            !system.isDeviceOwner -> BasicText("ClockWall is no longer device owner, so kiosk can't lock the tablet. Choose another mode.",
+                Modifier.padding(top = px.dp(12)), style(17, C.error))
+            kioskOn -> {
+                val paused = system.kioskPausedUntil > System.currentTimeMillis()
+                BasicText(if (paused) "Kiosk is paused and locks again by itself within 10 minutes." else "✓  ClockWall is device owner",
+                    Modifier.padding(top = px.dp(12)), style(17, C.mint))
+                Row(Modifier.padding(top = px.dp(10)), horizontalArrangement = Arrangement.spacedBy(px.dp(12))) {
+                    if (paused) Button("Lock now", small = true, onClick = cb::lockNow)
+                    else Button("Leave kiosk…", primary = false, small = true, onClick = cb::leaveKiosk)
+                    Button("Change the PIN", primary = false, small = true, onClick = cb::changePin)
+                }
+            }
+            else -> BasicText(if (system.pinLength == null) "✓  ClockWall is device owner, so kiosk is available. You'll choose a PIN first."
+                else "✓  ClockWall is device owner, so kiosk is available. Your PIN is set.",
+                Modifier.padding(top = px.dp(12)), style(17, C.mint))
+        }
+    }
+    Row(Modifier.fillMaxWidth().padding(vertical = px.dp(18)), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            BasicText("Show as screen saver while charging", style = style(22))
+            BasicText("Pick ClockWall in Android's screen saver settings", Modifier.padding(top = px.dp(4)), style(17, C.muted))
+        }
+        Button("Open", primary = false, small = true, onClick = cb::openScreenSaverSettings)
+    }
+    Divider()
     ToggleRow("Keep the screen on", "While ClockWall is showing, the screen doesn't turn off by itself.", st.keepScreenOn) { v -> cb.update { it.copy(keepScreenOn = v) } }
 }
 

@@ -56,6 +56,7 @@ private class Recorder : SetupCallbacks {
     override fun setMode(mode: DisplayMode) { calls += "mode $mode" }
     override fun setCalendarUrl(url: String) { calls += if (url == FAKE) "calendar" else "calendar other" }
     override fun setLocation(location: Location) { calls += "location ${location.place}" }
+    override fun setPin(pin: String) { calls += "pin ${pin.length}" }
     override fun finish() { calls += "finish" }
 }
 

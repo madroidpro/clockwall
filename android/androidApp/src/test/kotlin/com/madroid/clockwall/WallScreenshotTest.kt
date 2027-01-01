@@ -97,6 +97,12 @@ abstract class WallScreenshots(private val ratio: String) {
                 override fun pickPhotoFolder() {}
                 override fun openLicenses() {}
                 override fun scanQr() {}
+                override fun chooseMode(to: com.madroid.clockwall.data.DisplayMode) {}
+                override fun openHomeSettings() {}
+                override fun openScreenSaverSettings() {}
+                override fun leaveKiosk() {}
+                override fun changePin() {}
+                override fun lockNow() {}
             }, initial = section)
         }
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/$ratio/settings-${section.name.lowercase()}.png")

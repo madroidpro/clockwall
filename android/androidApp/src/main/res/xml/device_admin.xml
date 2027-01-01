@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kiosk mode needs device owner for lock task and the home/status-bar/keyguard policies.
+     None of the classic device-admin policies (wipe, password rules, camera…) are requested. -->
+<device-admin>
+    <uses-policies />
+</device-admin>

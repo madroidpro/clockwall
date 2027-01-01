@@ -25,6 +25,8 @@ class AppGraph(context: Context) {
     @Volatile private var place = ""
     val data = WallDataSource(cache) { place }
     val battery = BatteryMonitor(app)
+    /** The kiosk PIN and state, in their own store. */
+    val kiosk = com.madroid.clockwall.kiosk.KioskStore(app)
 
     private val repository = WallRepository(
         client = androidHttpClient(),

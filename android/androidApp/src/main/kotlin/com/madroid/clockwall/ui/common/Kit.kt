@@ -206,8 +206,8 @@ internal fun Status(text: String) {
 
 /** Provides design-pixel scaling for a screen drawn at 1280 wide. */
 @Composable
-internal fun DesignScreen(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    BoxWithConstraints(modifier.fillMaxSize().background(C.bg)) {
+internal fun DesignScreen(modifier: Modifier = Modifier, background: Color = C.bg, content: @Composable () -> Unit) {
+    BoxWithConstraints(modifier.fillMaxSize().background(background)) {
         val px = Px(maxWidth.value / 1280f, LocalDensity.current)
         CompositionLocalProvider(LocalPx provides px) { content() }
     }

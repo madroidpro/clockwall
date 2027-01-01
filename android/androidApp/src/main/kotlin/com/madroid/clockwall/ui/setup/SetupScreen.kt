@@ -49,21 +49,29 @@ import com.madroid.clockwall.ui.common.LocationPicker
 import com.madroid.clockwall.ui.common.Note
 import com.madroid.clockwall.ui.common.style
 import com.madroid.clockwall.ui.wall.tap
+import com.madroid.clockwall.kiosk.PinChooser
+import com.madroid.clockwall.system.SystemStatus
 
 /** What setup changes. Each step saves as it goes, so leaving half-way loses nothing. */
 interface SetupCallbacks {
     fun setMode(mode: DisplayMode)
     fun setCalendarUrl(url: String)
     fun setLocation(location: Location)
+    fun setPin(pin: String)
     fun finish()
 }
 
 /** What setup shows about the current settings. */
-data class SetupState(val mode: DisplayMode, val hasCalendar: Boolean, val location: Location?)
+data class SetupState(
+    val mode: DisplayMode,
+    val hasCalendar: Boolean,
+    val location: Location?,
+    val system: SystemStatus = SystemStatus(),
+)
 
 /**
  * First-run setup, as in the designs: 1 choose a mode, 2 scan the setup QR code (or type it in),
- * 3 set the location, 4 all set. The Kiosk PIN step arrives with Kiosk mode.
+ * 3 set the location, then (for Kiosk) 4 choose a PIN, and last, all set.
  */
 @Composable
 fun SetupScreen(
@@ -73,13 +81,16 @@ fun SetupScreen(
     scanner: @Composable (Modifier, (SetupPayload) -> Unit) -> Unit = { m, f -> ScanPanel(f, m) },
 ) {
     var step by rememberSaveable { mutableStateOf(initialStep) }
+    val kiosk = state.mode == DisplayMode.KIOSK
+    val total = if (kiosk) 5 else 4
+    if (step > total) step = total
     DesignScreen {
         val px = LocalPx.current
         Column(Modifier.fillMaxSize().padding(horizontal = px.dp(64), vertical = px.dp(48))) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                BasicText("Set up ClockWall · Step $step of 4", Modifier.weight(1f), style(18, C.muted))
+                BasicText("Set up ClockWall · Step $step of $total", Modifier.weight(1f), style(18, C.muted))
                 Row(horizontalArrangement = Arrangement.spacedBy(px.dp(8))) {
-                    (1..4).forEach { i ->
+                    (1..total).forEach { i ->
                         Box(Modifier.width(px.dp(if (i == step) 28 else 10)).height(px.dp(10)).clip(RoundedCornerShape(50))
                             .background(if (i == step) C.mint else Color(0xFF2F4452)))
                     }
@@ -89,7 +100,8 @@ fun SetupScreen(
                 1 -> ModeStep(state, cb) { step = 2 }
                 2 -> CalendarStep(state, cb, scanner, back = { step = 1 }, next = { step = 3 })
                 3 -> LocationStep(state, cb, back = { step = 2 }, next = { step = 4 })
-                else -> DoneStep(state, cb, back = { step = 3 })
+                4 -> if (kiosk) PinStep(state, cb, back = { step = 3 }, next = { step = 5 }) else DoneStep(state, cb, back = { step = 3 })
+                else -> DoneStep(state, cb, back = { step = total - 1 })
             }
         }
     }
@@ -121,10 +133,12 @@ private fun androidx.compose.foundation.layout.ColumnScope.ModeStep(state: Setup
     Row(Modifier.fillMaxWidth().padding(top = px.dp(32)).weight(1f), horizontalArrangement = Arrangement.spacedBy(px.dp(24))) {
         ModeCard("App", "Simplest", "Open ClockWall like any other app. The tablet stays free for everything else.", "Needs nothing.",
             selected = state.mode == DisplayMode.APP, enabled = true) { cb.setMode(DisplayMode.APP) }
-        ModeCard("Home screen", "Coming soon", "ClockWall is the home app. Home returns here, and it starts by itself after a restart.",
-            "Needs one tap in the home-app chooser. Arrives in a later update.", selected = state.mode == DisplayMode.HOME, enabled = false) {}
-        ModeCard("Kiosk", "Coming soon", "Locked to ClockWall. No notifications, status bar or lock screen. Leave with a secret gesture and PIN.",
-            "Needs a one-time adb command. Arrives in a later update.", selected = state.mode == DisplayMode.KIOSK, enabled = false) {}
+        ModeCard("Home screen", "Recommended", "ClockWall is the home app. Home returns here, and it starts by itself after a restart.",
+            "Needs one tap in Android's home-app chooser at the end of setup.", selected = state.mode == DisplayMode.HOME, enabled = true) { cb.setMode(DisplayMode.HOME) }
+        val owner = state.system.isDeviceOwner
+        ModeCard("Kiosk", if (owner) "Most locked down" else "Needs adb first", "Locked to ClockWall. No notifications, status bar or lock screen. Leave with a secret gesture and PIN.",
+            if (owner) "ClockWall is device owner, so this is ready. You'll choose a PIN." else "Needs a one-time adb command on a reset tablet. See Settings → Display mode.",
+            selected = state.mode == DisplayMode.KIOSK, enabled = owner) { cb.setMode(DisplayMode.KIOSK) }
     }
     NavRow(back = null, next = next)
 }
@@ -268,14 +282,43 @@ private fun androidx.compose.foundation.layout.ColumnScope.LocationStep(state: S
     NavRow(back = back, nextLabel = if (state.location == null) "Skip" else "Next", next = next)
 }
 
-// ---------- 4: done ----------
+// ---------- 4 (Kiosk only): the PIN ----------
+
+@Composable
+private fun androidx.compose.foundation.layout.ColumnScope.PinStep(state: SetupState, cb: SetupCallbacks, back: () -> Unit, next: () -> Unit) {
+    val px = LocalPx.current
+    val set = state.system.pinLength != null
+    var changing by remember { mutableStateOf(!set) }
+    Title("Choose a PIN for leaving kiosk", "Hold the top-left corner for 5 seconds, then type it.")
+    Row(Modifier.fillMaxWidth().padding(top = px.dp(12)).weight(1f), horizontalArrangement = Arrangement.spacedBy(px.dp(64))) {
+        Box(Modifier.width(px.dp(420))) {
+            if (changing) PinChooser(onChosen = { cb.setPin(it); changing = false }, onCancel = if (set) ({ changing = false }) else null, compact = true)
+            else Column {
+                Check("PIN saved (${state.system.pinLength} digits)", true)
+                Box(Modifier.padding(top = px.dp(18))) { Button("Choose another", primary = false) { changing = true } }
+            }
+        }
+        Column(Modifier.weight(1f)) {
+            Note("If you forget the PIN, the only way out of kiosk is adb or a factory reset. Write it down somewhere safe.")
+            BasicText("The PIN is kept only as a salted hash, never as the digits. After 5 wrong tries it waits 30 seconds, doubling each time.",
+                Modifier.padding(top = px.dp(16)), style(17, C.muted))
+        }
+    }
+    NavRow(back = back, nextEnabled = set && !changing, next = next)
+}
+
+// ---------- last: done ----------
 
 @Composable
 private fun androidx.compose.foundation.layout.ColumnScope.DoneStep(state: SetupState, cb: SetupCallbacks, back: () -> Unit) {
     val px = LocalPx.current
     Title("All set", "Here's how ClockWall is set up. Tap the wall any time for Settings.")
     Column(Modifier.padding(top = px.dp(24)).weight(1f).fillMaxWidth(0.7f)) {
-        Check("Runs as an app", true)
+        Check(when (state.mode) {
+            DisplayMode.APP -> "Runs as an app"
+            DisplayMode.HOME -> "Becomes the home app: pick ClockWall in the list that opens next"
+            DisplayMode.KIOSK -> "Locks into kiosk mode. To leave, hold the top-left corner for 5 seconds"
+        }, true)
         Check(if (state.hasCalendar) "Calendar saved, encrypted on this tablet" else "No calendar yet: add it in Settings → Calendar", state.hasCalendar)
         Check(state.location?.let { "Weather for ${it.place.ifEmpty { "your location" }}" } ?: "No location yet: the wall shows no weather", state.location != null)
         Box(Modifier.padding(top = px.dp(24))) {
