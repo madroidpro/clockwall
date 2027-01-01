@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rotating spotlight</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#a8d8cc}a:hover{color:#ffffff}
+.ic{fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.dot{display:block;width:14px;height:14px;border-radius:50%}
+</style>
+</helmet>
+<div style="position: relative; width: 1366px; height: 768px; overflow: hidden; font-family: Inter, 'Segoe UI', sans-serif; color: #f2f6f7; background: #7fa7bb">
+  <svg aria-hidden="true" viewBox="0 0 1366 768" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%">
+    <circle cx="1010" cy="200" r="64" fill="#f1dfa8"></circle>
+    <path d="M0 470 L220 330 L420 450 L640 300 L900 470 L1120 350 L1366 460 L1366 768 L0 768Z" fill="#4d7a6b"></path>
+    <path d="M0 560 Q340 470 700 560 T1366 540 L1366 768 L0 768Z" fill="#355e50"></path>
+    <path d="M0 650 Q400 600 800 660 T1366 640 L1366 768 L0 768Z" fill="#26473c"></path>
+  </svg>
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 58%; background: linear-gradient(to bottom, rgba(8,14,19,0.6), rgba(8,14,19,0))"></div>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 45%; background: linear-gradient(to top, rgba(8,14,19,0.7), rgba(8,14,19,0))"></div>
+
+  <div style="position: absolute; left: 60px; top: 36px">
+    <div style="font-size: 290px; font-weight: 300; line-height: 0.9; letter-spacing: -9px">7:45</div>
+    <div style="font-size: 52px; color: #a8d8cc; margin: 12px 0 0 10px">Tuesday, 15 December</div>
+  </div>
+
+  <div style="position: absolute; right: 64px; top: 52px; display: flex; align-items: center; gap: 14px; padding: 12px 24px; background: rgba(8,14,19,0.55); border-radius: 16px">
+    <svg class="ic" aria-hidden="true" viewBox="0 0 24 24" style="width: 54px; height: 54px; stroke: #f2f6f7"><circle cx="8.5" cy="8.5" r="3"></circle><path d="M8.5 2.5V4M2.5 8.5H4M4.3 4.3l1 1M12.7 4.3l-1 1"></path><path d="M9 19h8.5a3.5 3.5 0 0 0 .4-6.98A5 5 0 0 0 8.6 12.7 3.2 3.2 0 0 0 9 19z"></path></svg>
+    <div style="font-size: 64px; font-weight: 300; line-height: 1">21°</div>
+  </div>
+
+  <button type="button" onClick="{{ next }}" aria-label="Show the next card" style="position: absolute; left: 60px; right: 60px; bottom: 52px; height: 250px; box-sizing: border-box; padding: 34px 44px; border: 0; border-radius: 26px; background: rgba(8,14,19,0.8); color: #f2f6f7; font-family: inherit; text-align: left; display: flex; align-items: center; gap: 40px; cursor: pointer">
+    <div style="width: 150px; height: 150px; flex: none; border-radius: 22px; background: rgba(168,216,204,0.16); display: flex; align-items: center; justify-content: center">
+      <sc-if value="{{ isEvent }}" hint-placeholder-val="{{ true }}">
+        <svg class="ic" aria-hidden="true" viewBox="0 0 24 24" style="width: 92px; height: 92px; stroke: #a8d8cc"><rect x="3.5" y="5" width="17" height="15" rx="2"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg>
+      </sc-if>
+      <sc-if value="{{ isCount }}" hint-placeholder-val="{{ false }}">
+        <svg class="ic" aria-hidden="true" viewBox="0 0 24 24" style="width: 92px; height: 92px; stroke: #a8d8cc"><rect x="3.5" y="9" width="17" height="11" rx="1.5"></rect><path d="M2.5 6h19v3h-19zM12 6v14M12 6c-1.5-3-5-3-5-1s3 1 5 1zM12 6c1.5-3 5-3 5-1s-3 1-5 1z"></path></svg>
+      </sc-if>
+      <sc-if value="{{ isRain }}" hint-placeholder-val="{{ false }}">
+        <svg class="ic" aria-hidden="true" viewBox="0 0 24 24" style="width: 92px; height: 92px; stroke: #9fd3f5"><path d="M7 14h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 5.6 4.2 4.2 0 0 0 7 14z"></path><path d="M8.5 17l-1 3M12.5 17l-1 3M16.5 17l-1 3"></path></svg>
+      </sc-if>
+      <sc-if value="{{ isAir }}" hint-placeholder-val="{{ false }}">
+        <svg class="ic" aria-hidden="true" viewBox="0 0 24 24" style="width: 92px; height: 92px; stroke: #a8d8cc"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h8"></path></svg>
+      </sc-if>
+    </div>
+    <div style="flex: 1; min-width: 0">
+      <div style="font-size: 42px; color: #a8d8cc">{{ card.kicker }}</div>
+      <div style="font-size: 92px; line-height: 1.1; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ card.title }}</div>
+    </div>
+    <div style="position: absolute; right: 44px; bottom: 30px; display: flex; gap: 12px">
+      <sc-for list="{{ dots }}" as="d" hint-placeholder-count="4">
+        <span class="dot" style="{{ d.style }}"></span>
+      </sc-for>
+    </div>
+  </button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1366,"height":768}}'>
+class Component extends DCLogic {
+  componentDidMount() {
+    this.timer = setInterval(() => {
+      const i = (this.state && this.state.i) || 0;
+      this.setState({ i: (i + 1) % 4 });
+    }, 3500);
+  }
+  componentWillUnmount() {
+    clearInterval(this.timer);
+  }
+  renderVals() {
+    const i = (this.state && this.state.i) || 0;
+    const cards = [
+      { kind: "event", kicker: "Next · 9:00 am", title: "Pediatrician" },
+      { kind: "count", kicker: "In 2 days · Thursday 17", title: "Amma's birthday" },
+      { kind: "rain", kicker: "Rain likely · 75%", title: "4 – 7 pm" },
+      { kind: "air", kicker: "Partly cloudy · AQI 69 Satisfactory", title: "High 28° · Low 16°" }
+    ];
+    const card = cards[i];
+    return {
+      card: card,
+      isEvent: card.kind === "event",
+      isCount: card.kind === "count",
+      isRain: card.kind === "rain",
+      isAir: card.kind === "air",
+      dots: cards.map((c, k) => ({ style: { background: k === i ? "#a8d8cc" : "rgba(255,255,255,0.28)" } })),
+      next: () => this.setState({ i: (i + 1) % 4 })
+    };
+  }
+}
+</script>
+</body>
+</html>

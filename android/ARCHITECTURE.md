@@ -9,7 +9,7 @@ ClockWall for Android brings the wall clock from `ClockWall/clock-wall.html` to 
 | Topic | Decision |
 |---|---|
 | Approach | Kotlin Multiplatform: a shared core (`shared`) with an Android app (`androidApp`) in Jetpack Compose |
-| Minimum Android | **minSdk 23** (Android 6.0), matching the current AndroidX default, so every library stays on current releases |
+| Minimum Android | **minSdk 24** (Android 7.0), matching the current AndroidX default, so every library stays on current releases. (Planned as 23; Compose 1.13, core 1.20, DataStore 1.3 and WorkManager 2.12 all moved to 24.) |
 | Orientation | Landscape only, for now |
 | Repo | Same repo as the web version, in `android/` |
 | Modes | **App**, **Home screen** (launcher) and **Kiosk** (lock task), chosen by the user in setup and Settings. Plus an optional **screen saver** |

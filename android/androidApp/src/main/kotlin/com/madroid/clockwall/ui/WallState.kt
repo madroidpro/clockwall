@@ -1,0 +1,160 @@
+package com.madroid.clockwall.ui
+
+import com.madroid.clockwall.SyncRecord
+import com.madroid.clockwall.air.AirQuality
+import com.madroid.clockwall.air.Aqi
+import com.madroid.clockwall.data.WallData
+import com.madroid.clockwall.data.WallSettings
+import com.madroid.clockwall.events.CalendarData
+import com.madroid.clockwall.events.Countdown
+import com.madroid.clockwall.events.Countdowns
+import com.madroid.clockwall.events.Labels
+import com.madroid.clockwall.events.Week
+import com.madroid.clockwall.model.Event
+import com.madroid.clockwall.model.Layout
+import com.madroid.clockwall.model.WallClock
+import com.madroid.clockwall.sky.LightState
+import com.madroid.clockwall.sky.Sky
+import com.madroid.clockwall.sky.SunHours
+import com.madroid.clockwall.system.BatteryState
+import com.madroid.clockwall.todo.Todo
+import com.madroid.clockwall.todo.TodoState
+import com.madroid.clockwall.weather.Weather
+import com.madroid.clockwall.weather.WeatherView
+import kotlinx.datetime.TimeZone
+
+/** Everything on the wall at one moment. Every layout is a pure function of this. */
+data class WallState(
+    val now: Long,
+    val clock: WallClock,
+    val labels: Labels,
+    val settings: WallSettings,
+    val night: Boolean,
+    val week: Week,
+    val todo: TodoState,
+    /** Countdown chips under the date: up to 2, or 1 in layout D. */
+    val countdowns: List<Countdown>,
+    val firstCountdown: Event?,
+    /** "Rain likely 3 – 6 pm (75%)" when the rain alert is on and there's rain coming. */
+    val rain: String?,
+    val air: AirQuality?,
+    val sun: SunHours,
+    val light: LightState,
+    val moonPhase: Double,
+    val battery: BatteryState?,
+    val weatherView: WeatherView?,
+    val calendarUpdated: Long?,
+    val status: Status,
+) {
+    val layout: Layout get() = settings.layout
+    val hasEvents: Boolean get() = settings.showEvents && week.upcoming.isNotEmpty()
+    val rainShort: String? get() = Weather.shortRain(rain)
+    /** AQI shown on the big layouts only when it's worse than Satisfactory. */
+    val airBad: AirQuality? get() = air?.takeIf { it.aqi > 100 }
+    val today: Long get() = week.today
+
+    /** The battery badge: always in the standard layouts (if on), and in the big ones only when unplugged. */
+    val batteryBadge: BatteryState?
+        get() {
+            val b = battery ?: return null
+            if (!settings.showBattery) return null
+            if (layout.isBig && b.pluggedIn) return null
+            return b
+        }
+
+    /** Words for Settings, as the web version's status lines. */
+    data class Status(
+        val calendar: String,
+        val weather: String,
+        val air: String,
+        val battery: String,
+        val lastSync: SyncRecord?,
+        val hasCalendarUrl: Boolean,
+    )
+}
+
+object WallStateFactory {
+    fun build(
+        now: Long,
+        zone: TimeZone,
+        settings: WallSettings,
+        data: WallData,
+        calendar: CalendarData,
+        battery: BatteryState?,
+        preview: Boolean = false,
+        hasCalendarUrl: Boolean = data.ics != null,
+        lastSync: SyncRecord? = null,
+    ): WallState {
+        val clock = WallClock(zone)
+        val labels = Labels(clock, settings.h24)
+        val week = Week.build(calendar.events, data.weather, data.air != null, settings.showWeather, now, clock)
+        val todo = Todo.state(calendar.todoEvents, settings.ticks, now, settings.showTodos, ready = data.ics != null)
+        val today = week.today
+        val maxChips = if (settings.layout == Layout.D) 1 else 2
+        val airAny = Aqi.of(data.air, data.airUpdated, now, clock)
+        val sun = Sky.sunTimes(data.weather, now, clock, settings.location)
+        val hour = clock.parts(now).hour
+        return WallState(
+            now = now,
+            clock = clock,
+            labels = labels,
+            settings = settings,
+            night = Sky.isNight(hour, settings.nightOn, settings.nightFrom, settings.nightTo, preview),
+            week = week,
+            todo = todo,
+            countdowns = Countdowns.chips(calendar.countdownEvents, today, settings.countdownMode, maxChips, clock),
+            firstCountdown = Countdowns.first(calendar.countdownEvents, today, settings.countdownMode, clock),
+            rain = if (settings.showWeather && settings.showRain) Weather.rainAlert(data.weather, now, clock, labels::hour) else null,
+            air = if (settings.showWeather && settings.showAq) airAny else null,
+            sun = sun,
+            light = Sky.lightState(now, clock, sun, settings.layout),
+            moonPhase = Sky.moonPhase(now),
+            battery = battery,
+            weatherView = WeatherView.build(data.weather, airAny, now, clock, labels),
+            calendarUpdated = data.calendarUpdated,
+            status = WallState.Status(
+                calendar = calendarStatus(data, week, labels, clock, zone, now, hasCalendarUrl),
+                weather = weatherStatus(data, labels, clock, today),
+                air = airAny?.let {
+                    "AQI ${it.aqi} (${it.category.name}) on India's national scale, from 24-hour average PM2.5 and PM10. " +
+                        "It's a model estimate for your area, so it can differ from the nearest pollution-board station."
+                } ?: "No air quality data yet. It downloads every hour along with the weather.",
+                battery = battery?.let { "${it.percent}%, ${it.stateText.lowercase()}." } ?: "This tablet doesn't report a battery.",
+                lastSync = lastSync,
+                hasCalendarUrl = hasCalendarUrl,
+            ),
+        )
+    }
+
+    private fun updatedText(t: Long, labels: Labels, clock: WallClock, today: Long): String {
+        val p = clock.parts(t)
+        return "Updated " + (if (clock.midnight(t) == today) "" else "${p.day} ${Labels.MONTHS[p.month.ordinal].take(3)}, ") + labels.time(t)
+    }
+
+    private fun calendarStatus(d: WallData, week: Week, labels: Labels, clock: WallClock, zone: TimeZone, now: Long, hasUrl: Boolean): String {
+        val u = d.calendarUpdated
+        if (d.ics == null || u == null) {
+            return if (hasUrl) "No calendar yet. It downloads within a few minutes, or tap Update now."
+            else "No calendar yet. Add your secret iCal address below."
+        }
+        val n = week.upcoming.size
+        val offsetMin = (zone.offsetAtMs(now) / 60_000).toInt()
+        val sign = if (offsetMin < 0) "-" else "+"
+        val abs = kotlin.math.abs(offsetMin)
+        val tz = "UTC$sign${labels.pad(abs / 60)}:${labels.pad(abs % 60)}"
+        return "$n ${if (n == 1) "event" else "events"} in the next 7 days, out of ${d.fileEvents} in the calendar file. " +
+            updatedText(u, labels, clock, week.today) + ". Tablet time zone: $tz."
+    }
+
+    private fun weatherStatus(d: WallData, labels: Labels, clock: WallClock, today: Long): String {
+        val w = d.weather ?: return "No weather yet. Set your location, and it downloads along with the calendar."
+        val u = w.updated ?: return "No weather yet."
+        return (if (w.place.isNotEmpty()) w.place + ". " else "") + updatedText(u, labels, clock, today) + ". Weather data by Open-Meteo.com."
+    }
+
+    private fun TimeZone.offsetAtMs(t: Long): Long {
+        val c = WallClock(this)
+        val p = c.parts(t)
+        return WallClock.utcMs(p.year, p.month.ordinal, p.day, p.hour, p.minute, p.second) - (t / 1000) * 1000
+    }
+}

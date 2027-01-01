@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "clockwall-android"
 include(":shared")
+include(":androidApp")

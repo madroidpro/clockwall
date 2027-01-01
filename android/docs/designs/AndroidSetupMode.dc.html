@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Setup: choose a mode</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#a8d8cc}a:hover{color:#ffffff}
+.btn{font-family:inherit;font-size:20px;border-radius:12px;padding:14px 28px;cursor:pointer}
+.pri{border:0;background:#a8d8cc;color:#10201c;font-weight:500}
+.sec{border:1px solid #4b6577;background:transparent;color:#f2f6f7}
+.muted{color:#8fa7b0}
+.mint{color:#a8d8cc}
+</style>
+</helmet>
+<div style="position: relative; width: 1280px; height: 800px; overflow: hidden; font-family: Inter, sans-serif; color: #f2f6f7; background: #0f1a22">
+  <div style="position: absolute; inset: 0; box-sizing: border-box; padding: 48px 64px; display: flex; flex-direction: column">
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <div class="mint" style="font-size: 18px">Set up ClockWall · Step 1 of 4</div>
+      <div style="display: flex; gap: 8px"><span style="width: 28px; height: 10px; border-radius: 5px; background: #a8d8cc"></span><span style="width: 10px; height: 10px; border-radius: 5px; background: #2f4452"></span><span style="width: 10px; height: 10px; border-radius: 5px; background: #2f4452"></span><span style="width: 10px; height: 10px; border-radius: 5px; background: #2f4452"></span></div>
+    </div>
+    <h1 style="margin: 18px 0 6px; font-size: 40px; font-weight: 500">How will this tablet be used?</h1>
+    <div class="muted" style="font-size: 20px">You can change this any time in Settings.</div>
+    <div style="display: flex; gap: 24px; margin-top: 32px; height: 400px">
+    <button type="button" style="flex: 1; min-width: 0; text-align: left; font-family: inherit; color: #f2f6f7; background: #152430; border: 1px solid #2f4452; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 14px; cursor: pointer; opacity: 1">
+      <div style="display: flex; align-items: center; justify-content: space-between"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 40px; height: 40px; flex: none; fill: none; stroke: #a8d8cc; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M9 7h6"></path></svg><span style="font-size: 15px; padding: 4px 10px; border-radius: 8px; background: #22323d; color: #c9d6db">Simplest</span></div>
+      <div style="font-size: 28px; font-weight: 500">App</div>
+      <div style="font-size: 18px; line-height: 1.45; color: #c9d6db">Open ClockWall like any other app. The tablet stays free for everything else.</div>
+      <div style="font-size: 16px; line-height: 1.4; color: #8fa7b0; margin-top: auto">Needs nothing.</div>
+    </button>
+    <button type="button" style="flex: 1; min-width: 0; text-align: left; font-family: inherit; color: #f2f6f7; background: #152430; border: 2px solid #a8d8cc; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 14px; cursor: pointer; opacity: 1">
+      <div style="display: flex; align-items: center; justify-content: space-between"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 40px; height: 40px; flex: none; fill: none; stroke: #a8d8cc; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round"><path d="M3 11l9-7 9 7"></path><path d="M5 10v10h14V10"></path><path d="M10 20v-6h4v6"></path></svg><span style="font-size: 15px; padding: 4px 10px; border-radius: 8px; background: #a8d8cc; color: #10201c">Recommended</span></div>
+      <div style="font-size: 28px; font-weight: 500">Home screen</div>
+      <div style="font-size: 18px; line-height: 1.45; color: #c9d6db">ClockWall replaces the home screen. It comes back after a restart, and Home always returns to it.</div>
+      <div style="font-size: 16px; line-height: 1.4; color: #8fa7b0; margin-top: auto">Needs one tap in Android's home-app chooser.</div>
+    </button>
+    <button type="button" style="flex: 1; min-width: 0; text-align: left; font-family: inherit; color: #f2f6f7; background: #152430; border: 1px solid #2f4452; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 14px; cursor: pointer; opacity: 0.6">
+      <div style="display: flex; align-items: center; justify-content: space-between"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 40px; height: 40px; flex: none; fill: none; stroke: #a8d8cc; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg><span style="font-size: 15px; padding: 4px 10px; border-radius: 8px; background: #22323d; color: #c9d6db">Setup needed</span></div>
+      <div style="font-size: 28px; font-weight: 500">Kiosk</div>
+      <div style="font-size: 18px; line-height: 1.45; color: #c9d6db">Locked to ClockWall. No notifications, status bar or lock screen. Leave with a secret gesture and PIN.</div>
+      <div style="font-size: 16px; line-height: 1.4; color: #8fa7b0; margin-top: auto">Needs a one-time adb command on a tablet with no accounts. Not set up yet.</div>
+    </button>
+    </div>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: auto">
+      <a href="#" style="font-size: 18px">How does kiosk setup work?</a>
+      <button type="button" class="btn pri">Next</button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

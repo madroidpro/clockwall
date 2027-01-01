@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kiosk exit PIN</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#a8d8cc}a:hover{color:#ffffff}
+.btn{font-family:inherit;font-size:20px;border-radius:12px;padding:14px 28px;cursor:pointer}
+.pri{border:0;background:#a8d8cc;color:#10201c;font-weight:500}
+.sec{border:1px solid #4b6577;background:transparent;color:#f2f6f7}
+.muted{color:#8fa7b0}
+.mint{color:#a8d8cc}
+</style>
+</helmet>
+<div style="position: relative; width: 1280px; height: 800px; overflow: hidden; font-family: Inter, sans-serif; color: #f2f6f7; background: #0f1a22">
+  <svg aria-hidden="true" viewBox="0 0 1280 800" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%">
+    <rect width="1280" height="800" fill="#6f9bb4"></rect>
+    <circle cx="960" cy="190" r="60" fill="#f1dfa8"></circle>
+    <path d="M0 500 L220 360 L420 470 L640 330 L900 480 L1100 370 L1280 470 L1280 800 L0 800Z" fill="#4d7a6b"></path>
+    <path d="M0 620 Q400 540 800 620 T1280 600 L1280 800 L0 800Z" fill="#26473c"></path>
+  </svg>
+  <div style="position: absolute; inset: 0; background: rgba(6,10,14,0.72)"></div>
+  <div style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 420px; box-sizing: border-box; padding: 36px 40px 32px; border-radius: 24px; background: #0f1a22; display: flex; flex-direction: column; align-items: center">
+    <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 36px; height: 36px; flex: none; fill: none; stroke: #a8d8cc; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+    <div style="font-size: 26px; font-weight: 500; margin-top: 12px">Enter PIN to leave kiosk</div>
+    <div style="display: flex; gap: 18px; margin: 22px 0 24px"><span style="width: 18px; height: 18px; border-radius: 50%; background: #a8d8cc"></span><span style="width: 18px; height: 18px; border-radius: 50%; background: #a8d8cc"></span><span style="width: 18px; height: 18px; border-radius: 50%; border: 2px solid #4b6577; box-sizing: border-box"></span><span style="width: 18px; height: 18px; border-radius: 50%; border: 2px solid #4b6577; box-sizing: border-box"></span></div>
+    <div style="display: flex; flex-wrap: wrap; gap: 12px; width: 312px"><button type="button" aria-label="1" style="width: 96px; height: 76px; border-radius: 16px; border: 0; background: #1c2e3a; color: #f2f6f7; font-family: inherit; font-size: 30px; cursor: pointer">1</button><button type="button" aria-label="2" style="width: 96px; height: 76px; border-radius: 16px; border: 0; background: #1c2e3a; color: #f2f6f7; font-family: inherit; font-size: 30px; cursor: pointer">2</button><button type="button" aria-label="3" style="width: 96px; height: 76px; border-radius: 16px; border: 0; background: #1c2e3a; color: #f2f6f7; font-family: inherit; font-size: 30px; cursor: pointer">3</button><button type="button" aria-label="4" style="width: 96px; height: 76px; border-radius: 16px; border: 0; background: #1c2e3a; color: #f2f6f7; font-family: inherit; font-size: 30px; cursor: pointer">4</button><button type="button" aria-label="5" style="width: 96px; height: 76px; border-radius: 16px; border: 0; background: #1c2e3a; color: #f2f6f7; font-family: inherit; font-size: 30px; cursor: pointer">5</button><button type="button" aria-label="6" style="width: 96px; height: 76px; border-radius: 16px; border: 0; background: #1c2e3a; color: #f2f6f7; font-family: inherit; font-size: 30px; cursor: pointer">6</button><button type="button" aria-label="7" style="width: 96px; height: 76px; border-radius: 16px; border: 0; background: #1c2e3a; color: #f2f6f7; font-family: inherit; font-size: 30px; cursor: pointer">7</button><button type="button" aria-label="8" style="width: 96px; height: 76px; border-radius: 16px; border: 0; background: #1c2e3a; color: #f2f6f7; font-family: inherit; font-size: 30px; cursor: pointer">8</button><button type="button" aria-label="9" style="width: 96px; height: 76px; border-radius: 16px; border: 0; background: #1c2e3a; color: #f2f6f7; font-family: inherit; font-size: 30px; cursor: pointer">9</button><span style="width: 96px; height: 76px"></span><button type="button" aria-label="0" style="width: 96px; height: 76px; border-radius: 16px; border: 0; background: #1c2e3a; color: #f2f6f7; font-family: inherit; font-size: 30px; cursor: pointer">0</button><button type="button" aria-label="Delete" style="width: 96px; height: 76px; border-radius: 16px; border: 0; background: #1c2e3a; color: #f2f6f7; font-family: inherit; font-size: 30px; cursor: pointer">⌫</button></div>
+    <button type="button" class="btn sec" style="margin-top: 20px; padding: 10px 24px; font-size: 18px">Cancel</button>
+    <div class="muted" style="font-size: 14px; margin-top: 10px; text-align: center">After 5 wrong tries it waits 30 seconds, doubling each time</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

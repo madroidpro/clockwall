@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Week strip layout</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#a8d8cc}a:hover{color:#ffffff}
+.ic{width:28px;height:28px;fill:none;stroke:#eef2f3;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ev-t{font-size:13px;color:#a8d8cc}
+.ev-n{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+</helmet>
+<div style="position: relative; width: 1366px; height: 768px; overflow: hidden; font-family: Inter, 'Segoe UI', sans-serif; color: #eef2f3; background: #7fa7bb">
+  <svg aria-hidden="true" viewBox="0 0 1366 768" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%">
+    <circle cx="1010" cy="200" r="64" fill="#f1dfa8"></circle>
+    <path d="M0 470 L220 330 L420 450 L640 300 L900 470 L1120 350 L1366 460 L1366 768 L0 768Z" fill="#4d7a6b"></path>
+    <path d="M0 560 Q340 470 700 560 T1366 540 L1366 768 L0 768Z" fill="#355e50"></path>
+    <path d="M0 650 Q400 600 800 660 T1366 640 L1366 768 L0 768Z" fill="#26473c"></path>
+  </svg>
+
+  <div style="position: absolute; left: 64px; top: 36px; text-shadow: 0 2px 14px rgba(0,0,0,0.35)">
+    <div style="display: flex; align-items: flex-end; gap: 28px">
+      <div style="font-size: 170px; font-weight: 300; line-height: 1; letter-spacing: -4px">8:40</div>
+      <div style="padding-bottom: 18px">
+        <div style="font-size: 44px; font-weight: 300; line-height: 1">21°</div>
+        <div style="font-size: 18px; margin-top: 6px">Partly cloudy</div>
+      </div>
+    </div>
+    <div style="font-size: 34px; color: #e2f3ee; margin: 8px 0 0 6px">Monday, 14 December</div>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 268px; box-sizing: border-box; padding: 20px 68px 22px; background: rgba(10,18,24,0.82); display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px">
+
+    <div style="padding: 12px; border-radius: 10px; background: rgba(168,216,204,0.14); display: flex; flex-direction: column; gap: 8px; min-width: 0">
+      <div style="font-size: 16px; font-weight: 500">Today</div>
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 16px"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="8.5" cy="8.5" r="3"></circle><path d="M8.5 2.5V4M2.5 8.5H4M4.3 4.3l1 1M12.7 4.3l-1 1"></path><path d="M9 19h8.5a3.5 3.5 0 0 0 .4-6.98A5 5 0 0 0 8.6 12.7 3.2 3.2 0 0 0 9 19z"></path></svg>28° <span style="color: #9fb3bd">16°</span></div>
+      <div><div class="ev-t">All day</div><div class="ev-n">Mysore trip</div></div>
+    </div>
+
+    <div style="padding: 12px; border-radius: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0">
+      <div style="font-size: 16px; font-weight: 500">Tue <span style="color: #9fb3bd; font-weight: 400">15</span></div>
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 16px"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 9.6 4.2 4.2 0 0 0 7 18z"></path></svg>26° <span style="color: #9fb3bd">17°</span></div>
+      <div><div class="ev-t">8 am</div><div class="ev-n">Short course</div></div>
+    </div>
+
+    <div style="padding: 12px; border-radius: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0">
+      <div style="font-size: 16px; font-weight: 500">Wed <span style="color: #9fb3bd; font-weight: 400">16</span></div>
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 16px"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 14h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 5.6 4.2 4.2 0 0 0 7 14z"></path><path d="M8.5 17l-1 3M12.5 17l-1 3M16.5 17l-1 3"></path></svg>25° <span style="color: #9fb3bd">17°</span></div>
+      <div style="font-size: 13px; color: #8fc1e6">Rain 70%</div>
+      <div style="font-size: 15px; color: #9fb3bd">Free</div>
+    </div>
+
+    <div style="padding: 12px; border-radius: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0">
+      <div style="font-size: 16px; font-weight: 500">Thu <span style="color: #9fb3bd; font-weight: 400">17</span></div>
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 16px"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 14h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 5.6 4.2 4.2 0 0 0 7 14z"></path><path d="M12.5 15.5l-2 3h3l-2 3.5"></path></svg>25° <span style="color: #9fb3bd">18°</span></div>
+      <div><div class="ev-t">All day</div><div class="ev-n">Amma's birthday</div></div>
+      <div><div class="ev-t">7 am</div><div class="ev-n">Gym</div></div>
+      <div style="font-size: 13px; color: #9fb3bd">+1 more</div>
+    </div>
+
+    <div style="padding: 12px; border-radius: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0">
+      <div style="font-size: 16px; font-weight: 500">Fri <span style="color: #9fb3bd; font-weight: 400">18</span></div>
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 16px"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"></path></svg>28° <span style="color: #9fb3bd">17°</span></div>
+      <div><div class="ev-t">1 pm</div><div class="ev-n">Lunch, team</div></div>
+    </div>
+
+    <div style="padding: 12px; border-radius: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0">
+      <div style="font-size: 16px; font-weight: 500">Sat <span style="color: #9fb3bd; font-weight: 400">19</span></div>
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 16px"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"></path></svg>28° <span style="color: #9fb3bd">16°</span></div>
+      <div><div class="ev-t">10 am</div><div class="ev-n">Society meeting</div></div>
+    </div>
+
+    <div style="padding: 12px; border-radius: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0">
+      <div style="font-size: 16px; font-weight: 500">Sun <span style="color: #9fb3bd; font-weight: 400">20</span></div>
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 16px"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 11h10a3.5 3.5 0 0 0 .3-6.98A5.5 5.5 0 0 0 6.6 4.3 3.4 3.4 0 0 0 7 11z"></path><path d="M4 15h16M6 18.5h12M8 22h8"></path></svg>27° <span style="color: #9fb3bd">16°</span></div>
+      <div><div class="ev-t">All day</div><div class="ev-n">Pay rent</div></div>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1366,"height":768}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

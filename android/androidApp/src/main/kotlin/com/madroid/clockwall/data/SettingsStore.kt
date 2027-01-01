@@ -1,0 +1,160 @@
+package com.madroid.clockwall.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.madroid.clockwall.model.CountdownMode
+import com.madroid.clockwall.model.Layout
+import com.madroid.clockwall.model.Location
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.longOrNull
+
+/** How the built-in scenes behave: one scene that follows the sun, or rotate through them. */
+enum class SceneMode(val key: String) { SUN("sun"), ROTATE("rotate") }
+
+/** How ClockWall runs on the tablet. Home screen and Kiosk arrive in phase 4. */
+enum class DisplayMode(val key: String) { APP("app"), HOME("home"), KIOSK("kiosk") }
+
+/** Every setting, with the web version's defaults. */
+data class WallSettings(
+    val layout: Layout = Layout.A,
+    val h24: Boolean = false,
+    val showEvents: Boolean = true,
+    val showWeather: Boolean = true,
+    val showRain: Boolean = true,
+    val showAq: Boolean = true,
+    val showTodos: Boolean = true,
+    val showBattery: Boolean = true,
+    val countdownMode: CountdownMode = CountdownMode.MARK,
+    val sceneMode: SceneMode = SceneMode.SUN,
+    /** "daily", or a scene number: 0, 1, 3, 4 or 5. */
+    val scenePick: String = "daily",
+    val intervalMs: Long = 120_000,
+    val nightOn: Boolean = true,
+    val nightFrom: Int = 22,
+    val nightTo: Int = 6,
+    val location: Location? = null,
+    /** The photo folder the user picked, as a Storage Access Framework tree URI. */
+    val photoFolder: String? = null,
+    val keepScreenOn: Boolean = true,
+    val displayMode: DisplayMode = DisplayMode.APP,
+    /** To-do ticks: lower-cased item text to the time it was ticked. Kept on this tablet only. */
+    val ticks: Map<String, Long> = emptyMap(),
+) {
+    companion object {
+        val INTERVALS = listOf(15_000L, 30_000L, 60_000L, 120_000L, 300_000L, 600_000L, 1_800_000L, 3_600_000L)
+        val SCENE_PICKS = listOf("daily", "0", "1", "3", "4", "5")
+    }
+}
+
+private val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
+
+/** Settings in DataStore (Preferences). Values out of range fall back to the defaults, as in the web version. */
+class SettingsStore(private val context: Context) {
+    private object K {
+        val layout = stringPreferencesKey("layout")
+        val h24 = booleanPreferencesKey("h24")
+        val showEvents = booleanPreferencesKey("showEvents")
+        val showWeather = booleanPreferencesKey("showWeather")
+        val showRain = booleanPreferencesKey("showRain")
+        val showAq = booleanPreferencesKey("showAq")
+        val showTodos = booleanPreferencesKey("showTodos")
+        val showBattery = booleanPreferencesKey("showBattery")
+        val cdMode = stringPreferencesKey("cdMode")
+        val sceneMode = stringPreferencesKey("sceneMode")
+        val scenePick = stringPreferencesKey("scenePick")
+        val interval = stringPreferencesKey("interval")
+        val nightOn = booleanPreferencesKey("nightOn")
+        val nFrom = intPreferencesKey("nFrom")
+        val nTo = intPreferencesKey("nTo")
+        val location = stringPreferencesKey("location")
+        val photoFolder = stringPreferencesKey("photoFolder")
+        val keepScreenOn = booleanPreferencesKey("keepScreenOn")
+        val displayMode = stringPreferencesKey("displayMode")
+        val ticks = stringPreferencesKey("todoTicks")
+    }
+
+    val settings: Flow<WallSettings> = context.settingsStore.data.map { readFrom(it) }
+
+    suspend fun update(change: (WallSettings) -> WallSettings) {
+        context.settingsStore.edit { p ->
+            val cur = readFrom(p)
+            val s = change(cur)
+            p[K.layout] = s.layout.letter.toString()
+            p[K.h24] = s.h24
+            p[K.showEvents] = s.showEvents
+            p[K.showWeather] = s.showWeather
+            p[K.showRain] = s.showRain
+            p[K.showAq] = s.showAq
+            p[K.showTodos] = s.showTodos
+            p[K.showBattery] = s.showBattery
+            p[K.cdMode] = s.countdownMode.key
+            p[K.sceneMode] = s.sceneMode.key
+            p[K.scenePick] = s.scenePick
+            p[K.interval] = s.intervalMs.toString()
+            p[K.nightOn] = s.nightOn
+            p[K.nFrom] = s.nightFrom
+            p[K.nTo] = s.nightTo
+            if (s.location != null) p[K.location] = formatLocation(s.location) else p.remove(K.location)
+            if (s.photoFolder != null) p[K.photoFolder] = s.photoFolder else p.remove(K.photoFolder)
+            p[K.keepScreenOn] = s.keepScreenOn
+            p[K.displayMode] = s.displayMode.key
+            p[K.ticks] = JsonObject(s.ticks.mapValues { JsonPrimitive(it.value) }).toString()
+        }
+    }
+
+    private fun readFrom(p: Preferences): WallSettings {
+        val d = WallSettings()
+        return WallSettings(
+            layout = Layout.fromLetter(p[K.layout]?.singleOrNull()),
+            h24 = p[K.h24] ?: d.h24,
+            showEvents = p[K.showEvents] ?: d.showEvents,
+            showWeather = p[K.showWeather] ?: d.showWeather,
+            showRain = p[K.showRain] ?: d.showRain,
+            showAq = p[K.showAq] ?: d.showAq,
+            showTodos = p[K.showTodos] ?: d.showTodos,
+            showBattery = p[K.showBattery] ?: d.showBattery,
+            countdownMode = CountdownMode.fromKey(p[K.cdMode]),
+            sceneMode = SceneMode.entries.firstOrNull { it.key == p[K.sceneMode] } ?: d.sceneMode,
+            scenePick = p[K.scenePick]?.takeIf { it in WallSettings.SCENE_PICKS } ?: d.scenePick,
+            intervalMs = p[K.interval]?.toLongOrNull()?.takeIf { it in WallSettings.INTERVALS } ?: d.intervalMs,
+            nightOn = p[K.nightOn] ?: d.nightOn,
+            nightFrom = p[K.nFrom]?.takeIf { it in 0..23 } ?: d.nightFrom,
+            nightTo = p[K.nTo]?.takeIf { it in 0..23 } ?: d.nightTo,
+            location = p[K.location]?.let(::parseLocation),
+            photoFolder = p[K.photoFolder],
+            keepScreenOn = p[K.keepScreenOn] ?: d.keepScreenOn,
+            displayMode = DisplayMode.entries.firstOrNull { it.key == p[K.displayMode] } ?: d.displayMode,
+            ticks = p[K.ticks]?.let(::parseTicks) ?: emptyMap(),
+        )
+    }
+
+    companion object {
+        /** "12.9716, 77.5946, Bengaluru", the weather-location.txt format. */
+        fun parseLocation(s: String): Location? {
+            val parts = s.split(",").map { it.trim() }
+            if (parts.size < 2) return null
+            val lat = parts[0].toDoubleOrNull() ?: return null
+            val lon = parts[1].toDoubleOrNull() ?: return null
+            if (lat !in -90.0..90.0 || lon !in -180.0..180.0) return null
+            val place = parts.drop(2).joinToString(", ").replace(Regex("[\"\\\\]"), "").trim()
+            return Location(lat, lon, place)
+        }
+
+        fun formatLocation(l: Location): String = "${l.latitude}, ${l.longitude}, ${l.place}"
+
+        private fun parseTicks(s: String): Map<String, Long> = runCatching {
+            Json.parseToJsonElement(s).jsonObject.mapNotNull { (k, v) -> (v as? JsonPrimitive)?.longOrNull?.let { k to it } }.toMap()
+        }.getOrDefault(emptyMap())
+    }
+}
