@@ -80,7 +80,8 @@ body.lay-a.has-events #clock{bottom:13.3vw}
 body.lay-a #time{font-size:13.9vw}
 body.lay-a #date{font-size:2.5vw;margin:.4vw 0 0 .6vw}
 body.lay-a.has-weather #wCard{display:flex}
-body.lay-a.has-events #band{display:flex}
+body.lay-a.has-events #band,body.lay-a.has-todo #band{display:flex}
+body.lay-a.has-todo #clock{bottom:13.3vw}
 
 body.lay-b #clock{position:absolute;left:4.7vw;bottom:4.1vw}
 body.lay-b #time{font-size:15.4vw}
@@ -185,6 +186,28 @@ body.big #date{color:#eef6f4;text-shadow:0 1px 3px rgba(0,0,0,.6),0 2px 14px rgb
 .k-n{font-size:1.2vw;line-height:1.3}
 .wkBtn{font:inherit;font-size:1.25vw;color:#eef2f3;background:#2a3d4b;border:1px solid #4b6577;border-radius:.75vw;padding:.8vw 1.5vw;cursor:pointer}
 
+/* To-do: cards in each layout, and the full list */
+.td-mini{display:flex;align-items:center;min-width:0}
+.td-ring{flex:none;box-sizing:border-box;border:.16vw solid #a8d8cc;border-radius:50%}
+#bTodo{display:none;margin:1.9vw 0 0 1vw;align-items:center;padding:1vw 1.6vw;border-radius:.9vw;text-shadow:none;vertical-align:top;max-width:26vw;box-sizing:border-box}
+body.lay-b.has-todo #bTodo{display:inline-flex}
+#cTodo{right:5vw;top:5.2vw;width:27vw;box-sizing:border-box;padding:1.3vw 1.6vw;border-radius:.9vw;flex-direction:column}
+body.lay-c.has-todo #cTodo{display:flex}
+#dTodo{display:none;margin-top:1.3vw;padding:1vw 1.2vw;border-radius:.8vw;background:rgba(255,255,255,.06)}
+body.lay-d.has-todo #dTodo{display:block}
+#todo{position:absolute;left:0;top:0;right:0;bottom:0;z-index:5;background:rgba(6,10,14,.72);display:none}
+#todo.open{display:block}
+#tdSheet{position:absolute;left:5vw;right:5vw;top:3.2vw;bottom:3.2vw;box-sizing:border-box;padding:2vw 2.6vw 1.6vw;background:#0f1a22;border-radius:1.2vw;display:flex;flex-direction:column}
+#tdList{flex:1;min-height:0;overflow-y:auto;display:flex;flex-wrap:wrap;align-content:flex-start;margin:1vw 0 1.2vw}
+.td-row{width:48.5%;box-sizing:border-box;display:flex;align-items:center;padding:1.35vw .6vw;border-bottom:1px solid #243541;cursor:pointer;font-size:2.5vw;line-height:1.2}
+.td-row.l{margin-right:3%}
+.td-row .td-ring{width:3vw;height:3vw;margin-right:1.6vw;display:flex;align-items:center;justify-content:center}
+.td-row.done{color:#6f8793}
+.td-row.done .td-t{text-decoration:line-through}
+.td-row.done .td-ring{background:#a8d8cc;border-color:#a8d8cc}
+.td-row .td-ring svg{width:70%;height:70%;fill:none;stroke:#10251f;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.td-head{width:100%;font-size:1.25vw;color:#a8d8cc;margin:1.6vw 0 .2vw .6vw}
+
 /* Settings */
 #tapBar{position:fixed;right:18px;top:16px;z-index:6;display:none}
 #tapBar button{font:inherit;font-size:16px;color:#eef2f3;background:rgba(10,18,24,.85);border:1px solid #4b6577;padding:10px 18px;min-height:44px;margin-left:10px}
@@ -219,6 +242,7 @@ select{font:inherit;font-size:16px;color:#eef2f3;background:#2a3d4b;border:1px s
   <div id="colWx"></div>
   <div id="dExtra" class="xtra"></div>
   <div id="colClock"></div>
+  <div id="dTodo" class="tap"></div>
   <div id="agenda" class="tap"></div>
 </div>
 
@@ -229,8 +253,9 @@ select{font:inherit;font-size:16px;color:#eef2f3;background:#2a3d4b;border:1px s
   </div>
   <div id="date"></div>
   <div id="cdown"></div>
-  <div id="next" class="pnl tap" style="margin:1.9vw 0 0 .6vw;align-items:center;padding:1vw 1.6vw 1vw 1.2vw;border-radius:.9vw;text-shadow:none"></div>
+  <div id="next" class="pnl tap" style="margin:1.9vw 0 0 .6vw;align-items:center;padding:1vw 1.6vw 1vw 1.2vw;border-radius:.9vw;text-shadow:none"></div><div id="bTodo" class="pnl tap"></div>
 </div>
+<div id="cTodo" class="ui pnl tap"></div>
 
 <div id="week">
   <div id="wkSheet" role="dialog" aria-label="This week's events">
@@ -244,6 +269,21 @@ select{font:inherit;font-size:16px;color:#eef2f3;background:#2a3d4b;border:1px s
     </div>
     <div id="wkGrid"></div>
     <div style="font-size:1vw;color:#6f8793">Goes back to the photo wall by itself after 30 seconds.</div>
+  </div>
+</div>
+
+<div id="todo">
+  <div id="tdSheet" role="dialog" aria-label="To-do list">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <div><span style="font-size:2.35vw;font-weight:300">To-do</span> <span id="tdSub" class="muted" style="font-size:1.25vw;margin-left:1.2vw"></span></div>
+      <div style="display:flex;align-items:center">
+        <span id="tdSynced" class="muted" style="font-size:1vw;margin-right:1vw"></span>
+        <button id="tdSync" class="wkBtn" style="margin-right:.75vw">Sync</button>
+        <button id="tdClose" class="wkBtn">Close</button>
+      </div>
+    </div>
+    <div id="tdList"></div>
+    <div style="font-size:1vw;color:#6f8793">Tap an item to tick it off; ticked items hide after 24 hours. Add items in the description of the To-do event in Google Calendar.</div>
   </div>
 </div>
 
@@ -306,6 +346,8 @@ select{font:inherit;font-size:16px;color:#eef2f3;background:#2a3d4b;border:1px s
 
     <h3>Calendar</h3>
     <div class="row"><span>Show this week's events</span><button id="evBtn">On</button></div>
+    <div class="row"><span>Show to-dos</span><button id="tdBtn">On</button></div>
+    <p class="note">Add an all-day event called To-do to the wall calendar, set it to repeat daily, and put one item per line in its description, like * Bring milk. Edit all events in the series when you change it.</p>
     <div class="row"><span>Get the latest events and weather</span><button id="evRefresh">Update now</button></div>
     <p class="note" id="evStatus">No calendar yet.</p>
 
@@ -545,6 +587,7 @@ var ICAL = (function () {
         p = e.lines[j];
         if (p.name === "SUMMARY") { e.title = unescapeText(p.value); }
         else if (p.name === "UID") { e.uid = p.value; }
+        else if (p.name === "DESCRIPTION") { e.desc = p.value; }
         else if (p.name === "STATUS") { e.status = p.value.toUpperCase(); }
         else if (p.name === "DTSTART") { var st = parseDate(p.value, p.params, zones); e.start = st.date; e.allDay = st.allDay; }
         else if (p.name === "DTEND") { e.end = parseDate(p.value, p.params, zones).date; }
@@ -572,7 +615,7 @@ var ICAL = (function () {
       var dur = e.end ? e.end - e.start : (e.duration !== undefined ? e.duration : (e.allDay ? 86400000 : 0));
       var st = s.getTime(), en = st + dur;
       if ((en > from.getTime() || st >= from.getTime()) && st < to.getTime()) {
-        out.push({ title: e.title || "(No title)", start: st, end: en, allDay: !!e.allDay });
+        out.push({ title: e.title || "(No title)", start: st, end: en, allDay: !!e.allDay, desc: e.desc || "" });
       }
     }
     for (i = 0; i < events.length; i++) {
@@ -617,6 +660,7 @@ var ICAL = (function () {
   var showBattery = load("showBattery", "1") === "1";
   var showRain = load("showRain", "1") === "1";
   var showAq = load("showAq", "1") === "1";
+  var showTodos = load("showTodos", "1") === "1";
   var cdMode = load("cdMode", "mark");
   if (cdMode !== "mark" && cdMode !== "allday" && cdMode !== "off") { cdMode = "mark"; }
   var CD_AHEAD = 90 * 86400000;   // countdowns look this far ahead
@@ -689,6 +733,7 @@ var ICAL = (function () {
     storm: '<path d="M7 14h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 5.6 4.2 4.2 0 0 0 7 14z"/><path d="M12.5 15.5l-2 3h3l-2 3.5"/>',
     snow: '<path d="M7 14h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 5.6 4.2 4.2 0 0 0 7 14z"/><path d="M8 18h.01M12 18h.01M16 18h.01M10 21h.01M14 21h.01" stroke-width="2.4"/>'
   };
+  ICONS.list = '<path d="M10 6.5h10M10 12h10M10 17.5h10"/><path d="M3.5 6.5l1.4 1.4 2.6-2.8M3.5 12l1.4 1.4 2.6-2.8M3.5 17.5l1.4 1.4 2.6-2.8"/>';
   ICONS.cal = '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>';
   ICONS.gift = '<rect x="3.5" y="9" width="17" height="11" rx="1.5"/><path d="M2.5 6h19v3h-19zM12 6v14M12 6c-1.5-3-5-3-5-1s3 1 5 1zM12 6c1.5-3 5-3 5-1s-3 1-5 1z"/>';
 
@@ -711,6 +756,69 @@ var ICAL = (function () {
     var d = el("div", "ico" + (cls ? " " + cls : ""));
     d.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + "</svg>";
     return d;
+  }
+
+  // ---------- To-do list, from an event called To-do ----------
+  // Its description holds one item per line (* Bring milk). Ticks are kept on
+  // this tablet only, since the wall can read the calendar but not change it.
+  var todoEvents = [], todoReady = false, todoTimer = null;
+  var TODO_KEEP = 86400000;     // ticked items hide 24 hours after the tick
+  var ticks = {};
+  try { ticks = JSON.parse(load("todoTicks", "{}")) || {}; } catch (e) { ticks = {}; }
+  function isTodoTitle(t) { return /^\s*to[\s-]?dos?(\s+list)?\s*:?\s*$/i.test(t || ""); }
+  function todoItems(text) {
+    var s = (text || "").replace(/\\[nN]/g, "\n").replace(/\\([,;\\])/g, "$1"), out = [], i, j;
+    if (/<[a-z\/][^>]*>/i.test(s)) {    // Google Calendar on the web can save formatted text
+      s = s.replace(/<\s*br\s*\/?>/gi, "\n").replace(/<\s*\/?\s*(p|div|li|ul|ol)\b[^>]*>/gi, "\n").replace(/<[^>]*>/g, "");
+    }
+    s = s.replace(/&nbsp;/gi, " ").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#39;|&#x27;/gi, "'").replace(/&amp;/gi, "&");
+    var lines = s.split(/\r?\n/);
+    for (i = 0; i < lines.length; i++) {
+      var parts = lines[i].split(/\s+[*\u2022]\s+/);    // "* milk * eggs" on one line
+      for (j = 0; j < parts.length; j++) {
+        var t = parts[j].replace(/^\s*(?:[*\-+\u2022\u00b7\u25e6\u25aa\u2023\u2013]+|\[[ xX]?\]|\d+[.)])\s*/, "").replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
+        if (t) { out.push(t); }
+      }
+    }
+    return out;
+  }
+  // Items from today's To-do event(s), split into open and recently ticked
+  function todoState() {
+    var now = new Date().getTime(), seen = {}, open = [], done = [], i, j;
+    for (i = 0; i < todoEvents.length; i++) {
+      var e = todoEvents[i];
+      if (!(e.start <= now && e.end > now)) { continue; }
+      var items = todoItems(e.desc);
+      for (j = 0; j < items.length; j++) {
+        var key = items[j].toLowerCase();
+        if (seen[key]) { continue; }
+        seen[key] = true;
+        var t = ticks[key];
+        if (!t) { open.push({ text: items[j], key: key }); }
+        else if (now - t < TODO_KEEP) { done.push({ text: items[j], key: key, at: t }); }
+      }
+    }
+    done.sort(function (a, b) { return a.at - b.at; });
+    if (todoReady) {   // forget ticks for items that were removed, so a re-added item starts unticked
+      var changed = false;
+      for (var k in ticks) { if (ticks.hasOwnProperty(k) && !seen[k]) { delete ticks[k]; changed = true; } }
+      if (changed) { save("todoTicks", JSON.stringify(ticks)); }
+    }
+    return { open: open, done: done, show: showTodos && open.length > 0 };
+  }
+  function toggleTodo(key) {
+    if (ticks[key]) { delete ticks[key]; } else { ticks[key] = new Date().getTime(); }
+    save("todoTicks", JSON.stringify(ticks));
+    renderAll();
+    renderTodoList();
+  }
+  function todoLabel(td) { return "To-do · " + td.open.length + " left"; }
+  // One open item with an empty ring, for the small to-do cards
+  function todoLine(text, size) {
+    var r = el("div", "td-mini", null, "font-size:" + size + ";line-height:1.3");
+    r.appendChild(el("span", "td-ring", null, "width:.8em;height:.8em;margin-right:.6em"));
+    r.appendChild(el("span", "ell", text, "min-width:0"));
+    return r;
   }
 
   // ---------- Data for the next 7 days ----------
@@ -878,25 +986,54 @@ var ICAL = (function () {
     box.appendChild(desc);
   }
 
-  function renderBand(wk) {
-    var box = clear($("band")), i;
+  function renderBand(wk, td) {
+    var box = clear($("band")), i, maxEv = td.show ? 3 : 4;
     var sum = el("div", "b-sum");
     sum.appendChild(el("div", "muted", "This week", "font-size:1.1vw"));
     sum.appendChild(el("div", null, wk.up.length + (wk.up.length === 1 ? " event" : " events"), "font-size:2.2vw;font-weight:300"));
     box.appendChild(sum);
-    for (i = 0; i < wk.up.length && i < 4; i++) {
+    if (td.show) {
+      var tc = el("div", "b-card", null, "border:1px solid rgba(168,216,204,.45);cursor:pointer");
+      tc.appendChild(el("div", "mint ell", todoLabel(td), "font-size:1.1vw"));
+      tc.appendChild(todoLine(td.open[0].text, "1.6vw"));
+      tc.lastChild.style.marginTop = ".3vw";
+      tc.onclick = openTodo;
+      box.appendChild(tc);
+    }
+    for (i = 0; i < wk.up.length && i < maxEv; i++) {
       var ev = wk.up[i], card = el("div", "b-card");
       card.appendChild(el("div", "mint ell", shortDay(new Date(Math.max(ev.start, wk.today)), wk.today) + " · " + whenLabel(ev, wk.now), "font-size:1.1vw"));
       card.appendChild(el("div", "ell", ev.title, "font-size:1.7vw;margin-top:.3vw"));
       box.appendChild(card);
     }
     var more = el("div", "b-more");
-    if (wk.up.length > 4) { more.appendChild(el("div", null, "+" + (wk.up.length - 4) + " more", "font-size:1.45vw")); }
+    if (wk.up.length > maxEv) { more.appendChild(el("div", null, "+" + (wk.up.length - maxEv) + " more", "font-size:1.45vw")); }
     more.appendChild(el("div", "mint", "See week", "font-size:1vw;margin-top:.3vw"));
     box.appendChild(more);
   }
 
-  function renderNext(wk) {
+  function renderSmallTodos(td) {
+    var b = clear($("bTodo")), c = clear($("cTodo")), d = clear($("dTodo")), i;
+    if (!td.show) { return; }
+    // B: beside the next-up card
+    var bi = el("div", "ico", null, "width:2.6vw;height:2.6vw;flex:none;margin-right:1.1vw;color:#a8d8cc");
+    bi.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS.list + "</svg>";
+    b.appendChild(bi);
+    var bt = el("div", null, null, "min-width:0");
+    bt.appendChild(el("div", "mint ell", todoLabel(td), "font-size:1.1vw"));
+    bt.appendChild(el("div", "ell", td.open[0].text + (td.open.length > 1 ? "  +" + (td.open.length - 1) : ""), "font-size:1.9vw"));
+    b.appendChild(bt);
+    // C: top right, above the week strip
+    c.appendChild(el("div", "mint", todoLabel(td), "font-size:1.15vw;margin-bottom:.5vw"));
+    for (i = 0; i < td.open.length && i < 3; i++) { c.appendChild(todoLine(td.open[i].text, "1.5vw")); }
+    if (td.open.length > 3) { c.appendChild(el("div", "muted", "+" + (td.open.length - 3) + " more · tap to see", "font-size:1vw;margin-top:.4vw")); }
+    // D: in the left column, under the clock
+    d.appendChild(el("div", "mint", todoLabel(td), "font-size:1.1vw;margin-bottom:.3vw"));
+    for (i = 0; i < td.open.length && i < 3; i++) { d.appendChild(todoLine(td.open[i].text, "1.4vw")); }
+    if (td.open.length > 3) { d.appendChild(el("div", "muted", "+" + (td.open.length - 3) + " more", "font-size:1vw;margin-top:.3vw")); }
+  }
+
+  function renderNext(wk, td) {
     var box = clear($("next")), nxt = nextEvent(wk);
     if (!nxt) { return; }
     var s = new Date(Math.max(nxt.start, wk.today));
@@ -908,7 +1045,7 @@ var ICAL = (function () {
     var kick = nxt.start >= wk.now ? "Next up · " + dayLabel(s, wk.today) + (nxt.allDay ? ", all day" : ", " + timeLabel(new Date(nxt.start))) :
       (nxt.allDay ? "Today, all day" : "Now · until " + timeLabel(new Date(nxt.end)));
     txt.appendChild(el("div", "mint", kick, "font-size:1.1vw"));
-    txt.appendChild(el("div", "ell", nxt.title, "font-size:1.9vw;max-width:34vw"));
+    txt.appendChild(el("div", "ell", nxt.title, "font-size:1.9vw;max-width:" + (td.show ? "22vw" : "34vw")));
     box.appendChild(txt);
     var rest = wk.up.length - 1;
     var more = el("div", "muted", rest > 0 ? rest + " more this week" : "See the week", "font-size:1.15vw;margin-left:1.5vw;padding-left:1.3vw;border-left:1px solid #36505f;max-width:7vw");
@@ -944,7 +1081,7 @@ var ICAL = (function () {
     }
   }
 
-  function renderColumn(wk) {
+  function renderColumn(wk, td) {
     var wx = clear($("colWx")), t = wk.days[0].wx;
     if (wk.cur || t) {
       wx.appendChild(icon(wk.cur ? wk.cur.icon : wmo(t.code).icon));
@@ -956,7 +1093,7 @@ var ICAL = (function () {
     ag.appendChild(el("div", null, null, "height:1px;background:#36505f;margin:1.6vw 0 .3vw"));
     if (!wk.up.length) { ag.appendChild(el("div", "muted", "Nothing planned this week", "font-size:1.3vw;margin-top:1vw")); return; }
     var lastDay = null, shown = 0, i;
-    var rows = (cdMode !== "off" && $("cdown").firstChild) ? 4 : 6;
+    var rows = ((cdMode !== "off" && $("cdown").firstChild) ? 4 : 6) - (td.show ? 2 : 0);
     for (i = 0; i < wk.up.length && shown < rows; i++) {
       var ev = wk.up[i], s = new Date(Math.max(ev.start, wk.today)), day = dayLabel(s, wk.today);
       if (day !== lastDay) { ag.appendChild(el("div", "a-day", day)); lastDay = day; }
@@ -1148,7 +1285,7 @@ var ICAL = (function () {
     return b;
   }
 
-  function renderBig(wk) {
+  function renderBig(wk, td) {
     var box = clear($("big"));
     spotCards = [];
     if (!isBig()) { return; }
@@ -1159,8 +1296,17 @@ var ICAL = (function () {
     if (layout === "e") {
       var w = weatherBlock(wk, "7vw", "5.3vw", "2.8vw", rain, aqBad);
       if (w) { box.appendChild(w); }
+      if (td.show) {
+        var tb = bx("right:4.4vw;bottom:5vw;width:45.4vw;height:6.6vw;box-sizing:border-box;padding:0 2.6vw;display:flex;align-items:center;cursor:pointer", "bdk");
+        tb.appendChild(bigIcon("list", "3.4vw", "#a8d8cc"));
+        tb.appendChild(el("div", "bmint", "To-do · " + td.open.length, "font-size:2.6vw;margin:0 1.6vw 0 1.3vw;flex:none;white-space:nowrap"));
+        var tt0 = el("div", "ell", td.open[0].text, "flex:1;min-width:0;font-size:2.6vw");
+        tb.appendChild(tt0);
+        tb.onclick = openTodo;
+        box.appendChild(tb);
+      }
       if (nx) {
-        var c = bx("right:4.4vw;bottom:5vw;width:45.4vw;box-sizing:border-box;padding:2vw 2.6vw 2.2vw;cursor:pointer", "bdk");
+        var c = bx("right:4.4vw;bottom:" + (td.show ? "13.2vw" : "5vw") + ";width:45.4vw;box-sizing:border-box;padding:2vw 2.6vw 2.2vw;cursor:pointer", "bdk");
         c.appendChild(el("div", "bmint", nextKicker(nx, wk), "font-size:2.9vw"));
         c.appendChild(el("div", "ell2", nx.title, "font-size:5.9vw;line-height:1.15;margin-top:.4vw"));
         c.appendChild(el("div", "bmut", wk.up.length > 1 ? "+" + (wk.up.length - 1) + " more this week · tap to see" : "Tap to see the week", "font-size:2.2vw;margin-top:1vw"));
@@ -1170,10 +1316,17 @@ var ICAL = (function () {
     } else if (layout === "f") {
       var w2 = weatherBlock(wk, "6.4vw", "4.7vw", "2.6vw", rain, aqBad);
       if (w2) { box.appendChild(w2); }
-      if (showEvents) {
+      if (showEvents || td.show) {
         var p = bx("right:0;top:0;bottom:0;width:46.9vw;box-sizing:border-box;padding:1.9vw 3.8vw 3.5vw;background:rgba(8,14,19,.82);display:flex;flex-direction:column;cursor:pointer");
-        var last = null, shown = 0;
-        for (i = 0; i < wk.up.length && shown < 3; i++) {
+        var last = null, shown = 0, maxF = td.show ? 2 : 3;
+        if (td.show) {
+          var ts0 = el("div", null, null, "margin-top:1.6vw;padding-bottom:1.6vw;border-bottom:1px solid rgba(168,216,204,.25)");
+          ts0.appendChild(el("div", "bmint", todoLabel(td), "font-size:2.5vw;margin-bottom:.4vw"));
+          for (i = 0; i < td.open.length && i < 3; i++) { ts0.appendChild(todoLine(td.open[i].text, "3.1vw")); }
+          ts0.onclick = openTodo;
+          p.appendChild(ts0);
+        }
+        for (i = 0; showEvents && i < wk.up.length && shown < maxF; i++) {
           var ev = wk.up[i], s = new Date(Math.max(ev.start, wk.today)), dd = dayDiff(s, wk.today);
           var day = dd <= 0 ? "Today" : (dd === 1 ? "Tomorrow" : DAYS[s.getDay()]);
           var g = el("div", null, null, "margin-top:2.2vw");
@@ -1185,8 +1338,8 @@ var ICAL = (function () {
           p.appendChild(g);
           shown++;
         }
-        if (!shown) { p.appendChild(el("div", "bmut", "Nothing planned this week", "font-size:3vw;margin-top:2.2vw")); }
-        p.appendChild(el("div", "bmut", wk.up.length > shown ? "+" + (wk.up.length - shown) + " more · tap to see the week" : "Tap to see the week", "font-size:2.05vw;margin-top:auto"));
+        if (!shown && showEvents) { p.appendChild(el("div", "bmut", "Nothing planned this week", "font-size:3vw;margin-top:2.2vw")); }
+        if (showEvents) { p.appendChild(el("div", "bmut", wk.up.length > shown ? "+" + (wk.up.length - shown) + " more · tap to see the week" : "Tap to see the week", "font-size:2.05vw;margin-top:auto")); }
         p.onclick = openWeek;
         box.appendChild(p);
       }
@@ -1198,6 +1351,10 @@ var ICAL = (function () {
         box.appendChild(pill);
       }
       if (nx) { spotCards.push({ icon: "cal", kicker: nextKicker(nx, wk), title: nx.title }); }
+      if (td.show) {
+        spotCards.push({ icon: "list", todo: true, kicker: todoLabel(td) + (td.open.length > 1 ? " · tap for all" : ""),
+          title: td.open[0].text + (td.open.length > 1 ? "  +" + (td.open.length - 1) + " more" : "") });
+      }
       if (showEvents) {
         for (i = 0; i < wk.up.length; i++) {
           var ad = wk.up[i];
@@ -1228,7 +1385,7 @@ var ICAL = (function () {
       box.appendChild(sp);
       drawSpot();
     } else if (layout === "h") {
-      var tiles = [];
+      var tiles = [], maxT = td.show ? 2 : 3;
       var cdSame = !!(nx && cd && nx.start === cd.start && nx.title === cd.title);
       if (nx && !cdSame) {
         var nxDay = new Date(Math.max(nx.start, wk.today));
@@ -1249,10 +1406,18 @@ var ICAL = (function () {
         tiles.push({ lb: "Countdown", bg: cdText(cd, wk.today), sb: (dayDiff(cdDay, wk.today) > 1 ? shortDay(cdDay, wk.today) + " · " : "") + cd.title });
       }
       if (showEvents && tiles.length < 3) { tiles.push({ lb: "This week", bg: String(wk.up.length), sb: (wk.up.length === 1 ? "event" : "events") + " · tap to see" }); }
-      if (!tiles.length) { return; }
+      tiles = tiles.slice(0, maxT);
+      if (!tiles.length && !td.show) { return; }
       var grid = bx("left:4.4vw;right:4.4vw;bottom:3.8vw;height:19.2vw;display:flex;cursor:pointer");
+      if (td.show) {   // the to-do tile comes first and is wider
+        var tdt = el("div", "bdk", null, "flex:1.5;min-width:0;padding:1.7vw 2.2vw;display:flex;flex-direction:column;justify-content:flex-start");
+        tdt.appendChild(el("div", "bmint ell", todoLabel(td) + (td.open.length > 3 ? " · tap for all" : ""), "font-size:2.2vw;margin-bottom:.6vw"));
+        for (i = 0; i < td.open.length && i < 3; i++) { tdt.appendChild(todoLine(td.open[i].text, "2.6vw")); }
+        tdt.onclick = openTodo;
+        grid.appendChild(tdt);
+      }
       for (i = 0; i < tiles.length; i++) {
-        var tl = el("div", "bdk", null, "flex:1;min-width:0;margin-left:" + (i ? "1.75vw" : "0") + ";padding:1.9vw 2.2vw;display:flex;flex-direction:column;justify-content:center");
+        var tl = el("div", "bdk", null, "flex:1;min-width:0;margin-left:" + (i || td.show ? "1.75vw" : "0") + ";padding:1.9vw 2.2vw;display:flex;flex-direction:column;justify-content:center");
         tl.appendChild(el("div", "bmint ell", tiles[i].lb, "font-size:2.2vw"));
         var tb = el("div", "bl ell", tiles[i].bg, "line-height:1.05;margin-top:.4vw");
         var ts = el("div", "ell" + (tiles[i].blue ? " bblue" : ""), tiles[i].sb, "margin-top:.6vw");
@@ -1262,7 +1427,7 @@ var ICAL = (function () {
         tl.appendChild(ts);
         grid.appendChild(tl);
       }
-      grid.onclick = openWeek;
+      grid.onclick = weekOrTodo;
       box.appendChild(grid);
     }
   }
@@ -1277,6 +1442,7 @@ var ICAL = (function () {
     ib.appendChild(bigIcon(c.icon, "6.7vw", c.color || "#a8d8cc"));
     sp.appendChild(ib);
     var tx = el("div", null, null, "flex:1;min-width:0;margin-left:2.9vw");
+    sp.onclick = c.todo ? openTodo : openWeek;
     tx.appendChild(el("div", "bmint ell", c.kicker, "font-size:3.1vw"));
     var tt = el("div", "ell", c.title, "line-height:1.1;margin-top:.3vw");
     fitLater(tt, 6.7, 4.2);
@@ -1297,16 +1463,19 @@ var ICAL = (function () {
     var wk = buildWeek();
     var hasCd = renderCountdowns(wk.today);
     var hasEv = showEvents && wk.up.length > 0;
+    var td = todoState();
     renderWeatherCard(wk);
-    renderBand(wk);
-    renderNext(wk);
+    renderBand(wk, td);
+    renderNext(wk, td);
+    renderSmallTodos(td);
     renderStrip(wk);
-    renderColumn(wk);
+    renderColumn(wk, td);
     renderWeek(wk);
     renderStatus(wk);
     var hasBatt = renderBattery();
     renderExtras();
-    renderBig(wk);
+    renderBig(wk, td);
+    renderTodoList();
 
     // cWx: current temperature beside the clock in layout C
     var c = clear($("cWx"));
@@ -1320,10 +1489,54 @@ var ICAL = (function () {
     if ($("clock").parentNode !== host) { host.appendChild($("clock")); }
 
     document.body.className = "lay-" + layout + (isNight ? " night" : "") +
-      (hasEv ? " has-events" : "") + (wk.hasWx ? " has-weather" : "") +
+      (hasEv ? " has-events" : "") + (td.show ? " has-todo" : "") + (wk.hasWx ? " has-weather" : "") +
       ((showEvents || wk.hasWx) ? " has-strip" : "") + (hasBatt ? " has-batt" : "") + (hasCd ? " has-cd" : "") + (isBig() ? " big" : "");
     runFits();
   }
+
+  // ---------- Full to-do list ----------
+  var TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  function renderTodoList() {
+    if ($("todo").className !== "open") { return; }
+    var td = todoState(), list = clear($("tdList")), i, n = 0;
+    $("tdSub").textContent = td.open.length ? td.open.length + " left" : "All done";
+    $("tdSynced").textContent = evUpdated ? "Updated " + timeLabel(new Date(evUpdated)) : "";
+    if (!syncing) { $("tdSync").textContent = "Sync"; }
+    function row(item, isDone) {
+      var r = el("div", "td-row" + (isDone ? " done" : "") + (n % 2 === 0 ? " l" : ""));
+      var ring = el("span", "td-ring");
+      if (isDone) { ring.innerHTML = TICK; }
+      r.appendChild(ring);
+      r.appendChild(el("span", "td-t", item.text, "min-width:0"));
+      r.setAttribute("role", "button");
+      r.onclick = function (ev) { stop(ev); toggleTodo(item.key); keepTodoOpen(); };
+      list.appendChild(r);
+      n++;
+    }
+    for (i = 0; i < td.open.length; i++) { row(td.open[i], false); }
+    if (!td.open.length) { list.appendChild(el("div", "muted", "Nothing left to do.", "width:100%;font-size:2vw;padding:1.4vw .6vw")); }
+    if (td.done.length) {
+      list.appendChild(el("div", "td-head", "Done · hides 24 hours after ticking"));
+      n = 0;
+      for (i = 0; i < td.done.length; i++) { row(td.done[i], true); }
+    }
+  }
+  function keepTodoOpen() { clearTimeout(todoTimer); todoTimer = setTimeout(closeTodo, WEEK_CLOSE); }
+  function openTodo(ev) {
+    if (ev) { stop(ev); }
+    closeWeek();
+    $("todo").className = "open";
+    $("tapBar").style.display = "none";
+    renderTodoList();
+    keepTodoOpen();
+  }
+  function closeTodo() { clearTimeout(todoTimer); $("todo").className = ""; }
+  $("todo").onclick = function (ev) { stop(ev); closeTodo(); };
+  $("tdSheet").onclick = function (ev) { stop(ev); keepTodoOpen(); };
+  $("tdClose").onclick = function (ev) { stop(ev); closeTodo(); };
+  $("bTodo").onclick = openTodo;
+  $("cTodo").onclick = openTodo;
+  $("dTodo").onclick = openTodo;
 
   // ---------- Week view ----------
   function openWeek(ev) {
@@ -1335,6 +1548,7 @@ var ICAL = (function () {
     weekTimer = setTimeout(closeWeek, WEEK_CLOSE);
   }
   function closeWeek() { clearTimeout(weekTimer); $("week").className = ""; }
+  function weekOrTodo(ev) { stop(ev); if ($("todo").className === "open") { return; } openWeek(ev); }
   $("band").onclick = openWeek;
   $("strip").onclick = openWeek;
   $("next").onclick = openWeek;
@@ -1360,8 +1574,13 @@ var ICAL = (function () {
     try {
       var now = new Date();
       var from = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      events = cleanTitles(ICAL.expand(CAL_ICS, from, new Date(now.getTime() + WEEK)));
-      cdEvents = cleanTitles(ICAL.expand(CAL_ICS, from, new Date(from.getTime() + CD_AHEAD)));
+      var all = cleanTitles(ICAL.expand(CAL_ICS, from, new Date(now.getTime() + WEEK))), i;
+      events = []; todoEvents = [];
+      for (i = 0; i < all.length; i++) { (isTodoTitle(all[i].title) ? todoEvents : events).push(all[i]); }
+      var ahead = cleanTitles(ICAL.expand(CAL_ICS, from, new Date(from.getTime() + CD_AHEAD)));
+      cdEvents = [];
+      for (i = 0; i < ahead.length; i++) { if (!isTodoTitle(ahead[i].title)) { cdEvents.push(ahead[i]); } }
+      todoReady = true;
       fileEvents = CAL_ICS.split("BEGIN:VEVENT").length - 1;
       var u = stamp(window.CAL_UPDATED);
       evUpdated = u ? u.getTime() : 0;
@@ -1739,6 +1958,7 @@ var ICAL = (function () {
     $("bBtn").textContent = showBattery ? "On" : "Off";
     $("rainBtn").textContent = showRain ? "On" : "Off";
     $("aqBtn").textContent = showAq ? "On" : "Off";
+    $("tdBtn").textContent = showTodos ? "On" : "Off";
   }
 
   function openPanel() { closeWeek(); $("tapBar").style.display = "none"; $("panel").style.display = "block"; }
@@ -1787,6 +2007,7 @@ var ICAL = (function () {
   $("nextBtn").onclick = next;
 
   $("fmt").onclick = function () { h24 = !h24; save("h24", h24 ? "1" : "0"); refreshButtons(); tick(); renderAll(); };
+  $("tdBtn").onclick = function () { showTodos = !showTodos; save("showTodos", showTodos ? "1" : "0"); refreshButtons(); renderAll(); };
   $("evBtn").onclick = function () { showEvents = !showEvents; save("showEvents", showEvents ? "1" : "0"); refreshButtons(); renderAll(); };
   $("wBtn").onclick = function () { showWeather = !showWeather; save("showWeather", showWeather ? "1" : "0"); refreshButtons(); renderAll(); };
   $("nightBtn").onclick = function () { nightOn = !nightOn; save("nightOn", nightOn ? "1" : "0"); refreshButtons(); tick(); };
@@ -1810,6 +2031,13 @@ var ICAL = (function () {
       setTimeout(function () { syncing = false; fetchData(); }, 30000)];
   }
   $("evRefresh").onclick = syncNow;
+  $("tdSync").onclick = function (ev) {
+    stop(ev);
+    syncNow();
+    $("tdSync").textContent = "Syncing...";
+    clearTimeout(todoTimer);
+    todoTimer = setTimeout(closeTodo, WEEK_CLOSE + 30000);
+  };
   $("wkSync").onclick = function (ev) {
     stop(ev);
     syncNow();
