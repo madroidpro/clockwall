@@ -1,19 +1,29 @@
 # ClockWall
 
-**Give that old Windows tablet in your drawer a second life as a beautiful wall clock, photo frame and family calendar. It's tiny, free and private, and it takes about ten minutes to set up.**
+**Give that old Windows or Android tablet in your drawer a second life as a beautiful wall clock, photo frame and family calendar. It's free, private and open source, and it takes about ten minutes to set up.**
 
-ClockWall started as a way to rescue a 2012 Surface RT: a tablet with a slow processor, an outdated browser and no more Windows updates. If it runs well there, it runs well almost anywhere. Any Windows 10 or 11 device will do, from a decade-old tablet to a current laptop.
+ClockWall started as a way to rescue a 2012 Surface RT: a tablet with a slow processor, an outdated browser and no more Windows updates. If it runs well there, it runs well almost anywhere. It now comes in two versions that show exactly the same wall:
 
-Have an old Android tablet instead? There's an [Android version](#android-version) too, with the same layouts, scenes and rules.
+| | **Windows** | **Android** |
+|---|---|---|
+| **Runs on** | Any Windows 10 or 11 device, even a 2012 Surface RT | Any tablet with Android 7.0 or later |
+| **What it is** | One web page and one small script, about 100 KB | An app, about 4 MB |
+| **Install** | Copy a folder, run one script | Install the APK, then scan a QR code |
+| **Extras** | Runs from a plain folder, nothing to install | Kiosk mode with a PIN, home-screen mode, screen saver while charging, kitchen timer |
+| **Get started** | [Set it up on Windows](#set-it-up) | [Set it up on Android](#android-version) |
+
+Both have no server, no account, no ads and no tracking.
 
 ### Why ClockWall
 
-- **Featherweight.** The whole app is about 100 KB: one web page and one small script. There's nothing to install, no app store, no runtime and no build step. Copy a folder and open a file.
-- **Made for old hardware.** It runs smoothly on a 1.3 GHz Tegra 3 with 2 GB of RAM. The background updater wakes for a few seconds every 5 minutes and then sleeps.
+- **Works on the tablet you already have.** Windows 10 or 11, or Android 7.0 and later, which covers most tablets made since 2017. No new hardware, no subscription.
+- **Featherweight.** On Windows, the whole thing is about 100 KB: one web page and one small script, with no install and no build step. It runs smoothly on a 1.3 GHz Tegra 3 with 2 GB of RAM.
+- **A real appliance on Android.** Lock the tablet to the wall with Kiosk mode and a PIN, or make ClockWall the home screen so it comes back after every restart. Set it up by scanning a QR code, so you never type a long calendar address on a tablet keyboard.
 - **No server, no account, no subscription.** Everything runs on the device itself. Weather and air quality come from Open-Meteo, which is free and needs no API key.
 - **Private and security-minded.** No tracking, no analytics, no cloud, no open ports. Nothing signs into your Google account, and there's [clear guidance](#security) for running an unpatched device safely.
 - **Beautiful without any setup.** Six illustrated scenes follow the real sun through the day, from dawn colours through golden evenings to the moon and stars at night. Add your own photos if you like.
 - **Readable from across the room.** Four big-text layouts are made for a wall or a shelf.
+- **Handy in the kitchen.** On Android, start a timer with one tap. A ring on the wall counts down, and a soft chime tells you when time's up.
 - **Easy to change.** It's plain HTML, CSS and JavaScript that you can read in Notepad, and [`AGENTS.md`](AGENTS.md) lets an AI coding agent set it up or customise it for you.
 
 ![Layout A in the morning](docs/images/layout-a-morning.png)
@@ -21,6 +31,12 @@ Have an old Android tablet instead? There's an [Android version](#android-versio
 | Big-text layout, midday | Big-text layout, evening | Night, with the real moon phase |
 |---|---|---|
 | ![Layout E](docs/images/layout-e-midday.png) | ![Layout G](docs/images/layout-g-evening.png) | ![Layout B](docs/images/layout-b-night.png) |
+
+**On an Android tablet**
+
+| A kitchen timer on the wall | Time's up | App, home screen or kiosk |
+|---|---|---|
+| ![Android: the wall with a kitchen timer running](docs/images/android-kitchen-timer.png) | ![Android: the time's up alert](docs/images/android-times-up.png) | ![Android: choosing a display mode](docs/images/android-display-modes.png) |
 
 ## What it shows
 
@@ -31,11 +47,15 @@ Have an old Android tablet instead? There's an [Android version](#android-versio
 - **Weather** for the week, a **rain alert**, and **air quality** (Indian national AQI scale).
 - **Countdowns.** Put a `*` in an event's title to get "3 days to …".
 - **The tablet's battery level** and whether it's charging, coloured by what's left: green above 75%, yellow above 20%, red at 20% or less. On battery it also says roughly how long it will last ("about 5 h left"), so you know when to charge. The Android app works this out from how fast the level is falling, so the estimate appears after 10 minutes or so off the charger; on Windows it comes from Windows itself.
+- **A to-do list** from a Google Calendar event, which you tick off on the wall.
 - **Eight layouts.** A to D are standard, and E to H use big text you can read from across the room. Choose one in Settings.
+- **On Android, also:** a kitchen timer, Kiosk and home-screen modes, a screen saver while charging, and setup by QR code. [More below](#android-version).
 
 ![The scenes through the day](docs/images/scenes-through-the-day.png)
 
-## What you need
+## What you need (Windows)
+
+For an Android tablet, skip to the [Android version](#android-version).
 
 - A Windows 10 or 11 device with a browser and PowerShell 5.1, which both versions include. That covers:
   - ordinary PCs, laptops and tablets (x86, x64 or ARM);
@@ -45,6 +65,8 @@ Have an old Android tablet instead? There's an [Android version](#android-versio
 - Optionally, a Google account for the calendar. A separate "wall" calendar works best.
 
 ## Set it up
+
+These steps are for Windows. For Android, see [Android version](#android-version).
 
 > **Before you start:** connect the device to your **guest Wi-Fi**, not your main home network. It's the single most effective way to keep an old, unpatched device away from everything else you own. [Why this matters](#security).
 
@@ -126,7 +148,14 @@ To remove the scheduled task, run this as administrator:
 
 ## Android version
 
-The same wall clock as an Android app, for tablets running **Android 7.0 or later** in landscape. It shows the same eight layouts, scenes, calendar, weather, air quality, countdowns and battery as the web version, and follows the same rules. Like the web version it has no server, no account, no ads and no analytics.
+The same wall clock as an Android app, for tablets running **Android 7.0 or later** in landscape. That covers most tablets made since 2017, including cheap ones and ones that no longer get updates. It shows the same eight layouts, scenes, calendar, weather, air quality, countdowns and battery as the web version, and follows the same rules. Like the web version it has no server, no account, no ads and no analytics.
+
+What the Android version adds:
+- **Three ways to run:** as an ordinary app, as the tablet's home screen, or locked in Kiosk mode with a PIN. [Modes](#modes).
+- **Setup by QR code.** Make a code on your computer and hold the tablet up to it. The secret calendar address is never typed on the tablet.
+- **A kitchen timer** with a soft chime, usable in every mode.
+- **A screen saver** while the tablet charges.
+- **Stays fresh by itself:** it updates in the background and starts again after a restart.
 
 ### Install it
 
