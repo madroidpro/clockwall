@@ -80,21 +80,67 @@ if ($percent -ne $null) {
 }
 
 # ---------- Calendar ----------
+# calendar-url.txt: a line with just an address is the family calendar. For a colour per person, one line
+# each, "Alex: https://..." or "Alex (teal): https://...", up to 6. Lines starting with # are ignored.
+# Each calendar is kept as calendar-family.ics / calendar-person-<name>.ics, so a failed download keeps
+# that calendar's last good copy while the others update.
+function Js-Text($t) {
+  return ($t -replace '\\', '\\' -replace '"', '\"' -replace "`r", '' -replace "`n", '\n' -replace '\u2028', '\u2028' -replace '\u2029', '\u2029')
+}
+function Get-Calendar($url, $cacheName, $label) {
+  $cache = Join-Path $dir $cacheName
+  $text = Get-Text $url
+  if ($text -and $text.TrimStart().StartsWith('BEGIN:VCALENDAR')) {
+    Set-Content -Path $cache -Value $text -Encoding UTF8
+    $script:calNotes += ($label + ': ' + (($text -split 'BEGIN:VEVENT').Count - 1) + ' events')
+    return $text
+  }
+  $script:calNotes += ($label + ': download failed, kept the previous copy. ' + $script:err.Replace($url, '<address>'))
+  $script:calFailed = $true
+  if (Test-Path $cache) { return (Get-Content $cache -Raw -Encoding UTF8) }
+  return $null
+}
+
 if (Is-Due 'calendar.js' 14) {
   $urlFile = Join-Path $dir 'calendar-url.txt'
-  $url = ''
-  if (Test-Path $urlFile) { $url = (Get-Content $urlFile -Raw).Trim() }
-  if (-not $url.StartsWith('http')) {
+  $famUrl = ''
+  $people = @()
+  if (Test-Path $urlFile) {
+    foreach ($ln in (Get-Content $urlFile)) {
+      $l = ('' + $ln).Trim()
+      if (-not $l -or $l.StartsWith('#')) { continue }
+      if ($l.StartsWith('http')) { if (-not $famUrl) { $famUrl = $l }; continue }
+      if ($l -match '^([^:(]+?)\s*(\(\s*([A-Za-z]+)\s*\))?\s*:\s*(https?://\S+)$') {
+        if ($people.Count -lt 6) { $people += @{ name = $matches[1].Trim(); color = ('' + $matches[3]).ToLower(); url = $matches[4] } }
+      }
+    }
+  }
+  if (-not $famUrl -and $people.Count -eq 0) {
     $results += 'Calendar: paste your secret iCal address into calendar-url.txt.'
   } else {
-    $text = Get-Text $url
-    if (-not $text -or -not $text.TrimStart().StartsWith('BEGIN:VCALENDAR')) {
-      $results += ('Calendar: download failed, kept the previous one. ' + $script:err.Replace($url, '<address>'))
-    } else {
-      $js = $text -replace '\\', '\\' -replace '"', '\"' -replace "`r", '' -replace "`n", '\n' -replace '\u2028', '\u2028' -replace '\u2029', '\u2029'
-      Save-Js 'calendar.js' ('var CAL_UPDATED = "' + $stamp + '";' + "`r`n" + 'var CAL_ICS = "' + $js + '";' + "`r`n")
-      $results += ('Calendar: updated, ' + (($text -split 'BEGIN:VEVENT').Count - 1) + ' events in the file.')
+    $script:calNotes = @()
+    $script:calFailed = $false
+    $got = 0
+    $out = 'var CAL_UPDATED = "' + $stamp + '";' + "`r`n"
+    if ($famUrl) {
+      $t = Get-Calendar $famUrl 'calendar-family.ics' 'Family'
+      if ($t) { $out += 'var CAL_ICS = "' + (Js-Text $t) + '";' + "`r`n"; $got++ }
     }
+    if ($people.Count -gt 0) {
+      $list = @()
+      foreach ($p in $people) {
+        $safe = ($p.name -replace '[^A-Za-z0-9]', '')
+        if (-not $safe) { $safe = 'x' }
+        $t = Get-Calendar $p.url ('calendar-person-' + $safe + '.ics') $p.name
+        $ics = 'null'
+        if ($t) { $ics = '"' + (Js-Text $t) + '"'; $got++ }
+        $list += ('{"name":"' + (Js-Text $p.name) + '","color":"' + $p.color + '","ics":' + $ics + '}')
+      }
+      $out += 'var CAL_PEOPLE = [' + ($list -join ',') + '];' + "`r`n"
+    }
+    if ($got -gt 0) { Save-Js 'calendar.js' $out }
+    if ($script:calFailed) { $results += ('Calendar: ' + ($script:calNotes -join '; ') + '.') }
+    else { $results += ('Calendar: updated. ' + ($script:calNotes -join '; ') + '.') }
   }
 }
 

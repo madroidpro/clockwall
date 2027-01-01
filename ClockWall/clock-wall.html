@@ -183,6 +183,15 @@ body.big #date{color:#eef6f4;text-shadow:0 1px 3px rgba(0,0,0,.6),0 2px 14px rgb
 .k-wx .ico{width:1.6vw;height:1.6vw;margin-right:.45vw;flex:none}
 .k-ev{padding:.65vw .75vw;border-radius:.6vw;background:rgba(255,255,255,.07);margin-bottom:.6vw}
 .k-ev.all{background:#a8d8cc;color:#10251f}
+/* People: overlapping initials in each person's colour, sized from the text they sit in */
+.who{display:inline-flex;vertical-align:.06em;margin-right:.4em}
+.who-i{display:inline-flex;align-items:center;justify-content:center;font-size:.62em;width:1.6em;height:1.6em;border-radius:50%;color:#10201c;font-weight:600;line-height:1;box-shadow:0 0 0 .18em rgba(10,18,24,.85)}
+.who-i+.who-i{margin-left:-.45em}
+#wkPeople{display:flex;flex-wrap:wrap;margin-top:1vw}
+.wk-p{font:inherit;font-size:1.1vw;color:#f2f6f7;background:none;border:1px solid #4b6577;border-radius:2vw;padding:.35vw 1vw .35vw .4vw;margin-right:.7vw;display:flex;align-items:center;cursor:pointer}
+.wk-p.all{padding-left:1vw}
+.wk-p.on{border-color:transparent;color:#10201c;font-weight:500}
+.wk-p .who{margin-right:.5vw}
 .k-t{font-size:.95vw;color:#a8d8cc}
 .k-ev.all .k-t{color:#2c5a4e}
 .k-n{font-size:1.2vw;line-height:1.3}
@@ -269,6 +278,7 @@ select{font:inherit;font-size:16px;color:#eef2f3;background:#2a3d4b;border:1px s
         <button id="wkClose" class="wkBtn">Close</button>
       </div>
     </div>
+    <div id="wkPeople"></div>
     <div id="wkGrid"></div>
     <div style="font-size:1vw;color:#6f8793">Goes back to the photo wall by itself after 30 seconds.</div>
   </div>
@@ -350,6 +360,8 @@ select{font:inherit;font-size:16px;color:#eef2f3;background:#2a3d4b;border:1px s
     <div class="row"><span>Show this week's events</span><button id="evBtn">On</button></div>
     <div class="row"><span>Show to-dos</span><button id="tdBtn">On</button></div>
     <p class="note">Add an all-day event called To-do to the wall calendar, set it to repeat daily, and put one item per line in its description, like * Bring milk. Edit all events in the series when you change it.</p>
+    <div class="row"><span>Match names in event titles</span><button id="mnBtn">On</button></div>
+    <p class="note" id="pplNote">For a colour per person, add a line for each to calendar-url.txt, like Alex: and their secret address. With names matched, "Alex: haircut" in the family calendar shows as Alex's.</p>
     <div class="row"><span>Get the latest events and weather</span><button id="evRefresh">Update now</button></div>
     <p class="note" id="evStatus">No calendar yet.</p>
 
@@ -664,6 +676,8 @@ var ICAL = (function () {
   var showAq = load("showAq", "1") === "1";
   var showTodos = load("showTodos", "1") === "1";
   var cdMode = load("cdMode", "mark");
+  var matchNames = load("matchNames", "1") === "1";
+  var people = [], weekWho = -1;   // people: [{name, color, initial}], from calendar.js; weekWho: the week view's filter
   if (cdMode !== "mark" && cdMode !== "allday" && cdMode !== "off") { cdMode = "mark"; }
   var CD_AHEAD = 90 * 86400000;   // countdowns look this far ahead
   // Colour per person: eight colours that read on the dark panels and on the day scenes. Mint stays the
@@ -1008,9 +1022,9 @@ var ICAL = (function () {
       box.appendChild(tc);
     }
     for (i = 0; i < wk.up.length && i < maxEv; i++) {
-      var ev = wk.up[i], card = el("div", "b-card");
+      var ev = wk.up[i], card = whoBar(el("div", "b-card"), ev);
       card.appendChild(el("div", "mint ell", shortDay(new Date(Math.max(ev.start, wk.today)), wk.today) + " · " + whenLabel(ev, wk.now), "font-size:1.1vw"));
-      card.appendChild(el("div", "ell", ev.title, "font-size:1.7vw;margin-top:.3vw"));
+      card.appendChild(withWho(el("div", "ell", ev.title, "font-size:1.7vw;margin-top:.3vw"), ev));
       box.appendChild(card);
     }
     var more = el("div", "b-more");
@@ -1052,7 +1066,7 @@ var ICAL = (function () {
     var kick = nxt.start >= wk.now ? "Next up · " + dayLabel(s, wk.today) + (nxt.allDay ? ", all day" : ", " + timeLabel(new Date(nxt.start))) :
       (nxt.allDay ? "Today, all day" : "Now · until " + timeLabel(new Date(nxt.end)));
     txt.appendChild(el("div", "mint", kick, "font-size:1.1vw"));
-    txt.appendChild(el("div", "ell", nxt.title, "font-size:1.9vw;max-width:" + (td.show ? "22vw" : "34vw")));
+    txt.appendChild(withWho(el("div", "ell", nxt.title, "font-size:1.9vw;max-width:" + (td.show ? "22vw" : "34vw")), nxt));
     box.appendChild(txt);
     var rest = wk.up.length - 1;
     var more = el("div", "muted", rest > 0 ? rest + " more this week" : "See the week", "font-size:1.15vw;margin-left:1.5vw;padding-left:1.3vw;border-left:1px solid #36505f;max-width:7vw");
@@ -1078,7 +1092,7 @@ var ICAL = (function () {
         for (j = 0; j < d.events.length && j < 2; j++) {
           var e = el("div", "s-ev");
           e.appendChild(el("div", "mint", whenLabel(d.events[j], wk.now), "font-size:.95vw"));
-          e.appendChild(el("div", "ell", d.events[j].title, "font-size:1.2vw"));
+          e.appendChild(withWho(el("div", "ell", d.events[j].title, "font-size:1.2vw"), d.events[j]));
           col.appendChild(e);
         }
         if (d.events.length > 2) { col.appendChild(el("div", "muted", "+" + (d.events.length - 2) + " more", "font-size:.95vw;margin-top:.4vw")); }
@@ -1106,7 +1120,7 @@ var ICAL = (function () {
       if (day !== lastDay) { ag.appendChild(el("div", "a-day", day)); lastDay = day; }
       var row = el("div", "a-row");
       row.appendChild(el("span", "a-t", whenLabel(ev, wk.now)));
-      row.appendChild(el("span", "a-n ell", ev.title));
+      row.appendChild(withWho(el("span", "a-n ell", ev.title), ev));
       ag.appendChild(row);
       shown++;
     }
@@ -1120,9 +1134,22 @@ var ICAL = (function () {
       $("wkSynced").textContent = "Updated " + (midnight(u) === wk.today ? "" : u.getDate() + " " + MONTHS[u.getMonth()].slice(0, 3) + ", ") + timeLabel(u);
     }
     if (!syncing) { $("wkSync").textContent = "Sync"; }
-    var first = wk.days[0].date;
+    var first = wk.days[0].date, mine = function (e) { return weekWho < 0 || e.who.indexOf(weekWho) >= 0; }, count = 0;
+    for (i = 0; i < wk.up.length; i++) { if (mine(wk.up[i])) { count++; } }
     $("wkSub").textContent = first.getDate() + (first.getMonth() !== last.getMonth() ? " " + MONTHS[first.getMonth()].slice(0, 3) : "") +
-      " – " + last.getDate() + " " + MONTHS[last.getMonth()] + " · " + wk.up.length + (wk.up.length === 1 ? " event" : " events");
+      " – " + last.getDate() + " " + MONTHS[last.getMonth()] + " · " + (weekWho >= 0 ? people[weekWho].name + " · " : "") + count + (count === 1 ? " event" : " events");
+    var chips = clear($("wkPeople"));
+    chips.style.display = people.length ? "flex" : "none";
+    for (i = -1; people.length && i < people.length; i++) {
+      var chip = el("button", "wk-p" + (i < 0 ? " all" : "") + (i === weekWho ? " on" : ""), i < 0 ? "Everyone" : people[i].name);
+      chip.type = "button";
+      if (i >= 0) { chip.insertBefore(whoMark({ who: [i] }), chip.firstChild); }
+      if (i === weekWho) { chip.style.background = i < 0 ? "#a8d8cc" : people[i].color; }
+      chip.onclick = (function (k) {
+        return function (e) { stop(e); weekWho = k; clearTimeout(weekTimer); weekTimer = setTimeout(closeWeek, WEEK_CLOSE); renderWeek(buildWeek()); };
+      })(i);
+      chips.appendChild(chip);
+    }
     for (i = 0; i < 7; i++) {
       var d = wk.days[i], col = el("div", "k-col" + (i === 0 ? " first today" : ""));
       var head = el("div", null, (i === 0 ? "Today" : DAYS[d.date.getDay()].slice(0, 3)) + " ", "font-size:1.25vw;font-weight:600");
@@ -1135,9 +1162,12 @@ var ICAL = (function () {
         col.appendChild(wx);
       }
       for (j = 0; j < d.events.length; j++) {
-        var ev = d.events[j], card = el("div", "k-ev" + (ev.allDay ? " all" : ""));
+        var ev = d.events[j], card;
+        if (!mine(ev) && ev.who.length) { continue; }       // someone else's: hidden while filtered
+        card = whoBar(el("div", "k-ev" + (ev.allDay ? " all" : "")), ev);
+        if (!mine(ev)) { card.style.opacity = ".35"; }       // family events stay, faded
         card.appendChild(el("div", "k-t", rangeLabel(ev)));
-        card.appendChild(el("div", "k-n", ev.title));
+        card.appendChild(withWho(el("div", "k-n", ev.title), ev));
         col.appendChild(card);
       }
       if (!d.events.length) { col.appendChild(el("div", null, "Nothing planned", "font-size:1.05vw;color:#6f8793;margin-top:.4vw")); }
@@ -1152,7 +1182,8 @@ var ICAL = (function () {
       var u = new Date(evUpdated);
       st = wk.up.length + (wk.up.length === 1 ? " event" : " events") + " in the next 7 days, out of " + fileEvents +
         " in the calendar file. Updated " + (midnight(u) === today ? "" : u.getDate() + " " + MONTHS[u.getMonth()].slice(0, 3) + ", ") + timeLabel(u) +
-        ". Tablet time zone: " + tzs + ".";
+        ". Tablet time zone: " + tzs + "." + (people.length ? " People: " + (function () {
+          var n = [], k; for (k = 0; k < people.length; k++) { n.push(people[k].name); } return n.join(", "); })() + "." : "");
     } else {
       st = "No calendar yet. Follow the README to set up calendar-url.txt and install-schedule.bat.";
     }
@@ -1189,7 +1220,7 @@ var ICAL = (function () {
       }
       chip.appendChild(num);
       var txt = el("div", null, null, "min-width:0");
-      txt.appendChild(el("div", "cd-title ell", ev.title));
+      txt.appendChild(withWho(el("div", "cd-title ell", ev.title), ev));
       txt.appendChild(el("div", "cd-when ell", days === 1 ? "Tomorrow" : DAYS[s.getDay()].slice(0, 3) + " " + s.getDate() + " " + MONTHS[s.getMonth()].slice(0, 3)));
       chip.appendChild(txt);
       box.appendChild(chip);
@@ -1331,7 +1362,7 @@ var ICAL = (function () {
       if (nx) {
         var c = bx("right:4.4vw;bottom:" + (td.show ? "13.2vw" : "5vw") + ";width:45.4vw;box-sizing:border-box;padding:2vw 2.6vw 2.2vw;cursor:pointer", "bdk");
         c.appendChild(el("div", "bmint", nextKicker(nx, wk), "font-size:2.9vw"));
-        c.appendChild(el("div", "ell2", nx.title, "font-size:5.9vw;line-height:1.15;margin-top:.4vw"));
+        c.appendChild(withWho(el("div", "ell2", nx.title, "font-size:5.9vw;line-height:1.15;margin-top:.4vw"), nx));
         c.appendChild(el("div", "bmut", wk.up.length > 1 ? "+" + (wk.up.length - 1) + " more this week · tap to see" : "Tap to see the week", "font-size:2.2vw;margin-top:1vw"));
         c.onclick = openWeek;
         box.appendChild(c);
@@ -1355,7 +1386,7 @@ var ICAL = (function () {
           var g = el("div", null, null, "margin-top:2.2vw");
           if (day !== last) { g.appendChild(el("div", "bmint", day, "font-size:2.5vw")); last = day; }
           g.appendChild(el("div", "bmut", whenLabel(ev, wk.now), "font-size:2.5vw;margin-top:.5vw"));
-          var ft = el("div", "ell", ev.title, "line-height:1.12");
+          var ft = withWho(el("div", "ell", ev.title, "line-height:1.12"), ev);
           fitLater(ft, 4.25, 3);
           g.appendChild(ft);
           p.appendChild(g);
@@ -1373,7 +1404,7 @@ var ICAL = (function () {
         pill.appendChild(el("div", "bl", (wk.cur ? wk.cur.temp : t.max) + "°", "font-size:4.7vw;margin-left:1vw"));
         box.appendChild(pill);
       }
-      if (nx) { spotCards.push({ icon: "cal", kicker: nextKicker(nx, wk), title: nx.title }); }
+      if (nx) { spotCards.push({ icon: "cal", kicker: nextKicker(nx, wk), title: nx.title, ev: nx }); }
       if (td.show) {
         spotCards.push({ icon: "list", todo: true, kicker: todoLabel(td) + (td.open.length > 1 ? " · tap for all" : ""),
           title: td.open[0].text + (td.open.length > 1 ? "  +" + (td.open.length - 1) + " more" : "") });
@@ -1383,13 +1414,13 @@ var ICAL = (function () {
           var ad = wk.up[i];
           if (ad === nx || !ad.allDay || ad.start >= wk.today + 86400000 || ad.end <= wk.now) { continue; }
           if (cd && cd.title === ad.title && cdText(cd, wk.today) === "Today") { continue; }
-          spotCards.push({ icon: "cal", kicker: "Today · all day", title: ad.title });
+          spotCards.push({ icon: "cal", kicker: "Today · all day", title: ad.title, ev: ad });
           break;
         }
       }
       if (cd) {
         var cs = new Date(cd.start), ct = cdText(cd, wk.today);
-        spotCards.push({ icon: "gift", kicker: (ct === "Today" ? "Today" : "In " + ct) + " · " + DAYS[cs.getDay()] + " " + cs.getDate(), title: cd.title });
+        spotCards.push({ icon: "gift", kicker: (ct === "Today" ? "Today" : "In " + ct) + " · " + DAYS[cs.getDay()] + " " + cs.getDate(), title: cd.title, ev: cd });
       }
       if (rain) {
         var pc = /\((\d+%)\)$/.exec(rainS || "");
@@ -1413,9 +1444,9 @@ var ICAL = (function () {
       if (nx && !cdSame) {
         var nxDay = new Date(Math.max(nx.start, wk.today));
         if (dayDiff(nxDay, wk.today) <= 0) {
-          tiles.push({ lb: "Next up", bg: nx.allDay ? "All day" : (nx.start < wk.now ? "Now" : timeLabel(new Date(nx.start))), sb: nx.title });
+          tiles.push({ lb: "Next up", bg: nx.allDay ? "All day" : (nx.start < wk.now ? "Now" : timeLabel(new Date(nx.start))), sb: nx.title, ev: nx });
         } else {   // a later day: say which day, so it doesn't look like today
-          tiles.push({ lb: "Next up · " + (nx.allDay ? "all day" : timeLabel(new Date(nx.start))), bg: longDay(nxDay, wk.today), sb: nx.title });
+          tiles.push({ lb: "Next up · " + (nx.allDay ? "all day" : timeLabel(new Date(nx.start))), bg: longDay(nxDay, wk.today), sb: nx.title, ev: nx });
         }
       }
       if (wk.hasWx && (wk.cur || t)) {
@@ -1426,7 +1457,7 @@ var ICAL = (function () {
       }
       if (cd) {
         var cdDay = new Date(cd.start);
-        tiles.push({ lb: "Countdown", bg: cdText(cd, wk.today), sb: (dayDiff(cdDay, wk.today) > 1 ? shortDay(cdDay, wk.today) + " · " : "") + cd.title });
+        tiles.push({ lb: "Countdown", bg: cdText(cd, wk.today), sb: (dayDiff(cdDay, wk.today) > 1 ? shortDay(cdDay, wk.today) + " · " : "") + cd.title, ev: cd });
       }
       if (showEvents && tiles.length < 3) { tiles.push({ lb: "This week", bg: String(wk.up.length), sb: (wk.up.length === 1 ? "event" : "events") + " · tap to see" }); }
       tiles = tiles.slice(0, maxT);
@@ -1444,6 +1475,7 @@ var ICAL = (function () {
         tl.appendChild(el("div", "bmint ell", tiles[i].lb, "font-size:2.2vw"));
         var tb = el("div", "bl ell", tiles[i].bg, "line-height:1.05;margin-top:.4vw");
         var ts = el("div", "ell" + (tiles[i].blue ? " bblue" : ""), tiles[i].sb, "margin-top:.6vw");
+        if (tiles[i].ev) { withWho(ts, tiles[i].ev); }
         fitLater(tb, 5.7, 4);
         fitLater(ts, 2.8, 2.1);
         tl.appendChild(tb);
@@ -1461,12 +1493,21 @@ var ICAL = (function () {
     if (!sp || !spotCards.length) { return; }
     clear(sp);
     var n = spotIdx % spotCards.length, c = spotCards[n], i;
-    var ib = el("div", null, null, "width:11vw;height:11vw;flex:none;border-radius:1.6vw;background:rgba(168,216,204,.16);display:flex;align-items:center;justify-content:center");
-    ib.appendChild(bigIcon(c.icon, "6.7vw", c.color || "#a8d8cc"));
+    var p0 = c.ev && c.ev.who.length ? people[c.ev.who[0]] : null, ib;
+    if (p0) {   // someone's event: their initials, large, in their colour
+      ib = el("div", null, null, "width:11vw;height:11vw;flex:none;display:flex;align-items:center;justify-content:center;font-size:11vw");
+      ib.appendChild(whoMark(c.ev));
+      ib.firstChild.style.margin = "0";
+    } else {
+      ib = el("div", null, null, "width:11vw;height:11vw;flex:none;border-radius:1.6vw;background:rgba(168,216,204,.16);display:flex;align-items:center;justify-content:center");
+      ib.appendChild(bigIcon(c.icon, "6.7vw", c.color || "#a8d8cc"));
+    }
     sp.appendChild(ib);
     var tx = el("div", null, null, "flex:1;min-width:0;margin-left:2.9vw");
     sp.onclick = c.todo ? openTodo : openWeek;
-    tx.appendChild(el("div", "bmint ell", c.kicker, "font-size:3.1vw"));
+    var kk = el("div", "bmint ell", c.kicker, "font-size:3.1vw");
+    if (p0) { kk.insertBefore(el("span", null, whoNames(c.ev) + " · ", "color:" + p0.color + ";font-weight:500"), kk.firstChild); }
+    tx.appendChild(kk);
     var tt = el("div", "ell", c.title, "line-height:1.1;margin-top:.3vw");
     fitLater(tt, 6.7, 4.2);
     tx.appendChild(tt);
@@ -1570,7 +1611,7 @@ var ICAL = (function () {
     clearTimeout(weekTimer);
     weekTimer = setTimeout(closeWeek, WEEK_CLOSE);
   }
-  function closeWeek() { clearTimeout(weekTimer); $("week").className = ""; }
+  function closeWeek() { clearTimeout(weekTimer); $("week").className = ""; weekWho = -1; }
   function weekOrTodo(ev) { stop(ev); if ($("todo").className === "open") { return; } openWeek(ev); }
   $("band").onclick = openWeek;
   $("strip").onclick = openWeek;
@@ -1654,20 +1695,60 @@ var ICAL = (function () {
     return out;
   }
 
+  // An event's people as overlapping initials in their colours, or null for family events.
+  function whoMark(ev) {
+    if (!ev.who || !ev.who.length) { return null; }
+    var box = el("span", "who"), i, p;
+    for (i = 0; i < ev.who.length; i++) {
+      p = people[ev.who[i]];
+      if (p) { box.appendChild(el("span", "who-i", p.initial, "background:" + p.color)); }
+    }
+    return box.firstChild ? box : null;
+  }
+  function withWho(node, ev) { var m = whoMark(ev); if (m) { node.insertBefore(m, node.firstChild); } return node; }
+  // A colour bar down the left of a card, in the first person's colour
+  function whoBar(node, ev) {
+    var p = ev.who && ev.who.length ? people[ev.who[0]] : null;
+    if (p) { node.style.boxShadow = "inset .32vw 0 0 " + p.color; }
+    return node;
+  }
+  function whoNames(ev) {
+    var out = [], i;
+    for (i = 0; ev.who && i < ev.who.length; i++) { if (people[ev.who[i]]) { out.push(people[ev.who[i]].name); } }
+    return out.length > 1 ? out.slice(0, -1).join(", ") + " and " + out[out.length - 1] : (out[0] || "");
+  }
+
   // ---------- Data files written by update-calendar.ps1 ----------
   function useCalendar() {
-    if (typeof CAL_ICS !== "string") { return; }
+    var fam = typeof window.CAL_ICS === "string" ? window.CAL_ICS : null, ppl = window.CAL_PEOPLE || [];
+    if (fam === null && !ppl.length) { return; }
     try {
       var now = new Date();
-      var from = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      var all = cleanTitles(ICAL.expand(CAL_ICS, from, new Date(now.getTime() + WEEK))), i;
+      var from = new Date(now.getFullYear(), now.getMonth(), now.getDate()), i, asked = [], names = [];
+      for (i = 0; i < ppl.length && i < PEOPLE_MAX; i++) { asked.push(ppl[i].color); }
+      var cols = peopleColors(asked);
+      people = [];
+      for (i = 0; i < asked.length; i++) {
+        people.push({ name: String(ppl[i].name || ""), color: PEOPLE_COLORS[cols[i]][1], initial: initialOf(ppl[i].name) });
+        names.push(people[i].name);
+      }
+      if (weekWho >= people.length) { weekWho = -1; }
+      var win = function (to) {
+        var groups = [{ who: -1, events: fam !== null ? cleanTitles(ICAL.expand(fam, from, to)) : [] }];
+        for (var k = 0; k < people.length; k++) {
+          groups.push({ who: k, events: typeof ppl[k].ics === "string" ? cleanTitles(ICAL.expand(ppl[k].ics, from, to)) : [] });
+        }
+        return mergePeople(groups, names, matchNames);
+      };
+      var all = win(new Date(now.getTime() + WEEK));
       events = []; todoEvents = [];
       for (i = 0; i < all.length; i++) { (isTodoTitle(all[i].title) ? todoEvents : events).push(all[i]); }
-      var ahead = cleanTitles(ICAL.expand(CAL_ICS, from, new Date(from.getTime() + CD_AHEAD)));
+      var ahead = win(new Date(from.getTime() + CD_AHEAD));
       cdEvents = [];
       for (i = 0; i < ahead.length; i++) { if (!isTodoTitle(ahead[i].title)) { cdEvents.push(ahead[i]); } }
       todoReady = true;
-      fileEvents = CAL_ICS.split("BEGIN:VEVENT").length - 1;
+      fileEvents = fam !== null ? fam.split("BEGIN:VEVENT").length - 1 : 0;
+      for (i = 0; i < people.length; i++) { if (typeof ppl[i].ics === "string") { fileEvents += ppl[i].ics.split("BEGIN:VEVENT").length - 1; } }
       var u = stamp(window.CAL_UPDATED);
       evUpdated = u ? u.getTime() : 0;
     } catch (e) {}
@@ -2040,6 +2121,7 @@ var ICAL = (function () {
     $("fmt").textContent = h24 ? "24-hour" : "12-hour";
     $("nightBtn").textContent = nightOn ? "On" : "Off";
     $("evBtn").textContent = showEvents ? "On" : "Off";
+    $("mnBtn").textContent = matchNames ? "On" : "Off";
     $("wBtn").textContent = showWeather ? "On" : "Off";
     $("bBtn").textContent = showBattery ? "On" : "Off";
     $("rainBtn").textContent = showRain ? "On" : "Off";
@@ -2094,6 +2176,7 @@ var ICAL = (function () {
 
   $("fmt").onclick = function () { h24 = !h24; save("h24", h24 ? "1" : "0"); refreshButtons(); tick(); renderAll(); };
   $("tdBtn").onclick = function () { showTodos = !showTodos; save("showTodos", showTodos ? "1" : "0"); refreshButtons(); renderAll(); };
+  $("mnBtn").onclick = function () { matchNames = !matchNames; save("matchNames", matchNames ? "1" : "0"); refreshButtons(); useCalendar(); };
   $("evBtn").onclick = function () { showEvents = !showEvents; save("showEvents", showEvents ? "1" : "0"); refreshButtons(); renderAll(); };
   $("wBtn").onclick = function () { showWeather = !showWeather; save("showWeather", showWeather ? "1" : "0"); refreshButtons(); renderAll(); };
   $("nightBtn").onclick = function () { nightOn = !nightOn; save("nightOn", nightOn ? "1" : "0"); refreshButtons(); tick(); };

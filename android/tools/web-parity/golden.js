@@ -80,7 +80,7 @@ const FUNCS = ["pad", "timeLabel", "rangeLabel", "midnight", "dayDiff", "dayLabe
   "hourText", "rainAlert", "subIndex", "airQuality", "renderCountdowns", "nextEvent", "nextKicker",
   "shortRain", "firstCountdown", "cdText", "cleanTitles", "nightNow", "sunTimes", "hexRgb", "mixRgb",
   "rgbHex", "clamp01", "lightState", "moonPhase", "battLeft",
-  "peopleColors", "initialOf", "namePrefix", "mergePeople"];
+  "peopleColors", "initialOf", "namePrefix", "mergePeople", "whoMark", "withWho"];
 const VARS = ["DAYS", "MONTHS", "WEEK", "TODO_KEEP", "CD_AHEAD", "PEOPLE_COLORS", "PEOPLE_MAX", "PM25", "AQ_CATS", "MARK", "SKY", "ARCS"];
 
 const RealDate = Date;
@@ -106,7 +106,7 @@ vm.runInContext(
   icalSrc + "\n" +
   "var h24 = false, showWeather = true, showTodos = true, todoReady = true, cdMode = 'mark', layout = 'a';\n" +
   "var nightOn = true, nFrom = 22, nTo = 6, preview = false;\n" +
-  "var events = [], todoEvents = [], cdEvents = [], ticks = {};\n" +
+  "var events = [], todoEvents = [], cdEvents = [], ticks = {}, people = [];\n" +
   "var WEATHER, WEATHER_UPDATED, WEATHER_PLACE, AIR, AIR_UPDATED;\n" +
   VARS.map(decl).join("\n") + "\n" + FUNCS.map(fn).join("\n"),
   ctx, { filename: "clock-wall.html (extracted)" });
