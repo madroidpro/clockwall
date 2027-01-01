@@ -71,11 +71,19 @@ fun Initials(who: List<PersonUi>, size: Dp, modifier: Modifier = Modifier) {
 
 /** An event's title with its people's initials in front, flowing with the text. */
 @Composable
-fun EventLine(ev: Event, people: List<PersonUi>, style: TextStyle, modifier: Modifier = Modifier, maxLines: Int = 1) {
+fun EventLine(
+    ev: Event, people: List<PersonUi>, style: TextStyle, modifier: Modifier = Modifier, maxLines: Int = 1,
+    /** A start time before the title, in [leadColor], as in the month view. */
+    lead: String? = null, leadColor: Color = Color.Unspecified,
+) {
     val who = whoOf(ev, people)
-    if (who.isEmpty()) { Line(ev.title, style, modifier, maxLines); return }
     val n = who.size
-    val text = buildAnnotatedString { appendInlineContent("who", "·"); append(ev.title) }
+    val text = buildAnnotatedString {
+        if (n > 0) appendInlineContent("who", "·")
+        if (lead != null) { pushStyle(androidx.compose.ui.text.SpanStyle(color = leadColor)); append("$lead "); pop() }
+        append(ev.title)
+    }
+    if (n == 0) { BasicText(text, modifier, style, overflow = TextOverflow.Ellipsis, maxLines = maxLines, softWrap = maxLines > 1); return }
     val inline = mapOf(
         "who" to InlineTextContent(Placeholder((1f * n - 0.28f * (n - 1) + 0.38f).em, 1f.em, PlaceholderVerticalAlign.TextCenter)) {
             BoxWithConstraints(Modifier.fillMaxSize()) { Initials(who, maxHeight) }

@@ -45,7 +45,7 @@ Pure Kotlin, so it's testable on the JVM and reusable later for iOS, desktop or 
 | Package | Responsibility | Ported from `clock-wall.html` |
 |---|---|---|
 | `calendar` | Fetch the secret iCal link. Parse VEVENT, RRULE (daily/weekly/monthly/yearly), EXDATE, RECURRENCE-ID, VTIMEZONE and all-day events. Expand to a 7-day window plus a countdown window | `ICAL.expand`, `cleanTitles` |
-| `events` | "What to show" rules: `nextEvent` (in progress, then later today, then all-day today, then upcoming), countdowns (`*` titles or all-day), the week grouping | `nextEvent`, `nextKicker`, `firstCountdown`, `buildWeek` |
+| `events` | "What to show" rules: `nextEvent` (in progress, then later today, then all-day today, then upcoming), countdowns (`*` titles or all-day), the week grouping, and the month view (`Month`, expanded on demand from the whole calendar files in `CalendarSource`) | `nextEvent`, `nextKicker`, `firstCountdown`, `buildWeek`, `buildMonth`, `expandRange` |
 | `todo` | Detect To-do events, parse items (`*`, `-`, `•`, inline `* a * b`, Google's HTML), merge, and apply ticks (hidden 24 h after ticking, forgotten when an item is removed) | `isTodoTitle`, `todoItems`, `todoState` |
 | `weather` | Open-Meteo forecast: current, hourly, daily, sunrise and sunset. Rain alert wording | `rainAlert`, `shortRain`, `wmo` |
 | `air` | Open-Meteo PM2.5/PM10, converted to the Indian CPCB AQI on 24-hour averages | `airQuality`, `subIndex`, `AQ_CATS` |

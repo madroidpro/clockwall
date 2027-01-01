@@ -65,6 +65,8 @@ data class WallState(
     val status: Status,
     /** Whose events are whose: [Event.who] indexes this list. Empty with just the family calendar. */
     val people: List<PersonUi> = emptyList(),
+    /** The whole calendar files, so the month view can show any month. Null with no calendar. */
+    val source: com.madroid.clockwall.events.CalendarSource? = null,
 ) {
     val layout: Layout get() = settings.layout
     val hasEvents: Boolean get() = settings.showEvents && week.upcoming.isNotEmpty()

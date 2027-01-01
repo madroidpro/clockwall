@@ -41,6 +41,19 @@ class PeopleStateTest {
         assertEquals(2, s.people[0].eventsThisWeek)                          // Piano lesson and Swimming
     }
 
+    @Test fun theMonthViewHasTheWholeMonth() {
+        val s = Demo.state(Demo.at(12, 30), Layout.A, people = true)
+        val mo = com.madroid.clockwall.events.Month.load(s.source!!, 2026, 2, s.clock)
+        assertEquals(6, mo.weeks)                                             // 1 March 2026 is a Sunday
+        assertEquals(23, s.clock.parts(mo.days[0].start).day)                 // Monday 23 February leads in
+        val titles = mo.eventsInMonth().map { it.title }.toSet()
+        assertTrue(titles.containsAll(setOf("Book club", "Holi party", "Cricket match", "Piano recital")))
+        val cousins = mo.days.filter { d -> d.events.any { it.title == "Cousins visiting" } }.map { s.clock.parts(it.start).day }
+        assertEquals(listOf(14, 15), cousins)                                 // on each day it covers
+        assertEquals(listOf(1), mo.days.single { s.clock.parts(it.start).day == 21 && it.inMonth }.events.single { it.title == "Cricket match" }.who)
+        assertEquals(1, mo.eventsInMonth { 1 in it.who }.count { it.title == "Cricket match" })
+    }
+
     @Test fun peopleAreStoredAndBadEntriesDropped() {
         val ppl = listOf(PersonEntry("a1", "Alex", 0), PersonEntry("s2", "Sam \"Jr\"", 4))
         assertEquals(ppl, SettingsStore.parsePeople(SettingsStore.formatPeople(ppl)))
@@ -130,6 +143,19 @@ class PeopleScreens {
         compose.onAllNodesWithText("Edit")[1].performClick()
         compose.onNodeWithTag("person-editor").performScrollTo()
     }
+
+    private fun month(name: String, then: () -> Unit = {}) =
+        shoot(name, Demo.state(Demo.at(12, 30), Layout.A, people = true), Overlay.WEEK) {
+            compose.onNodeWithText("Month").performClick()
+            compose.mainClock.advanceTimeBy(500)
+            then()
+            compose.mainClock.advanceTimeBy(500)
+        }
+
+    @Test fun monthView() = month("people-month")
+    @Test fun monthPickADay() = month("people-month-day") { compose.onNodeWithTag("day-21-in").performClick() }
+    @Test fun monthJustSam() = month("people-month-sam") { compose.onNodeWithText("Sam").performClick() }
+    @Test fun monthNext() = month("people-month-april") { compose.onNodeWithText("›").performClick() }
 
     @Test fun week() = shoot("people-week", Demo.state(Demo.at(12, 30), Layout.A, people = true), Overlay.WEEK)
     @Test fun weekJustSam() = shoot("people-week-sam", Demo.state(Demo.at(12, 30), Layout.A, people = true), Overlay.WEEK) {

@@ -42,14 +42,9 @@ data class CalendarData(
          * each person's ([people], in the same order as [names]; null if not downloaded yet), merged by [People.merge].
          */
         fun from(family: String?, people: List<String?>, names: List<String>, matchNames: Boolean, now: Long, clock: WallClock): CalendarData {
-            val ical = Ical(clock)
             val from = clock.midnight(now)
-            fun window(to: Long): List<Event> {
-                val groups = ArrayList<People.Group>()
-                groups += People.Group(-1, family?.let { cleanTitles(ical.expand(it, from, to)) } ?: emptyList())
-                people.forEachIndexed { i, ics -> groups += People.Group(i, ics?.let { cleanTitles(ical.expand(it, from, to)) } ?: emptyList()) }
-                return People.merge(groups, names, matchNames)
-            }
+            val source = CalendarSource(family, people, names, matchNames)
+            fun window(to: Long): List<Event> = source.expand(from, to, clock)
             val all = window(now + WEEK_MS)
             val (todos, events) = all.partition { Todo.isTodoTitle(it.title) }
             val ahead = window(from + COUNTDOWN_AHEAD_MS).filterNot { Todo.isTodoTitle(it.title) }

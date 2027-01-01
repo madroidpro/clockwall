@@ -59,6 +59,7 @@ docs/images/                screenshots for README.md
 | Which event to show | `nextEvent(wk)`, `nextKicker(ev)`: in progress, then later today, then all-day today, then upcoming |
 | Layouts | `renderAll()`; big layouts live under `#big` and use `fitLater`/`runFits` to shrink long titles |
 | Scenes and time of day | `SCENES[]`, `lightState()`, `SKY` keyframes (relative to sunrise and sunset), `ARCS` (sun path per layout), `moonPhase()`, `tone()` |
+| Month view | `monthGrid()` (Monday first, 4 to 6 weeks), `buildMonth()`, `monthView()` (cached per month until new data), `expandRange()` (expands the whole calendar files for any dates), `renderMonth()`, `calView`, `MONTH_CLOSE` |
 | Colour per person | `PEOPLE_COLORS`, `people`, `mergePeople()` (dedupes an event found in several calendars), `namePrefix()` ("Alex: …" titles, setting `matchNames`), `whoMark()`, `withWho()`, `whoBar()`, the week view's `weekWho` filter |
 | Photos | `list`, `usingScenes`, `showUrl()`, `next()`, `start()`, optional `photos.js` defining `PHOTOS` |
 | Debugging | `window.ClockWallDebug.lightState()`, `.sunTimes()`, `.moonPhase()`, `.sceneSvg(n)` |

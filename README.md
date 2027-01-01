@@ -44,6 +44,7 @@ Both have no server, no account, no ads and no tracking.
 - **Built-in scenes that follow the sun.** Six illustrated scenes (hills, lake, seaside, pine forest, dunes, starry night) change with the time of day: dawn colours, a sun that rises and sets at your real local times, golden evenings, and the moon and stars at night. You don't need any photos.
 - **Your own photos instead**, if you prefer. They crossfade at an interval you choose.
 - **Your Google Calendar for the coming week.** Today's events, what's on now and what's next. Tap to open the full week, with a Sync button.
+- **A month calendar.** In the week view, switch to *Month* for the whole month at a glance, and step back or ahead to any month in your calendar. Tap a day to see everything on it. It stays open for 2 minutes, so there's time to look around.
 - **Weather** for the week, a **rain alert**, and **air quality** (Indian national AQI scale).
 - **A colour per person.** Give each family member their own Google Calendar and colour, and their events show with their initial in that colour, everywhere on the wall. An event in two people's calendars shows once, with both. In the week view, tap a name to see just their week. Events in the family calendar can be marked too, by starting the title with a name: "Alex: haircut". [Set it up](#a-colour-per-person).
 - **Countdowns.** Put a `*` in an event's title to get "3 days to …".

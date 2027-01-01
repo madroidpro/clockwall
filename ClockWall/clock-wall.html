@@ -195,6 +195,29 @@ body.big #date{color:#eef6f4;text-shadow:0 1px 3px rgba(0,0,0,.6),0 2px 14px rgb
 .k-t{font-size:.95vw;color:#a8d8cc}
 .k-ev.all .k-t{color:#2c5a4e}
 .k-n{font-size:1.2vw;line-height:1.3}
+#wkTabs{display:inline-flex;margin-left:1.4vw;vertical-align:.3vw;border:1px solid #4b6577;border-radius:.75vw;overflow:hidden}
+#wkTabs button{font:inherit;font-size:1.1vw;color:#c9d6dc;background:none;border:0;padding:.45vw 1.3vw;cursor:pointer}
+#wkTabs button.on{background:#a8d8cc;color:#10201c;font-weight:500}
+#moNav{display:none;align-items:center;margin-right:1.2vw}
+#week.month #moNav{display:flex}
+#moWrap{flex:1;min-height:0;display:none;margin:1.2vw 0}
+#week.month #moWrap{display:flex}
+#week.month #wkGrid{display:none}
+#moGrid{flex:1;min-width:0;display:flex;flex-direction:column}
+.m-head{display:flex;font-size:1vw;color:#8fa7b0;padding:0 0 .3vw}
+.m-head div{flex:1;padding-left:.7vw}
+.m-row{flex:1;min-height:0;display:flex}
+.m-cell{flex:1;min-width:0;margin:.18vw;padding:.4vw .5vw;border-radius:.6vw;background:rgba(255,255,255,.045);overflow:hidden;cursor:pointer}
+.m-cell.out{opacity:.38}
+.m-cell.past .m-d{color:#6f8793}
+.m-cell.sel{box-shadow:inset 0 0 0 .16vw #a8d8cc}
+.m-d{font-size:1.05vw;margin-bottom:.2vw}
+.m-cell.today .m-d span{background:#a8d8cc;color:#10201c;border-radius:1vw;padding:0 .45vw;font-weight:600}
+.m-ev{font-size:.92vw;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:.3vw;padding:0 .3vw;margin-top:.12vw}
+.m-ev.all{background:rgba(168,216,204,.85);color:#10251f}
+.m-ev .m-t{color:#a8d8cc;margin-right:.3vw}
+.m-more{font-size:.85vw;color:#8fa7b0;padding:.1vw .3vw 0}
+#moDay{width:22vw;flex:none;margin-left:1.2vw;padding:1.1vw 1.1vw;border-radius:.9vw;background:rgba(255,255,255,.05);overflow-y:auto}
 .wkBtn{font:inherit;font-size:1.25vw;color:#eef2f3;background:#2a3d4b;border:1px solid #4b6577;border-radius:.75vw;padding:.8vw 1.5vw;cursor:pointer}
 
 /* To-do: cards in each layout, and the full list */
@@ -271,8 +294,9 @@ select{font:inherit;font-size:16px;color:#eef2f3;background:#2a3d4b;border:1px s
 <div id="week">
   <div id="wkSheet" role="dialog" aria-label="This week's events">
     <div style="display:flex;align-items:center;justify-content:space-between">
-      <div><span style="font-size:2.35vw;font-weight:300">This week</span> <span id="wkSub" class="muted" style="font-size:1.25vw;margin-left:1.2vw"></span></div>
+      <div><span id="wkTitle" style="font-size:2.35vw;font-weight:300">This week</span><span id="wkTabs"><button id="tabWeek" type="button" class="on">Week</button><button id="tabMonth" type="button">Month</button></span> <span id="wkSub" class="muted" style="font-size:1.25vw;margin-left:1.2vw"></span></div>
       <div style="display:flex;align-items:center">
+        <span id="moNav"><button id="moPrev" class="wkBtn" type="button" aria-label="Previous month">&#8249;</button><button id="moToday" class="wkBtn" type="button" style="margin:0 .5vw">Today</button><button id="moNext" class="wkBtn" type="button" aria-label="Next month">&#8250;</button></span>
         <span id="wkSynced" class="muted" style="font-size:1vw;margin-right:1vw"></span>
         <button id="wkSync" class="wkBtn" style="margin-right:.75vw">Sync</button>
         <button id="wkClose" class="wkBtn">Close</button>
@@ -280,7 +304,8 @@ select{font:inherit;font-size:16px;color:#eef2f3;background:#2a3d4b;border:1px s
     </div>
     <div id="wkPeople"></div>
     <div id="wkGrid"></div>
-    <div style="font-size:1vw;color:#6f8793">Goes back to the photo wall by itself after 30 seconds.</div>
+    <div id="moWrap"><div id="moGrid"></div><div id="moDay"></div></div>
+    <div id="wkFoot" style="font-size:1vw;color:#6f8793">Goes back to the photo wall by itself after 30 seconds.</div>
   </div>
 </div>
 
@@ -659,6 +684,7 @@ var ICAL = (function () {
   var DATA_REFRESH = 300000;     // ms between re-reading calendar.js and weather.js
   var WEEK = 7 * 86400000;       // events starting within 7 days
   var WEEK_CLOSE = 30000;        // the week view closes itself after this long
+  var MONTH_CLOSE = 120000;      // the month view, which takes browsing, after this long
   var $ = function (id) { return document.getElementById(id); };
   var layers = [$("a"), $("b")], cur = 0, list = [], idx = -1, timer = null, gearTimer = null, fadeTimer = null, weekTimer = null;
   var preview = false, isNight = false, lastMinute = -1;
@@ -677,6 +703,8 @@ var ICAL = (function () {
   var showTodos = load("showTodos", "1") === "1";
   var cdMode = load("cdMode", "mark");
   var matchNames = load("matchNames", "1") === "1";
+  // The month view: which month, the day picked in it, and months already worked out (cleared with new data)
+  var calView = "week", monthY = 0, monthM = 0, monthSel = 0, monthCache = {}, calTexts = null;
   var people = [], weekWho = -1;   // people: [{name, color, initial}], from calendar.js; weekWho: the week view's filter
   if (cdMode !== "mark" && cdMode !== "allday" && cdMode !== "off") { cdMode = "mark"; }
   var CD_AHEAD = 90 * 86400000;   // countdowns look this far ahead
@@ -1146,10 +1174,16 @@ var ICAL = (function () {
       if (i >= 0) { chip.insertBefore(whoMark({ who: [i] }), chip.firstChild); }
       if (i === weekWho) { chip.style.background = i < 0 ? "#a8d8cc" : people[i].color; }
       chip.onclick = (function (k) {
-        return function (e) { stop(e); weekWho = k; clearTimeout(weekTimer); weekTimer = setTimeout(closeWeek, WEEK_CLOSE); renderWeek(buildWeek()); };
+        return function (e) { stop(e); weekWho = k; kickWeek(); renderWeek(buildWeek()); };
       })(i);
       chips.appendChild(chip);
     }
+    $("week").className = ($("week").className.indexOf("open") >= 0 ? "open" : "") + (calView === "month" ? " month" : "");
+    $("tabWeek").className = calView === "week" ? "on" : "";
+    $("tabMonth").className = calView === "month" ? "on" : "";
+    $("wkFoot").textContent = "Goes back to the photo wall by itself after " + (calView === "month" ? "2 minutes." : "30 seconds.");
+    if (calView === "month") { renderMonth(); return; }
+    $("wkTitle").textContent = "This week";
     for (i = 0; i < 7; i++) {
       var d = wk.days[i], col = el("div", "k-col" + (i === 0 ? " first today" : ""));
       var head = el("div", null, (i === 0 ? "Today" : DAYS[d.date.getDay()].slice(0, 3)) + " ", "font-size:1.25vw;font-weight:600");
@@ -1173,6 +1207,69 @@ var ICAL = (function () {
       if (!d.events.length) { col.appendChild(el("div", null, "Nothing planned", "font-size:1.05vw;color:#6f8793;margin-top:.4vw")); }
       grid.appendChild(col);
     }
+  }
+
+  function kickWeek() { clearTimeout(weekTimer); weekTimer = setTimeout(closeWeek, calView === "month" ? MONTH_CLOSE : WEEK_CLOSE); }
+  function showMonth(y, m, sel) {
+    var d = new Date(y, m, 1);
+    monthY = d.getFullYear(); monthM = d.getMonth(); monthSel = sel || d.getTime();
+  }
+  function renderMonth() {
+    var mo = monthView(monthY, monthM), today = midnight(new Date()), grid = clear($("moGrid")), i, j, w, seen = [], sel = null;
+    var mine = function (e) { return weekWho < 0 || e.who.indexOf(weekWho) >= 0; };
+    var per = mo.weeks >= 6 ? 2 : (mo.weeks === 5 ? 3 : 4);
+    $("wkTitle").textContent = MONTHS[monthM] + " " + monthY;
+    var head = el("div", "m-head");
+    for (i = 0; i < 7; i++) { head.appendChild(el("div", null, DAYS[(i + 1) % 7].slice(0, 3))); }
+    grid.appendChild(head);
+    for (w = 0; w < mo.weeks; w++) {
+      var row = el("div", "m-row");
+      for (i = 0; i < 7; i++) {
+        var d = mo.days[w * 7 + i], list = [];
+        if (d.start === monthSel) { sel = d; }
+        for (j = 0; j < d.events.length; j++) {
+          var e = d.events[j];
+          if (!mine(e) && e.who.length) { continue; }       // someone else's: hidden while filtered
+          list.push(e);
+          if (d.inMonth && mine(e) && seen.indexOf(e) < 0) { seen.push(e); }
+        }
+        var cell = el("div", "m-cell" + (d.inMonth ? "" : " out") + (d.start < today ? " past" : "") + (d.start === today ? " today" : "") + (d.start === monthSel ? " sel" : ""));
+        var num = el("div", "m-d");
+        num.appendChild(el("span", null, d.date.getDate()));
+        cell.appendChild(num);
+        var fit = list.length > per ? per - 1 : list.length;
+        for (j = 0; j < fit; j++) {
+          var ev = list[j], line = el("div", "m-ev" + (ev.allDay ? " all" : ""));
+          if (!ev.allDay && ev.start >= d.start) { line.appendChild(el("span", "m-t", shortTime(new Date(ev.start)))); }
+          line.appendChild(document.createTextNode(ev.title));
+          if (!mine(ev)) { line.style.opacity = ".4"; }
+          cell.appendChild(withWho(line, ev));
+        }
+        if (list.length > fit) { cell.appendChild(el("div", "m-more", "+" + (list.length - fit) + " more")); }
+        cell.onclick = (function (day) { return function (e) { stop(e); monthSel = day.start; kickWeek(); renderMonth(); }; })(d);
+        row.appendChild(cell);
+      }
+      grid.appendChild(row);
+    }
+    $("wkSub").textContent = (weekWho >= 0 ? people[weekWho].name + " · " : "") + seen.length + (seen.length === 1 ? " event" : " events");
+    renderMonthDay(sel || mo.days[0], today, mine);
+  }
+  function renderMonthDay(d, today, mine) {
+    var box = clear($("moDay")), n = 0, i;
+    var diff = dayDiff(d.date, today);
+    box.appendChild(el("div", null, (diff === 0 ? "Today · " : diff === 1 ? "Tomorrow · " : "") + DAYS[d.date.getDay()] + " " + d.date.getDate() + " " + MONTHS[d.date.getMonth()],
+      "font-size:1.3vw;font-weight:600;margin-bottom:.9vw"));
+    for (i = 0; i < d.events.length; i++) {
+      var ev = d.events[i];
+      if (!mine(ev) && ev.who.length) { continue; }
+      var card = whoBar(el("div", "k-ev" + (ev.allDay ? " all" : "")), ev);
+      if (!mine(ev)) { card.style.opacity = ".35"; }
+      card.appendChild(el("div", "k-t", rangeLabel(ev)));
+      card.appendChild(withWho(el("div", "k-n", ev.title), ev));
+      box.appendChild(card);
+      n++;
+    }
+    if (!n) { box.appendChild(el("div", null, "Nothing planned", "font-size:1.05vw;color:#6f8793")); }
   }
 
   function renderStatus(wk) {
@@ -1607,18 +1704,36 @@ var ICAL = (function () {
     stop(ev);
     renderAll();
     $("week").className = "open";
+    renderWeek(buildWeek());
     $("tapBar").style.display = "none";
-    clearTimeout(weekTimer);
-    weekTimer = setTimeout(closeWeek, WEEK_CLOSE);
+    kickWeek();
   }
-  function closeWeek() { clearTimeout(weekTimer); $("week").className = ""; weekWho = -1; }
+  function closeWeek() { clearTimeout(weekTimer); $("week").className = ""; weekWho = -1; calView = "week"; }
+  function setView(v) {
+    calView = v;
+    if (v === "month") { var t = new Date(); showMonth(t.getFullYear(), t.getMonth(), midnight(t)); }
+    kickWeek();
+    renderWeek(buildWeek());
+  }
+  function stepMonth(k) {
+    var t = new Date(), y = monthY, m = monthM + k;
+    var d = new Date(y, m, 1);
+    showMonth(y, m, d.getFullYear() === t.getFullYear() && d.getMonth() === t.getMonth() ? midnight(t) : 0);
+    kickWeek();
+    renderMonth();
+  }
+  $("tabWeek").onclick = function (ev) { stop(ev); setView("week"); };
+  $("tabMonth").onclick = function (ev) { stop(ev); setView("month"); };
+  $("moPrev").onclick = function (ev) { stop(ev); stepMonth(-1); };
+  $("moNext").onclick = function (ev) { stop(ev); stepMonth(1); };
+  $("moToday").onclick = function (ev) { stop(ev); setView("month"); };
   function weekOrTodo(ev) { stop(ev); if ($("todo").className === "open") { return; } openWeek(ev); }
   $("band").onclick = openWeek;
   $("strip").onclick = openWeek;
   $("next").onclick = openWeek;
   $("agenda").onclick = openWeek;
   $("week").onclick = function (ev) { stop(ev); closeWeek(); };
-  $("wkSheet").onclick = function (ev) { stop(ev); clearTimeout(weekTimer); weekTimer = setTimeout(closeWeek, WEEK_CLOSE); };
+  $("wkSheet").onclick = function (ev) { stop(ev); kickWeek(); };
   $("wkClose").onclick = function (ev) { stop(ev); closeWeek(); };
 
   // A * or star at the start or end of a title marks an event for a countdown
@@ -1718,6 +1833,52 @@ var ICAL = (function () {
     return out.length > 1 ? out.slice(0, -1).join(", ") + " and " + out[out.length - 1] : (out[0] || "");
   }
 
+  // Every calendar's events between two dates, merged as in useCalendar(): the family one and each person's
+  function expandRange(from, to) {
+    if (!calTexts) { return []; }
+    var names = [], k, groups = [{ who: -1, events: calTexts.fam !== null ? cleanTitles(ICAL.expand(calTexts.fam, from, to)) : [] }];
+    for (k = 0; k < people.length; k++) {
+      names.push(people[k].name);
+      groups.push({ who: k, events: typeof calTexts.ppl[k].ics === "string" ? cleanTitles(ICAL.expand(calTexts.ppl[k].ics, from, to)) : [] });
+    }
+    return mergePeople(groups, names, matchNames);
+  }
+
+  // ---------- Month view ----------
+  // The weeks (Monday first) that show month m of year y: the first day shown and how many weeks, 4 to 6
+  function monthGrid(y, m) {
+    var lead = (new Date(y, m, 1).getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate();
+    return { from: new Date(y, m, 1 - lead), lead: lead, weeks: Math.ceil((lead + n) / 7) };
+  }
+  // Each day of the grid with its events (not To-do lists); an event shows on each day it covers
+  function buildMonth(evs, y, m) {
+    var g = monthGrid(y, m), days = [], i, j;
+    for (i = 0; i < g.weeks * 7; i++) {
+      var d = new Date(y, m, 1 - g.lead + i);
+      days.push({ date: d, start: d.getTime(), end: new Date(y, m, 2 - g.lead + i).getTime(), inMonth: d.getMonth() === ((m % 12) + 12) % 12, events: [] });
+    }
+    for (i = 0; i < evs.length; i++) {
+      if (isTodoTitle(evs[i].title)) { continue; }
+      var st = evs[i].start, en = Math.max(evs[i].end, st + 1);
+      for (j = 0; j < days.length; j++) { if (st < days[j].end && en > days[j].start) { days[j].events.push(evs[i]); } }
+    }
+    return { year: y, month: m, weeks: g.weeks, days: days };
+  }
+  function monthView(y, m) {
+    var key = y + "-" + m;
+    if (!monthCache[key]) {
+      var g = monthGrid(y, m);
+      monthCache[key] = buildMonth(expandRange(g.from, new Date(y, m, 1 - g.lead + g.weeks * 7)), y, m);
+    }
+    return monthCache[key];
+  }
+  // A short start time for a month cell: "4:30p", "9a", or "16:30"
+  function shortTime(d) {
+    var h = d.getHours(), m = d.getMinutes();
+    if (h24) { return pad(h) + ":" + pad(m); }
+    return (h % 12 || 12) + (m ? ":" + pad(m) : "") + (h < 12 ? "a" : "p");
+  }
+
   // ---------- Data files written by update-calendar.ps1 ----------
   function useCalendar() {
     var fam = typeof window.CAL_ICS === "string" ? window.CAL_ICS : null, ppl = window.CAL_PEOPLE || [];
@@ -1733,13 +1894,9 @@ var ICAL = (function () {
         names.push(people[i].name);
       }
       if (weekWho >= people.length) { weekWho = -1; }
-      var win = function (to) {
-        var groups = [{ who: -1, events: fam !== null ? cleanTitles(ICAL.expand(fam, from, to)) : [] }];
-        for (var k = 0; k < people.length; k++) {
-          groups.push({ who: k, events: typeof ppl[k].ics === "string" ? cleanTitles(ICAL.expand(ppl[k].ics, from, to)) : [] });
-        }
-        return mergePeople(groups, names, matchNames);
-      };
+      calTexts = { fam: fam, ppl: ppl };
+      monthCache = {};
+      var win = function (to) { return expandRange(from, to); };
       var all = win(new Date(now.getTime() + WEEK));
       events = []; todoEvents = [];
       for (i = 0; i < all.length; i++) { (isTodoTitle(all[i].title) ? todoEvents : events).push(all[i]); }

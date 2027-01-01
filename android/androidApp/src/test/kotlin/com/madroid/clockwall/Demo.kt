@@ -58,9 +58,11 @@ object Demo {
             val s = settings.copy(ticks = ticks, people = who)
             val cal = CalendarData.from(ics, who.map { texts[it.id] }, who.map { it.name }, s.matchNames, now, clock)
             return WallStateFactory.build(now, zone, s, pdata, cal, battery, hasCalendarUrl = true, personLinks = texts.keys)
+                .copy(source = com.madroid.clockwall.events.CalendarSource(ics, who.map { texts[it.id] }, who.map { it.name }, s.matchNames))
         }
         val s = settings.copy(ticks = ticks)
         return WallStateFactory.build(now, zone, s, data, CalendarData.from(ics, now, clock), battery, hasCalendarUrl = true)
+            .copy(source = com.madroid.clockwall.events.CalendarSource(ics))
     }
 
     /** id, name and colour (coral, sky, violet). */

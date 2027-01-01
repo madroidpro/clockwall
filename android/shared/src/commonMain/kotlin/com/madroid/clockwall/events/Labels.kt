@@ -8,6 +8,13 @@ class Labels(val clock: WallClock, val h24: Boolean) {
 
     fun pad(n: Int): String = if (n < 10) "0$n" else "$n"
 
+    /** A month cell's start time, as `shortTime()`: "4:30p", "9a", or "16:30" in 24-hour mode. */
+    fun shortTime(t: Long): String {
+        val p = clock.parts(t)
+        if (h24) return pad(p.hour) + ":" + pad(p.minute)
+        return "${if (p.hour % 12 == 0) 12 else p.hour % 12}" + (if (p.minute != 0) ":" + pad(p.minute) else "") + (if (p.hour < 12) "a" else "p")
+    }
+
     /** "9 am", "9:30 am" ("9:00 am" when [full]), or "09:30" in 24-hour mode. */
     fun time(t: Long, full: Boolean = false): String {
         val p = clock.parts(t)

@@ -80,7 +80,8 @@ const FUNCS = ["pad", "timeLabel", "rangeLabel", "midnight", "dayDiff", "dayLabe
   "hourText", "rainAlert", "subIndex", "airQuality", "renderCountdowns", "nextEvent", "nextKicker",
   "shortRain", "firstCountdown", "cdText", "cleanTitles", "nightNow", "sunTimes", "hexRgb", "mixRgb",
   "rgbHex", "clamp01", "lightState", "moonPhase", "battLeft",
-  "peopleColors", "initialOf", "namePrefix", "mergePeople", "whoMark", "withWho"];
+  "peopleColors", "initialOf", "namePrefix", "mergePeople", "whoMark", "withWho",
+  "expandRange", "monthGrid", "buildMonth", "monthView", "shortTime"];
 const VARS = ["DAYS", "MONTHS", "WEEK", "TODO_KEEP", "CD_AHEAD", "PEOPLE_COLORS", "PEOPLE_MAX", "PM25", "AQ_CATS", "MARK", "SKY", "ARCS"];
 
 const RealDate = Date;
@@ -106,7 +107,7 @@ vm.runInContext(
   icalSrc + "\n" +
   "var h24 = false, showWeather = true, showTodos = true, todoReady = true, cdMode = 'mark', layout = 'a';\n" +
   "var nightOn = true, nFrom = 22, nTo = 6, preview = false;\n" +
-  "var events = [], todoEvents = [], cdEvents = [], ticks = {}, people = [];\n" +
+  "var events = [], todoEvents = [], cdEvents = [], ticks = {}, people = [], matchNames = true, calTexts = null, monthCache = {};\n" +
   "var WEATHER, WEATHER_UPDATED, WEATHER_PLACE, AIR, AIR_UPDATED;\n" +
   VARS.map(decl).join("\n") + "\n" + FUNCS.map(fn).join("\n"),
   ctx, { filename: "clock-wall.html (extracted)" });
@@ -138,6 +139,27 @@ function loadCalendar(ics) {
   return { evs, todos };
 }
 const r6 = (v) => (typeof v === "number" ? Math.round(v * 1e6) / 1e6 : v);
+
+// The month view's grid for the months around now, as monthView() lays it out (h12 and h24 start times)
+function now0() { return new FakeDate(); }
+function months(now) {
+  const res = [];
+  for (const k of [-1, 0, 1]) {
+    const first = new FakeDate(now.getFullYear(), now.getMonth() + k, 1);
+    const mo = ctx.monthView(first.getFullYear(), first.getMonth());
+    const g = ctx.monthGrid(first.getFullYear(), first.getMonth());
+    res.push({
+      year: mo.year, month: mo.month, weeks: mo.weeks, from: g.from.getTime(),
+      days: mo.days.filter((d) => d.events.length).map((d) => [d.start, d.inMonth, d.events.map((e) => {
+        ctx.h24 = false; const t12 = ctx.shortTime(new FakeDate(e.start));
+        ctx.h24 = true; const t24 = ctx.shortTime(new FakeDate(e.start));
+        ctx.h24 = false;
+        return [e.title, e.start, e.end, e.allDay, e.who ? e.who.slice() : [], t12, t24];
+      })])
+    });
+  }
+  return res;
+}
 
 // ---------- Cases ----------
 const out = { timeZone: process.env.TZ, calendar: {}, todo: {}, todoItems: [], rain: {}, air: {}, light: {}, wmo: [], night: {}, battLeft: [], people: {} };
@@ -190,6 +212,9 @@ for (const c of cases.calendar) {
     res.countdowns[mode] = { first: first ? [first.title, ctx.cdText(first, today)] : null, chips };
   }
   ctx.cdMode = "mark"; ctx.layout = "a"; ctx.h24 = false;
+  // The month view: last month, this month and next, from the whole calendar file
+  ctx.calTexts = { fam: readText(c.ics), ppl: [] }; ctx.people = []; ctx.monthCache = {};
+  res.months = months(now0());
   out.calendar[c.id] = res;
 }
 
@@ -277,7 +302,12 @@ for (const c of P.calendars) {
   };
   const all = win(new FakeDate(now.getTime() + ctx.WEEK));
   const ahead = win(new FakeDate(from.getTime() + ctx.CD_AHEAD));
+  ctx.calTexts = { fam: c.family ? readText(c.family) : null, ppl: c.people.map((p) => ({ ics: p.ics ? readText(p.ics) : null })) };
+  ctx.people = names.map((n) => ({ name: n })); ctx.matchNames = c.match; ctx.monthCache = {};
+  const mo = months(now);
+  ctx.people = []; ctx.matchNames = true; ctx.calTexts = null;
   out.people[c.id] = {
+    months: mo,
     events: all.map((e) => [e.title, e.start, e.end, e.allDay, e.marked, e.who.slice()]),
     countdownPool: ahead.filter((e) => !ctx.isTodoTitle(e.title)).map((e) => [e.title, e.start, e.marked, e.who.slice()])
   };

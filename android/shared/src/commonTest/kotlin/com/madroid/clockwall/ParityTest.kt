@@ -4,6 +4,8 @@ import com.madroid.clockwall.air.AirData
 import com.madroid.clockwall.air.Aqi
 import com.madroid.clockwall.battery.BatteryLeft
 import com.madroid.clockwall.people.People
+import com.madroid.clockwall.events.Month
+import com.madroid.clockwall.events.CalendarSource
 import com.madroid.clockwall.events.CalendarData
 import com.madroid.clockwall.events.Countdowns
 import com.madroid.clockwall.events.Labels
@@ -81,6 +83,7 @@ class ParityTest {
                     val hasAir = c.getValue("air").jsonPrimitive.boolean
                     val cal = CalendarData.from(fixture(str(c, "ics")!!), now, clock)
                     put(str(c, "id")!!, buildJsonObject {
+                        put("months", months(CalendarSource(fixture(str(c, "ics")!!)), now, clock))
                         putJsonArray("events") { cal.events.forEach { add(arr(it.title, it.start, it.end, it.allDay, it.marked)) } }
                         putJsonArray("todo") { cal.todoEvents.forEach { add(arr(it.title, it.start, it.end, it.desc)) } }
                         putJsonArray("countdownPool") { cal.countdownEvents.forEach { add(arr(it.title, it.start, it.allDay, it.marked)) } }
@@ -218,7 +221,12 @@ class ParityTest {
                         ppl.map { str(it, "name")!! }, c.getValue("match").jsonPrimitive.boolean, now, clock,
                     )
                     fun who(e: com.madroid.clockwall.model.Event) = buildJsonArray { e.who.forEach { add(JsonPrimitive(it)) } }
+                    val source = CalendarSource(
+                        str(c, "family")?.let { fixture(it) }, ppl.map { o -> str(o, "ics")?.let { fixture(it) } },
+                        ppl.map { str(it, "name")!! }, c.getValue("match").jsonPrimitive.boolean,
+                    )
                     put(str(c, "id")!!, buildJsonObject {
+                        put("months", months(source, now, clock))
                         putJsonArray("events") { (cal.todoEvents + cal.events).sortedWith(compareBy<com.madroid.clockwall.model.Event> { it.start }.thenBy { if (it.allDay) 0 else 1 })
                             .forEach { add(arr(it.title, it.start, it.end, it.allDay, it.marked, who(it))) } }
                         putJsonArray("countdownPool") { cal.countdownEvents.forEach { add(arr(it.title, it.start, it.marked, who(it))) } }
@@ -233,6 +241,28 @@ class ParityTest {
             putJsonArray("battLeft") {
                 for (m in cases.getValue("battLeft").jsonArray) { val n = m.jsonPrimitive.int; add(arr(n, BatteryLeft.text(n))) }
             }
+        }
+    }
+
+    /** Last month, this month and next, as golden.js's months(). */
+    private fun months(source: CalendarSource, now: Long, clock: WallClock): JsonArray = buildJsonArray {
+        val p = clock.parts(now)
+        val h12 = Labels(clock, false)
+        val h24 = Labels(clock, true)
+        for (k in -1..1) {
+            val mo = Month.load(source, p.year, p.month.ordinal + k, clock)
+            add(buildJsonObject {
+                put("year", mo.year); put("month", mo.month0); put("weeks", mo.weeks); put("from", mo.from)
+                putJsonArray("days") {
+                    mo.days.filter { it.events.isNotEmpty() }.forEach { d ->
+                        add(arr(d.start, d.inMonth, buildJsonArray {
+                            d.events.forEach { e ->
+                                add(arr(e.title, e.start, e.end, e.allDay, buildJsonArray { e.who.forEach { add(JsonPrimitive(it)) } }, h12.shortTime(e.start), h24.shortTime(e.start)))
+                            }
+                        }))
+                    }
+                }
+            })
         }
     }
 

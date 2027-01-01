@@ -61,6 +61,16 @@ class WallViewModel(app: Application) : AndroidViewModel(app) {
         return calValue
     }
 
+    private var srcValue: com.madroid.clockwall.events.CalendarSource? = null
+
+    /** The whole calendar files, for the month view; the same object while nothing changes, so months stay remembered. */
+    private fun sourceFor(data: WallData, settings: WallSettings): com.madroid.clockwall.events.CalendarSource? {
+        val next = com.madroid.clockwall.events.CalendarSource(data.ics, settings.people.map { data.personIcs[it.id] }, settings.people.map { it.name }, settings.matchNames)
+        if (next.isEmpty) return null
+        if (next != srcValue) srcValue = next
+        return srcValue
+    }
+
     private data class Inputs(val settings: WallSettings, val data: WallData, val hasUrl: Boolean, val personLinks: Set<String>)
 
     private val inputs = combine(graph.settings.settings, graph.data.data, graph.secrets.hasCalendarUrl, graph.secrets.personUrlIds) { s, d, u, p -> Inputs(s, d, u, p) }
@@ -69,6 +79,7 @@ class WallViewModel(app: Application) : AndroidViewModel(app) {
         val zone = TimeZoneContext.System.currentTimeZone()   // follows the tablet if its time zone changes
         val cal = calendarFor(inp.data, inp.settings, now, WallClock(zone))
         WallStateFactory.build(now, zone, inp.settings, inp.data, cal, batt, prev, inp.hasUrl, last, inp.personLinks)
+            .copy(source = sourceFor(inp.data, inp.settings))
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     init {
