@@ -159,7 +159,7 @@ The same principles as the web version:
 - **Shared logic:** `commonTest`, run on the JVM, using the same fixtures as the web version.
 - **UI:** screenshot tests of layouts A–H at fixed times (dawn, noon, sunset, night), with and without to-dos, at 16:9 and 16:10. Run with Roborazzi, on the JVM.
 - **Sun path check:** the same rule as the web version. Step through 24 hours and assert that the sun or moon never overlaps the clock or the panels.
-- **CI:** GitHub Actions builds, tests, and attaches a signed APK to each GitHub Release. Installs are by sideload or adb.
+- **CI:** GitHub Actions (`.github/workflows/android.yml`) builds and tests every change. Publishing a GitHub Release tagged `android-vX.Y.Z` also builds the APK, signs it with the key from Actions secrets, and attaches `ClockWall-X.Y.Z.apk` and its SHA-256 to the release. The version name comes from the tag and the version code is calculated from it (X·10000 + Y·100 + Z). Actions are pinned to commit SHAs, and the signed build starts without a cache. Installs are by sideload or adb.
 - **Ready for the Play Store later:**
   - Two build flavours from day one: `github`, which is built now, and `play`, which is added when needed. Both share all the code.
   - The signing key stays out of the repo, in GitHub Actions secrets, with a separate upload key for Play when the time comes.

@@ -4,6 +4,23 @@ plugins {
     alias(libs.plugins.roborazzi)
 }
 
+// The version comes from the release tag: CI passes -Pclockwall.version=1.2.3 for the tag android-v1.2.3.
+// versionCode is worked out from it (1.2.3 -> 10203), so every release installs over the one before.
+val appVersion: String = providers.gradleProperty("clockwall.version").orNull ?: "0.1.0"
+val appVersionCode: Int = run {
+    val parts = Regex("""(\d+)\.(\d+)\.(\d+)""").matchEntire(appVersion)?.groupValues
+        ?: error("clockwall.version must look like 1.2.3, not \"$appVersion\"")
+    val (major, minor, patch) = parts.drop(1).map { it.toInt() }
+    require(minor < 100 && patch < 100) { "clockwall.version: minor and patch must be below 100" }
+    major * 10000 + minor * 100 + patch
+}
+
+// Release signing comes only from the environment, which CI fills from GitHub Actions secrets.
+// The key is never kept in the repo. Without these variables the release APK is built unsigned.
+val signingEnv = listOf("CLOCKWALL_KEYSTORE", "CLOCKWALL_KEYSTORE_PASSWORD", "CLOCKWALL_KEY_ALIAS", "CLOCKWALL_KEY_PASSWORD")
+    .associateWith { providers.environmentVariable(it).orNull }
+val canSign = signingEnv.values.all { !it.isNullOrEmpty() }
+
 android {
     namespace = "com.madroid.clockwall"
     compileSdk {
@@ -16,8 +33,19 @@ android {
         applicationId = "com.madroid.clockwall"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = appVersionCode
+        versionName = appVersion
+    }
+
+    signingConfigs {
+        if (canSign) {
+            create("release") {
+                storeFile = file(signingEnv.getValue("CLOCKWALL_KEYSTORE")!!)
+                storePassword = signingEnv.getValue("CLOCKWALL_KEYSTORE_PASSWORD")
+                keyAlias = signingEnv.getValue("CLOCKWALL_KEY_ALIAS")
+                keyPassword = signingEnv.getValue("CLOCKWALL_KEY_PASSWORD")
+            }
+        }
     }
 
     // GitHub Releases now; a "play" flavour can be added later without touching the code.
@@ -31,6 +59,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (canSign) signingConfig = signingConfigs.getByName("release")
         }
     }
 
@@ -42,6 +71,12 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    // Leave out the dependency list AGP adds for Google Play: it is encrypted so that only Google can read it.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     testOptions {
