@@ -1,0 +1,181 @@
+# ClockWall for Android: architecture (draft for review)
+
+Status: **proposal, nothing built yet.** This document is for review before any code is written.
+
+ClockWall for Android brings the wall clock from `ClockWall/clock-wall.html` to Android tablets as a native app. It keeps the same features, the same calendar and to-do conventions, and the same security model, and adds what Android does better: smooth animation, instant battery updates, start on boot, and a real kiosk mode.
+
+## 1. Decisions so far
+
+| Topic | Decision |
+|---|---|
+| Approach | Kotlin Multiplatform: a shared core (`shared`) with an Android app (`androidApp`) in Jetpack Compose |
+| Minimum Android | **minSdk 23** (Android 6.0), matching the current AndroidX default, so every library stays on current releases |
+| Orientation | Landscape only, for now |
+| Repo | Same repo as the web version, in `android/` |
+| Modes | **App**, **Home screen** (launcher) and **Kiosk** (lock task), chosen by the user in setup and Settings. Plus an optional **screen saver** |
+| Backend | None. The tablet fetches everything itself, outbound HTTPS only |
+| Distribution | **GitHub Releases** now, with the build set up so a Play Store version can be added later |
+| Photos | **Rotate the photos in a folder on the tablet** in the first version. Immich or Google Photos come later |
+| Portrait | Planned later. The first version is landscape only |
+
+## 2. Repository layout
+
+```
+clockwall/
+├─ ClockWall/                  web version (Surface RT, any Windows)
+├─ android/
+│  ├─ ARCHITECTURE.md          this file
+│  ├─ settings.gradle.kts
+│  ├─ gradle/libs.versions.toml
+│  ├─ shared/                  Kotlin Multiplatform module
+│  │  ├─ src/commonMain/       all logic, no Android imports
+│  │  ├─ src/commonTest/       unit tests, shared fixtures with the web version
+│  │  └─ src/androidMain/      platform pieces: HTTP engine, secure storage, files
+│  ├─ androidApp/              the Android app (Compose UI, workers, kiosk)
+│  └─ setup-qr/index.html      offline page that turns your settings into a QR code
+├─ docs/
+├─ README.md
+└─ AGENTS.md
+```
+
+## 3. The shared module (`shared/commonMain`)
+
+Pure Kotlin, so it's testable on the JVM and reusable later for iOS, desktop or web.
+
+| Package | Responsibility | Ported from `clock-wall.html` |
+|---|---|---|
+| `calendar` | Fetch the secret iCal link. Parse VEVENT, RRULE (daily/weekly/monthly/yearly), EXDATE, RECURRENCE-ID, VTIMEZONE and all-day events. Expand to a 7-day window plus a countdown window | `ICAL.expand`, `cleanTitles` |
+| `events` | "What to show" rules: `nextEvent` (in progress, then later today, then all-day today, then upcoming), countdowns (`*` titles or all-day), the week grouping | `nextEvent`, `nextKicker`, `firstCountdown`, `buildWeek` |
+| `todo` | Detect To-do events, parse items (`*`, `-`, `•`, inline `* a * b`, Google's HTML), merge, and apply ticks (hidden 24 h after ticking, forgotten when an item is removed) | `isTodoTitle`, `todoItems`, `todoState` |
+| `weather` | Open-Meteo forecast: current, hourly, daily, sunrise and sunset. Rain alert wording | `rainAlert`, `shortRain`, `wmo` |
+| `air` | Open-Meteo PM2.5/PM10, converted to the Indian CPCB AQI on 24-hour averages | `airQuality`, `subIndex`, `AQ_CATS` |
+| `sky` | Sunrise and sunset fallback computed offline, moon phase, sky colour keyframes, sun and moon path per layout | `lightState`, `moonPhase`, `SKY`, `ARCS` |
+| `repo` | Staleness rules (calendar and weather every 14 min, air hourly), caching, and "data too old to show" rules | `update-calendar.ps1`, `Is-Due` |
+| `model` | Plain data classes: `Event`, `DayForecast`, `Hour`, `AirQuality`, `TodoItem`, `WallState` | — |
+
+Libraries: Ktor client, kotlinx.serialization, kotlinx-datetime and coroutines. No iCal library: the parser is ported, about 300 lines, so behaviour matches the web version exactly and stays small.
+
+**Keeping both versions identical:** the test calendars used for the web version (recurring events, To-do descriptions in plain text, HTML and inline form, countdowns) move to `shared/src/commonTest/resources`, and both versions are checked against the same expected results.
+
+## 4. The Android app (`androidApp`)
+
+```
+               ┌──────────── WorkManager ────────────┐
+               │ SyncWorker (every 15 min, on boot,  │
+               │ on "Sync") → shared repo → cache    │
+               └──────────────────┬──────────────────┘
+                                  │ files in app storage
+BatteryReceiver ──┐               ▼
+Minute ticker ────┼──────► WallViewModel ──► WallState (StateFlow)
+Settings (DataStore) ─┘          │
+                                 ▼
+               Compose UI: layouts A–H, scenes, overlays
+               (week view, to-do list, weather view), Settings
+```
+
+- **One state object.** `WallViewModel` combines the cached data, settings, battery and a minute ticker into a single `WallState`. Every layout is a pure composable of that state, which makes screenshot tests straightforward.
+- **Sync.**
+  - `SyncWorker` runs every 15 minutes, the WorkManager minimum, and applies the same per-source staleness rules as the PowerShell updater.
+  - While the wall is on screen, the ViewModel also refreshes on the same schedule, so it never waits on WorkManager's timing.
+  - **Sync** in the week view and **Update now** in Settings force a refresh.
+- **Battery.** `ACTION_BATTERY_CHANGED` updates the badge the moment the level or charging state changes. No polling.
+- **Scenes.** Drawn with Compose `Canvas` from the same keyframes, redrawn every 5 minutes with a crossfade. The sun and moon follow the per-layout paths, so they stay clear of the clock and panels.
+- **Sizing.** The web version sizes everything in `vw`. Here a `WallMetrics` helper turns "percent of screen width" into dp, and the layouts are checked on both 16:9 and 16:10 screens.
+- **Overlays.** Week view, to-do list and weather view are full-screen overlays. They close on Back, on a tap outside, or after 30 seconds.
+- **Photos.**
+  - **First version:** the user picks a folder once in Settings, using Android's folder picker (Storage Access Framework). The app keeps read access to that folder only, so no broad storage permission is needed. It rotates the pictures at the chosen interval, with the same crossfade as the scenes, and picks up new pictures added to the folder automatically. Pictures are scaled down on load, so large camera photos don't run an old tablet out of memory.
+  - **When there are no photos:** the built-in scenes that follow the sun, as on the Surface.
+  - **Later: Immich.** Use the push pattern: the laptop publishes, the tablet only reads. No Immich login on the tablet.
+  - **Later: Google Photos.** Google has restricted what its Photos API lets third-party apps read from a user's library, so this would most likely use Google's photo picker, where the user chooses the photos, not a whole album synced automatically. Check the current API rules before designing it.
+  - The photo source sits behind a `PhotoSource` interface, so these can be added without touching the display code.
+
+## 5. Display modes
+
+The user picks a mode during setup, and can change it in **Settings → Display mode**.
+
+| Mode | How it works | Needs |
+|---|---|---|
+| **App** | A normal app you open | Nothing |
+| **Home screen** | ClockWall becomes the tablet's home app. Home returns to it, and it comes back on reboot and after crashes | One tap in Android's home-app chooser |
+| **Kiosk** | Lock task mode: nothing else can open, and the system bars and lock screen are off | ClockWall set as **device owner**, once, through adb on a tablet with no accounts |
+| Screen saver (optional) | ClockWall shows whenever the tablet is charging or docked | Android Settings → Display → Screen saver |
+
+**Home screen mode**
+- The home-screen entry is an `activity-alias` with the HOME category. It's **disabled by default**, so ClockWall only appears in the chooser after the user turns it on. This avoids a surprise launcher prompt after install.
+- Settings then opens Android's home-app chooser (`Settings.ACTION_HOME_SETTINGS`).
+- Switching back to App mode disables the alias again.
+
+**Kiosk mode**, available only when ClockWall is device owner:
+1. **Provisioning, done once by the user:**
+   1. Factory-reset the tablet and skip adding a Google account.
+   2. Install the APK.
+   3. Run `adb shell dpm set-device-owner <package>/.kiosk.KioskAdminReceiver`.
+   4. Settings then shows Kiosk as available. Until then, it shows these steps.
+2. **On entering kiosk mode, the app:**
+   - calls `setLockTaskPackages`, then `startLockTask()`;
+   - calls `setKeyguardDisabled(true)` and `setStatusBarDisabled(true)`;
+   - makes ClockWall the permanent home app with `addPersistentPreferredActivity`;
+   - sets "stay on while plugged in" with `setGlobalSetting(STAY_ON_WHILE_PLUGGED_IN)`;
+   - moves system updates to a quiet window, 2–4 am, with `setSystemUpdatePolicy`;
+   - on Android 9 and later, uses `setLockTaskFeatures` to leave only what's needed.
+3. **The way out:** press and hold the top-left corner for 5 seconds. A PIN pad appears. The PIN is set during setup and stored only as a salted hash (PBKDF2). A correct PIN offers:
+   - **Leave kiosk for 10 minutes:** it re-locks by itself.
+   - **Switch to App mode.**
+   - **Remove device owner:** this is needed before the app can be uninstalled.
+4. **If the PIN is forgotten,** the only recovery is adb or a factory reset. Setup says so clearly.
+
+## 6. Setup and storage
+
+- **First run:**
+  1. Choose a mode.
+  2. Add your calendar: scan a QR code, or type it in.
+  3. Set your location: scan it with the same QR code, or search for a city.
+  4. Set a PIN, if you chose Kiosk.
+- **QR setup:** `android/setup-qr/index.html` is a single offline page. Open it on your laptop, paste the iCal link and your location, and it draws a QR code with no network access. The tablet scans it with CameraX and ZXing (no Google Play Services needed).
+  - Payload: `{"v":1,"ical":"…","lat":12.97,"lon":77.59,"place":"Bengaluru"}`.
+  - The camera permission is asked for only at that moment.
+- **Storage:**
+  - **The iCal link:** encrypted with an AES-GCM key held in the Android Keystore, and saved in DataStore as ciphertext. We don't use Jetpack Security's `EncryptedSharedPreferences`, which is deprecated.
+  - **Settings and to-do ticks:** DataStore (Preferences).
+  - **Downloaded data:** plain files in the app's private storage, exactly as received, so a failed download keeps the last good copy.
+  - **Backups:** `android:allowBackup="false"`, with data-extraction rules excluding everything, so the iCal link never ends up in a cloud backup.
+
+## 7. Security model
+
+The same principles as the web version:
+
+| Rule | How |
+|---|---|
+| Outbound only | No servers, sockets or exported services. The only exported components are the launcher activity, the optional home alias, and the device-admin receiver, which is protected by `BIND_DEVICE_ADMIN` |
+| HTTPS only | Network security config blocks cleartext. Requests go only to `calendar.google.com`, `api.open-meteo.com` and `air-quality-api.open-meteo.com` |
+| No accounts | No Google sign-in. The calendar is read through its read-only secret link |
+| Minimal permissions | `INTERNET`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, and `CAMERA` at setup only |
+| Secrets stay secret | The iCal link is encrypted at rest, never logged, and never in crash reports. It can be replaced or cleared in Settings |
+| Unpatched devices | The README's guest Wi-Fi advice applies, and setup links to it |
+| Kiosk exit | Hashed PIN, and a lockout after 5 wrong tries (30 seconds, doubling) |
+
+## 8. Testing and releases
+
+- **Shared logic:** `commonTest`, run on the JVM, using the same fixtures as the web version.
+- **UI:** screenshot tests of layouts A–H at fixed times (dawn, noon, sunset, night), with and without to-dos, at 16:9 and 16:10. Run with Roborazzi, on the JVM.
+- **Sun path check:** the same rule as the web version. Step through 24 hours and assert that the sun or moon never overlaps the clock or the panels.
+- **CI:** GitHub Actions builds, tests, and attaches a signed APK to each GitHub Release. Installs are by sideload or adb.
+- **Ready for the Play Store later:**
+  - Two build flavours from day one: `github`, which is built now, and `play`, which is added when needed. Both share all the code.
+  - The signing key stays out of the repo, in GitHub Actions secrets, with a separate upload key for Play when the time comes.
+  - The `play` flavour can be built as an Android App Bundle and may need changes for Play policies, especially for the device-admin (kiosk) part. So the kiosk code sits in its own package, where it can be kept, adjusted or left out for that flavour.
+  - The app has no analytics or ads, so Play's Data safety form can honestly say "no data collected".
+
+## 9. Build order (after review)
+
+1. `shared`: model, calendar parser and rules, with tests ported from the web fixtures.
+2. `androidApp`: App mode with layouts A–H, scenes and overlays. Settings and sync.
+3. Setup: QR page and scanner.
+4. Home screen mode, then Kiosk mode, then the screen saver.
+5. README section and `AGENTS.md` notes for the Android version.
+
+## 10. Resolved
+
+- **Distribution:** GitHub Releases now, Play Store later (see section 8).
+- **Photos:** a folder on the tablet for the first version. Immich or Google Photos later.
+- **Portrait:** planned later. Layout code keeps sizes relative to the screen, so portrait variants can be added without reworking the landscape ones.
