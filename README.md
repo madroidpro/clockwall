@@ -30,7 +30,7 @@ Have an old Android tablet instead? There's an [Android version](#android-versio
 - **Your Google Calendar for the coming week.** Today's events, what's on now and what's next. Tap to open the full week, with a Sync button.
 - **Weather** for the week, a **rain alert**, and **air quality** (Indian national AQI scale).
 - **Countdowns.** Put a `*` in an event's title to get "3 days to …".
-- **The tablet's battery level** and whether it's charging, coloured by what's left: green above 75%, yellow above 20%, red at 20% or less.
+- **The tablet's battery level** and whether it's charging, coloured by what's left: green above 75%, yellow above 20%, red at 20% or less. On battery it also says roughly how long it will last ("about 5 h left"), so you know when to charge. The Android app works this out from how fast the level is falling, so the estimate appears after 10 minutes or so off the charger; on Windows it comes from Windows itself.
 - **Eight layouts.** A to D are standard, and E to H use big text you can read from across the room. Choose one in Settings.
 
 ![The scenes through the day](docs/images/scenes-through-the-day.png)

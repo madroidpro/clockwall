@@ -2,6 +2,7 @@ package com.madroid.clockwall
 
 import com.madroid.clockwall.air.AirData
 import com.madroid.clockwall.air.Aqi
+import com.madroid.clockwall.battery.BatteryLeft
 import com.madroid.clockwall.events.CalendarData
 import com.madroid.clockwall.events.Countdowns
 import com.madroid.clockwall.events.Labels
@@ -205,6 +206,10 @@ class ParityTest {
                     put("$from-$to", buildJsonArray { for (h in 0 until 24) add(JsonPrimitive(Sky.isNight(h, true, from, to))) })
                 }
             })
+
+            putJsonArray("battLeft") {
+                for (m in cases.getValue("battLeft").jsonArray) { val n = m.jsonPrimitive.int; add(arr(n, BatteryLeft.text(n))) }
+            }
         }
     }
 

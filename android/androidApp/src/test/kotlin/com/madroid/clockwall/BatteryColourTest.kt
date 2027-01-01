@@ -44,8 +44,8 @@ class BatteryBadgeScreens {
     @Test fun levels() {
         compose.setContent {
             Column(Modifier.background(Color(0xFF1B2B38)).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                for (b in listOf(BatteryState(92, true, false), BatteryState(76, false, false), BatteryState(75, false, false),
-                    BatteryState(41, true, true), BatteryState(20, false, false), BatteryState(8, false, false))) BatteryBadge(b)
+                for (b in listOf(BatteryState(92, true, false), BatteryState(76, false, false), BatteryState(75, false, false, 290),
+                    BatteryState(41, true, true), BatteryState(20, false, false), BatteryState(8, false, false, 41))) BatteryBadge(b)
             }
         }
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/battery-levels.png")

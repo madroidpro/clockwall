@@ -79,7 +79,7 @@ const FUNCS = ["pad", "timeLabel", "rangeLabel", "midnight", "dayDiff", "dayLabe
   "whenLabel", "stamp", "wmo", "isTodoTitle", "todoItems", "todoState", "todoLabel", "buildWeek", "isoLocal",
   "hourText", "rainAlert", "subIndex", "airQuality", "renderCountdowns", "nextEvent", "nextKicker",
   "shortRain", "firstCountdown", "cdText", "cleanTitles", "nightNow", "sunTimes", "hexRgb", "mixRgb",
-  "rgbHex", "clamp01", "lightState", "moonPhase"];
+  "rgbHex", "clamp01", "lightState", "moonPhase", "battLeft"];
 const VARS = ["DAYS", "MONTHS", "WEEK", "TODO_KEEP", "CD_AHEAD", "PM25", "AQ_CATS", "MARK", "SKY", "ARCS"];
 
 const RealDate = Date;
@@ -139,7 +139,7 @@ function loadCalendar(ics) {
 const r6 = (v) => (typeof v === "number" ? Math.round(v * 1e6) / 1e6 : v);
 
 // ---------- Cases ----------
-const out = { timeZone: process.env.TZ, calendar: {}, todo: {}, todoItems: [], rain: {}, air: {}, light: {}, wmo: [], night: {} };
+const out = { timeZone: process.env.TZ, calendar: {}, todo: {}, todoItems: [], rain: {}, air: {}, light: {}, wmo: [], night: {}, battLeft: [] };
 
 for (const c of cases.calendar) {
   NOW = localMs(c.now);
@@ -260,6 +260,8 @@ for (const [from, to] of cases.night) {
   for (let h = 0; h < 24; h++) row.push(ctx.nightNow(h));
   out.night[from + "-" + to] = row;
 }
+
+for (const m of cases.battLeft) out.battLeft.push([m, ctx.battLeft(m)]);
 
 // Objects one key per line, arrays of plain values on one line, so diffs stay readable
 function fmt(v, ind) {

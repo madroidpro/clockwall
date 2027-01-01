@@ -1192,6 +1192,17 @@ var ICAL = (function () {
     return picked.length > 0;
   }
 
+  // How long the battery will last, in words: "about 5 h left". Same wording as the Android app.
+  function battLeft(m) {
+    if (typeof m !== "number" || !(m > 0)) { return null; }
+    if (m < 15) { return "under 15 min left"; }
+    if (m < 58) { return "about " + Math.min(55, Math.round(m / 5) * 5) + " min left"; }
+    if (m >= 2880) { return "over 2 days left"; }
+    if (m >= 600) { return "about " + Math.round(m / 60) + " h left"; }
+    var half = Math.round(m / 30);
+    return "about " + Math.floor(half / 2) + (half % 2 ? "\u00bd" : "") + " h left";
+  }
+
   // battery.js is written by update-calendar.ps1 every 5 minutes
   function renderBattery() {
     var B = window.BATTERY, box = clear($("batt")), up = B ? stamp(B.updated) : null;
@@ -1202,6 +1213,10 @@ var ICAL = (function () {
     }
     var pct = Math.max(0, Math.min(100, Math.round(B.percent)));
     var state = B.charging ? "Charging" : (B.online ? "Plugged in" : "On battery");
+    // Windows' own run-time estimate, less the minutes since it was read
+    var left = B.online || typeof B.minutesLeft !== "number" || !up ? null :
+      battLeft(Math.round(B.minutesLeft - (new Date().getTime() - up.getTime()) / 60000));
+    if (left) { state += " \u00b7 " + left; }
     $("bStatus").textContent = pct + "%, " + state.toLowerCase() + ". Checked " + timeLabel(up) + (fresh ? "." : ", which is over 20 minutes ago: the update task may have stopped.");
     if (!fresh) { return false; }
     // The colour says how much is left; "away" (on battery) also shows it on the big layouts.
