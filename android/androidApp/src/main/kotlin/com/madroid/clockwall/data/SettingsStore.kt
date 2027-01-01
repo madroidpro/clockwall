@@ -50,6 +50,8 @@ data class WallSettings(
     val displayMode: DisplayMode = DisplayMode.APP,
     /** To-do ticks: lower-cased item text to the time it was ticked. Kept on this tablet only. */
     val ticks: Map<String, Long> = emptyMap(),
+    /** First-run setup has been finished (or skipped through). */
+    val setupDone: Boolean = false,
 ) {
     companion object {
         val INTERVALS = listOf(15_000L, 30_000L, 60_000L, 120_000L, 300_000L, 600_000L, 1_800_000L, 3_600_000L)
@@ -82,6 +84,7 @@ class SettingsStore(private val context: Context) {
         val keepScreenOn = booleanPreferencesKey("keepScreenOn")
         val displayMode = stringPreferencesKey("displayMode")
         val ticks = stringPreferencesKey("todoTicks")
+        val setupDone = booleanPreferencesKey("setupDone")
     }
 
     val settings: Flow<WallSettings> = context.settingsStore.data.map { readFrom(it) }
@@ -110,6 +113,7 @@ class SettingsStore(private val context: Context) {
             p[K.keepScreenOn] = s.keepScreenOn
             p[K.displayMode] = s.displayMode.key
             p[K.ticks] = JsonObject(s.ticks.mapValues { JsonPrimitive(it.value) }).toString()
+            p[K.setupDone] = s.setupDone
         }
     }
 
@@ -136,6 +140,7 @@ class SettingsStore(private val context: Context) {
             keepScreenOn = p[K.keepScreenOn] ?: d.keepScreenOn,
             displayMode = DisplayMode.entries.firstOrNull { it.key == p[K.displayMode] } ?: d.displayMode,
             ticks = p[K.ticks]?.let(::parseTicks) ?: emptyMap(),
+            setupDone = p[K.setupDone] ?: false,
         )
     }
 

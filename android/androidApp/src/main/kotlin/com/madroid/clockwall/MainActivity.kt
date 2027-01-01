@@ -35,7 +35,13 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.madroid.clockwall.data.DisplayMode
 import com.madroid.clockwall.data.WallSettings
+import com.madroid.clockwall.model.Location
+import com.madroid.clockwall.ui.setup.ScanScreen
+import com.madroid.clockwall.ui.setup.SetupCallbacks
+import com.madroid.clockwall.ui.setup.SetupScreen
+import com.madroid.clockwall.ui.setup.SetupState
 import com.madroid.clockwall.photos.FolderPhotoSource
 import com.madroid.clockwall.ui.WallViewModel
 import com.madroid.clockwall.ui.settings.SettingsCallbacks
@@ -44,7 +50,7 @@ import com.madroid.clockwall.ui.wall.WallCallbacks
 import com.madroid.clockwall.ui.wall.WallScreen
 import com.madroid.clockwall.ui.wall.tap
 
-private enum class Screen { WALL, SETTINGS, LICENCES }
+private enum class Screen { WALL, SETTINGS, SCAN, LICENCES }
 
 class MainActivity : ComponentActivity() {
     private val vm: WallViewModel by viewModels()
@@ -82,7 +88,21 @@ class MainActivity : ComponentActivity() {
         val folder = s.settings.photoFolder
         val photos = remember(folder) { folder?.let { FolderPhotoSource(context.applicationContext, Uri.parse(it)) } }
 
-        BackHandler(screen != Screen.WALL) { screen = if (screen == Screen.LICENCES) Screen.SETTINGS else Screen.WALL }
+        if (!s.settings.setupDone) {
+            SetupScreen(
+                SetupState(s.settings.displayMode, s.status.hasCalendarUrl, s.settings.location),
+                object : SetupCallbacks {
+                    override fun setMode(mode: DisplayMode) { vm.updateSettings { it.copy(displayMode = mode) } }
+                    override fun setCalendarUrl(url: String) { vm.setCalendarUrl(url) }
+                    override fun setLocation(location: Location) { vm.updateSettings { it.copy(location = location) } }
+                    override fun finish() { vm.finishSetup() }
+                },
+            )
+            return
+        }
+        BackHandler(screen != Screen.WALL) {
+            screen = if (screen == Screen.LICENCES || screen == Screen.SCAN) Screen.SETTINGS else Screen.WALL
+        }
         when (screen) {
             Screen.WALL -> WallScreen(s, photos, syncing, object : WallCallbacks {
                 override fun openSettings() { screen = Screen.SETTINGS }
@@ -97,7 +117,9 @@ class MainActivity : ComponentActivity() {
                 override fun previewNight() { vm.previewNight(); screen = Screen.WALL }
                 override fun pickPhotoFolder() = pickFolder.launch(null)
                 override fun openLicenses() { screen = Screen.LICENCES }
+                override fun scanQr() { screen = Screen.SCAN }
             })
+            Screen.SCAN -> ScanScreen(onPayload = { vm.applySetup(it) }, onBack = { screen = Screen.SETTINGS })
             Screen.LICENCES -> Licences { screen = Screen.SETTINGS }
         }
     }

@@ -96,6 +96,7 @@ abstract class WallScreenshots(private val ratio: String) {
                 override fun previewNight() {}
                 override fun pickPhotoFolder() {}
                 override fun openLicenses() {}
+                override fun scanQr() {}
             }, initial = section)
         }
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/$ratio/settings-${section.name.lowercase()}.png")

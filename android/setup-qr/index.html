@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Nothing on this page can load or send anything: no network at all. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClockWall setup QR code</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0f1a22;color:#f2f6f7;font-family:Inter,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.45}
+main{max-width:1060px;margin:0 auto;padding:40px 32px 56px;display:flex;gap:48px;flex-wrap:wrap}
+.col{flex:1 1 420px;min-width:0}
+h1{margin:0 0 6px;font-size:32px;font-weight:500}
+h2{margin:28px 0 8px;font-size:20px;font-weight:500}
+p{margin:0 0 10px}
+.muted{color:#8fa7b0}
+.mint{color:#a8d8cc}
+label{display:block;margin:14px 0 6px;color:#c9d6db}
+input{width:100%;font:inherit;color:#f2f6f7;background:#0b141a;border:1px solid #4b6577;border-radius:10px;padding:11px 14px}
+input:focus{outline:2px solid #a8d8cc;outline-offset:1px}
+.row{display:flex;gap:12px;align-items:center}
+.row > *{flex:1}
+.check{display:flex;gap:8px;align-items:center;margin-top:8px;color:#8fa7b0;font-size:14px}
+.check input{width:auto}
+button{font:inherit;font-size:17px;border-radius:10px;padding:11px 22px;cursor:pointer}
+.pri{border:0;background:#a8d8cc;color:#10201c;font-weight:500}
+.sec{border:1px solid #4b6577;background:transparent;color:#f2f6f7}
+.btns{display:flex;gap:12px;margin-top:24px}
+.err{color:#ffb4a3;font-size:14px;margin-top:6px;min-height:1em}
+.note{margin-top:18px;padding:14px 16px;border-radius:12px;background:#152430;color:#c9d6db;font-size:15px}
+.warn{background:#2a1f1a;color:#ffd59a}
+#results{list-style:none;margin:4px 0 0;padding:0;border-radius:10px;overflow:hidden}
+#results li{padding:9px 14px;background:#152430;cursor:pointer;border-top:1px solid #0f1a22}
+#results li:hover,#results li.on{background:#1f3340}
+#chosen{margin-top:8px;color:#a8d8cc;font-size:15px;min-height:1em}
+#qrbox{background:#05090c;border-radius:20px;padding:28px;text-align:center;min-height:420px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+canvas{background:#fff;border-radius:8px;max-width:100%;height:auto}
+#qrhint{color:#8fa7b0;margin-top:16px}
+a{color:#a8d8cc}
+details{margin-top:10px;color:#8fa7b0;font-size:15px}
+summary{cursor:pointer;color:#c9d6db}
+</style>
+</head>
+<body>
+<main>
+  <div class="col">
+    <h1>ClockWall setup</h1>
+    <p class="muted">Turns your calendar link and location into a QR code for the ClockWall app to scan. This page works offline and sends nothing anywhere. Nothing you type is saved.</p>
+
+    <h2>Your calendar</h2>
+    <label for="ical">Secret address in iCal format</label>
+    <input id="ical" type="password" autocomplete="off" spellcheck="false" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics">
+    <label class="check"><input id="show" type="checkbox"> Show the address</label>
+    <div class="err" id="icalErr"></div>
+    <details>
+      <summary>Where do I find it?</summary>
+      <p>In Google Calendar on a computer: Settings → pick the calendar under "Settings for my calendars" → Integrate calendar → <b>Secret address in iCal format</b>. Copy it and paste it here.</p>
+      <p>Anyone with this address can read the calendar, so treat it like a password. A separate calendar just for the wall is a good idea.</p>
+    </details>
+
+    <h2>Your location</h2>
+    <p class="muted">For the weather, and for sunrise and sunset in the scenes.</p>
+    <label for="city">Find your city</label>
+    <input id="city" type="text" autocomplete="off" spellcheck="false" placeholder="Start typing, e.g. Bengaluru">
+    <ul id="results"></ul>
+    <div id="chosen"></div>
+    <details id="manual">
+      <summary>Not in the list? Type the latitude and longitude</summary>
+      <div class="row">
+        <div><label for="lat">Latitude</label><input id="lat" type="text" inputmode="decimal" placeholder="12.9716"></div>
+        <div><label for="lon">Longitude</label><input id="lon" type="text" inputmode="decimal" placeholder="77.5946"></div>
+      </div>
+      <label for="place">Place name</label>
+      <input id="place" type="text" maxlength="80" placeholder="Home">
+    </details>
+    <div class="err" id="locErr"></div>
+
+    <div class="btns">
+      <button class="pri" id="make" type="button">Make QR code</button>
+      <button class="sec" id="clear" type="button">Clear</button>
+    </div>
+  </div>
+
+  <div class="col">
+    <div id="qrbox">
+      <canvas id="qr" width="1" height="1" hidden></canvas>
+      <div id="qrhint">Your QR code appears here.</div>
+    </div>
+    <div class="note warn" id="warn" hidden>This code contains your secret calendar address. Scan it, then press Clear or close this tab. Don't photograph it or share it.</div>
+    <div class="note">On the tablet: during ClockWall's first-run setup, or later in Settings → Calendar → Scan a QR code. Hold the tablet's camera up to this screen.</div>
+  </div>
+</main>
+
+<script>
+// ClockWall setup QR page. ES5 only, no libraries, no network.
+// The QR encoder follows ISO/IEC 18004: byte mode, error correction level M, smallest version that fits.
+var ClockWallQr = (function () {
+  "use strict";
+  // Error-correction codewords per block, and number of blocks, by level (L, M, Q, H) and version (1-40).
+  var ECC_CODEWORDS_PER_BLOCK = [
+    [-1, 7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28, 28, 28, 30, 30, 26, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+    [-1, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28],
+    [-1, 13, 22, 18, 26, 18, 24, 18, 22, 20, 24, 28, 26, 24, 20, 30, 24, 28, 28, 26, 30, 28, 30, 30, 30, 30, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+    [-1, 17, 28, 22, 16, 22, 28, 26, 26, 24, 28, 24, 28, 22, 24, 24, 30, 28, 28, 26, 28, 30, 24, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30]
+  ];
+  var NUM_ERROR_CORRECTION_BLOCKS = [
+    [-1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 4, 6, 6, 6, 6, 7, 8, 8, 9, 9, 10, 12, 12, 12, 13, 14, 15, 16, 17, 18, 19, 19, 20, 21, 22, 24, 25],
+    [-1, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16, 17, 17, 18, 20, 21, 23, 25, 26, 28, 29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49],
+    [-1, 1, 1, 2, 2, 4, 4, 6, 6, 8, 8, 8, 10, 12, 16, 12, 17, 16, 18, 21, 20, 23, 23, 25, 27, 29, 34, 34, 35, 38, 40, 43, 45, 48, 51, 53, 56, 59, 62, 65, 68],
+    [-1, 1, 1, 2, 4, 4, 4, 5, 6, 8, 8, 11, 11, 16, 16, 18, 16, 19, 21, 25, 25, 25, 34, 30, 32, 35, 37, 40, 42, 45, 48, 51, 54, 57, 60, 63, 66, 70, 74, 77, 81]
+  ];
+  var FORMAT_LEVEL_BITS = [1, 0, 3, 2];
+  var LEVEL_M = 1;
+
+  function utf8Bytes(str) {
+    var s = unescape(encodeURIComponent(str)), out = [];
+    for (var i = 0; i < s.length; i++) { out.push(s.charCodeAt(i)); }
+    return out;
+  }
+  function bit(x, i) { return ((x >>> i) & 1) !== 0; }
+
+  function numRawDataModules(ver) {
+    var result = (16 * ver + 128) * ver + 64;
+    if (ver >= 2) {
+      var numAlign = Math.floor(ver / 7) + 2;
+      result -= (25 * numAlign - 10) * numAlign - 55;
+      if (ver >= 7) { result -= 36; }
+    }
+    return result;
+  }
+  function numDataCodewords(ver, ecl) {
+    return Math.floor(numRawDataModules(ver) / 8) - ECC_CODEWORDS_PER_BLOCK[ecl][ver] * NUM_ERROR_CORRECTION_BLOCKS[ecl][ver];
+  }
+
+  // Arithmetic in GF(2^8) with the QR polynomial x^8 + x^4 + x^3 + x^2 + 1.
+  function gfMul(x, y) {
+    var z = 0;
+    for (var i = 7; i >= 0; i--) {
+      z = (z << 1) ^ ((z >>> 7) * 0x11D);
+      z ^= ((y >>> i) & 1) * x;
+    }
+    return z;
+  }
+  function rsDivisor(degree) {
+    var result = [], i, j;
+    for (i = 0; i < degree - 1; i++) { result.push(0); }
+    result.push(1);
+    var root = 1;
+    for (i = 0; i < degree; i++) {
+      for (j = 0; j < result.length; j++) {
+        result[j] = gfMul(result[j], root);
+        if (j + 1 < result.length) { result[j] ^= result[j + 1]; }
+      }
+      root = gfMul(root, 0x02);
+    }
+    return result;
+  }
+  function rsRemainder(data, divisor) {
+    var result = [], i, k;
+    for (i = 0; i < divisor.length; i++) { result.push(0); }
+    for (k = 0; k < data.length; k++) {
+      var factor = data[k] ^ result.shift();
+      result.push(0);
+      for (i = 0; i < divisor.length; i++) { result[i] ^= gfMul(divisor[i], factor); }
+    }
+    return result;
+  }
+
+  function alignmentPositions(ver) {
+    if (ver === 1) { return []; }
+    var size = ver * 4 + 17;
+    var numAlign = Math.floor(ver / 7) + 2;
+    var step = (ver === 32) ? 26 : Math.ceil((ver * 4 + 4) / (numAlign * 2 - 2)) * 2;
+    var result = [6];
+    for (var pos = size - 7; result.length < numAlign; pos -= step) { result.splice(1, 0, pos); }
+    return result;
+  }
+
+  function encode(text) {
+    var ecl = LEVEL_M;
+    var bytes = utf8Bytes(text);
+    var ver, ccBits;
+    for (ver = 1; ver <= 40; ver++) {
+      ccBits = ver < 10 ? 8 : 16;
+      if (4 + ccBits + bytes.length * 8 <= numDataCodewords(ver, ecl) * 8) { break; }
+    }
+    if (ver > 40) { throw new Error("too long"); }
+
+    // Data bits: mode, length, bytes, terminator, padding.
+    var bb = [];
+    function append(val, len) { for (var i = len - 1; i >= 0; i--) { bb.push((val >>> i) & 1); } }
+    append(4, 4);
+    append(bytes.length, ccBits);
+    for (var b = 0; b < bytes.length; b++) { append(bytes[b], 8); }
+    var capBits = numDataCodewords(ver, ecl) * 8;
+    append(0, Math.min(4, capBits - bb.length));
+    append(0, (8 - bb.length % 8) % 8);
+    for (var pad = 0xEC; bb.length < capBits; pad ^= 0xEC ^ 0x11) { append(pad, 8); }
+    var data = [];
+    for (var d = 0; d < bb.length; d += 8) {
+      var v = 0;
+      for (var e = 0; e < 8; e++) { v = (v << 1) | bb[d + e]; }
+      data.push(v);
+    }
+
+    // Split into blocks, add error correction, interleave.
+    var numBlocks = NUM_ERROR_CORRECTION_BLOCKS[ecl][ver];
+    var blockEccLen = ECC_CODEWORDS_PER_BLOCK[ecl][ver];
+    var rawCodewords = Math.floor(numRawDataModules(ver) / 8);
+    var numShort = numBlocks - rawCodewords % numBlocks;
+    var shortLen = Math.floor(rawCodewords / numBlocks);
+    var divisor = rsDivisor(blockEccLen);
+    var blocks = [], i, j, k = 0;
+    for (i = 0; i < numBlocks; i++) {
+      var dat = data.slice(k, k + shortLen - blockEccLen + (i < numShort ? 0 : 1));
+      k += dat.length;
+      var ecc = rsRemainder(dat, divisor);
+      if (i < numShort) { dat.push(0); }
+      blocks.push(dat.concat(ecc));
+    }
+    var codewords = [];
+    for (i = 0; i < blocks[0].length; i++) {
+      for (j = 0; j < blocks.length; j++) {
+        if (i !== shortLen - blockEccLen || j >= numShort) { codewords.push(blocks[j][i]); }
+      }
+    }
+
+    // The grid.
+    var size = ver * 4 + 17;
+    var modules = [], isFunction = [];
+    for (i = 0; i < size; i++) {
+      modules.push([]); isFunction.push([]);
+      for (j = 0; j < size; j++) { modules[i].push(false); isFunction[i].push(false); }
+    }
+    function setF(x, y, dark) { modules[y][x] = dark; isFunction[y][x] = true; }
+    function finder(x, y) {
+      for (var dy = -4; dy <= 4; dy++) {
+        for (var dx = -4; dx <= 4; dx++) {
+          var dist = Math.max(Math.abs(dx), Math.abs(dy)), xx = x + dx, yy = y + dy;
+          if (xx >= 0 && xx < size && yy >= 0 && yy < size) { setF(xx, yy, dist !== 2 && dist !== 4); }
+        }
+      }
+    }
+    function alignment(x, y) {
+      for (var dy = -2; dy <= 2; dy++) {
+        for (var dx = -2; dx <= 2; dx++) { setF(x + dx, y + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }
+      }
+    }
+    function formatBits(mask) {
+      var dataBits = FORMAT_LEVEL_BITS[ecl] << 3 | mask, rem = dataBits, n;
+      for (n = 0; n < 10; n++) { rem = (rem << 1) ^ ((rem >>> 9) * 0x537); }
+      var bits = (dataBits << 10 | rem) ^ 0x5412;
+      for (n = 0; n <= 5; n++) { setF(8, n, bit(bits, n)); }
+      setF(8, 7, bit(bits, 6));
+      setF(8, 8, bit(bits, 7));
+      setF(7, 8, bit(bits, 8));
+      for (n = 9; n < 15; n++) { setF(14 - n, 8, bit(bits, n)); }
+      for (n = 0; n < 8; n++) { setF(size - 1 - n, 8, bit(bits, n)); }
+      for (n = 8; n < 15; n++) { setF(8, size - 15 + n, bit(bits, n)); }
+      setF(8, size - 8, true);
+    }
+    function versionBits() {
+      if (ver < 7) { return; }
+      var rem = ver, n;
+      for (n = 0; n < 12; n++) { rem = (rem << 1) ^ ((rem >>> 11) * 0x1F25); }
+      var bits = ver << 12 | rem;
+      for (n = 0; n < 18; n++) {
+        var on = bit(bits, n), a = size - 11 + n % 3, c = Math.floor(n / 3);
+        setF(a, c, on);
+        setF(c, a, on);
+      }
+    }
+
+    for (i = 0; i < size; i++) { setF(6, i, i % 2 === 0); setF(i, 6, i % 2 === 0); }
+    finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+    var pos = alignmentPositions(ver), n = pos.length;
+    for (i = 0; i < n; i++) {
+      for (j = 0; j < n; j++) {
+        if (!((i === 0 && j === 0) || (i === 0 && j === n - 1) || (i === n - 1 && j === 0))) { alignment(pos[i], pos[j]); }
+      }
+    }
+    formatBits(0);
+    versionBits();
+
+    // Codewords in the zigzag order.
+    var bitIndex = 0;
+    for (var right = size - 1; right >= 1; right -= 2) {
+      if (right === 6) { right = 5; }
+      for (var vert = 0; vert < size; vert++) {
+        for (j = 0; j < 2; j++) {
+          var x = right - j, upward = ((right + 1) & 2) === 0, y = upward ? size - 1 - vert : vert;
+          if (!isFunction[y][x] && bitIndex < codewords.length * 8) {
+            modules[y][x] = bit(codewords[bitIndex >>> 3], 7 - (bitIndex & 7));
+            bitIndex++;
+          }
+        }
+      }
+    }
+
+    function applyMask(mask) {
+      for (var yy = 0; yy < size; yy++) {
+        for (var xx = 0; xx < size; xx++) {
+          var inv;
+          switch (mask) {
+            case 0: inv = (xx + yy) % 2 === 0; break;
+            case 1: inv = yy % 2 === 0; break;
+            case 2: inv = xx % 3 === 0; break;
+            case 3: inv = (xx + yy) % 3 === 0; break;
+            case 4: inv = (Math.floor(xx / 3) + Math.floor(yy / 2)) % 2 === 0; break;
+            case 5: inv = xx * yy % 2 + xx * yy % 3 === 0; break;
+            case 6: inv = (xx * yy % 2 + xx * yy % 3) % 2 === 0; break;
+            default: inv = ((xx + yy) % 2 + xx * yy % 3) % 2 === 0;
+          }
+          if (!isFunction[yy][xx] && inv) { modules[yy][xx] = !modules[yy][xx]; }
+        }
+      }
+    }
+    function line(getter) {
+      var out = [];
+      for (var t = 0; t < size; t++) { out.push(getter(t)); }
+      return out;
+    }
+    function runPenalty(cells) {
+      var p = 0, run = 1;
+      for (var t = 1; t <= cells.length; t++) {
+        if (t < cells.length && cells[t] === cells[t - 1]) { run++; } else {
+          if (run >= 5) { p += 3 + (run - 5); }
+          run = 1;
+        }
+      }
+      return p;
+    }
+    function finderLikePenalty(cells) {
+      var padded = [false, false, false, false].concat(cells, [false, false, false, false]);
+      var a = [1, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0], r = [0, 0, 0, 0, 1, 0, 1, 1, 1, 0, 1], p = 0;
+      for (var t = 0; t + 11 <= padded.length; t++) {
+        var ma = true, mr = true;
+        for (var u = 0; u < 11; u++) {
+          var c = padded[t + u] ? 1 : 0;
+          if (c !== a[u]) { ma = false; }
+          if (c !== r[u]) { mr = false; }
+        }
+        if (ma) { p += 40; }
+        if (mr) { p += 40; }
+      }
+      return p;
+    }
+    function penalty() {
+      var p = 0, dark = 0, yy, xx;
+      for (yy = 0; yy < size; yy++) {
+        var row = modules[yy];
+        var col = line(function (t) { return modules[t][yy]; });
+        p += runPenalty(row) + runPenalty(col) + finderLikePenalty(row) + finderLikePenalty(col);
+      }
+      for (yy = 0; yy < size; yy++) {
+        for (xx = 0; xx < size; xx++) {
+          if (modules[yy][xx]) { dark++; }
+          if (yy + 1 < size && xx + 1 < size) {
+            var c0 = modules[yy][xx];
+            if (c0 === modules[yy][xx + 1] && c0 === modules[yy + 1][xx] && c0 === modules[yy + 1][xx + 1]) { p += 3; }
+          }
+        }
+      }
+      var total = size * size;
+      p += (Math.ceil(Math.abs(dark * 20 - total * 10) / total) - 1) * 10;
+      return p;
+    }
+    var best = 0, bestScore = Infinity;
+    for (var m = 0; m < 8; m++) {
+      applyMask(m); formatBits(m);
+      var score = penalty();
+      if (score < bestScore) { best = m; bestScore = score; }
+      applyMask(m);
+    }
+    applyMask(best); formatBits(best);
+
+    return { version: ver, mask: best, size: size, modules: modules };
+  }
+
+  return {
+    encode: encode,
+    ECC_CODEWORDS_PER_BLOCK: ECC_CODEWORDS_PER_BLOCK,
+    NUM_ERROR_CORRECTION_BLOCKS: NUM_ERROR_CORRECTION_BLOCKS
+  };
+})();
+
+// The same list as Cities.kt in the app; CitiesTest checks they match.
+var CITIES = [
+  ["Agra", "India", 27.1767, 78.0081],
+  ["Ahmedabad", "India", 23.0225, 72.5714],
+  ["Amritsar", "India", 31.634, 74.8723],
+  ["Bengaluru", "India", 12.9716, 77.5946],
+  ["Bhopal", "India", 23.2599, 77.4126],
+  ["Bhubaneswar", "India", 20.2961, 85.8245],
+  ["Chandigarh", "India", 30.7333, 76.7794],
+  ["Chennai", "India", 13.0827, 80.2707],
+  ["Coimbatore", "India", 11.0168, 76.9558],
+  ["Dehradun", "India", 30.3165, 78.0322],
+  ["Delhi", "India", 28.6139, 77.209],
+  ["Goa (Panaji)", "India", 15.4909, 73.8278],
+  ["Guwahati", "India", 26.1445, 91.7362],
+  ["Hyderabad", "India", 17.385, 78.4867],
+  ["Indore", "India", 22.7196, 75.8577],
+  ["Jaipur", "India", 26.9124, 75.7873],
+  ["Kochi", "India", 9.9312, 76.2673],
+  ["Kolkata", "India", 22.5726, 88.3639],
+  ["Lucknow", "India", 26.8467, 80.9462],
+  ["Madurai", "India", 9.9252, 78.1198],
+  ["Mangaluru", "India", 12.9141, 74.856],
+  ["Mumbai", "India", 19.076, 72.8777],
+  ["Mysuru", "India", 12.2958, 76.6394],
+  ["Nagpur", "India", 21.1458, 79.0882],
+  ["Patna", "India", 25.5941, 85.1376],
+  ["Puducherry", "India", 11.9416, 79.8083],
+  ["Pune", "India", 18.5204, 73.8567],
+  ["Surat", "India", 21.1702, 72.8311],
+  ["Thiruvananthapuram", "India", 8.5241, 76.9366],
+  ["Vadodara", "India", 22.3072, 73.1812],
+  ["Varanasi", "India", 25.3176, 82.9739],
+  ["Visakhapatnam", "India", 17.6868, 83.2185],
+  ["Colombo", "Sri Lanka", 6.9271, 79.8612],
+  ["Dhaka", "Bangladesh", 23.8103, 90.4125],
+  ["Kathmandu", "Nepal", 27.7172, 85.324],
+  ["Karachi", "Pakistan", 24.8607, 67.0011],
+  ["Dubai", "United Arab Emirates", 25.2048, 55.2708],
+  ["Abu Dhabi", "United Arab Emirates", 24.4539, 54.3773],
+  ["Doha", "Qatar", 25.2854, 51.531],
+  ["Muscat", "Oman", 23.588, 58.3829],
+  ["Riyadh", "Saudi Arabia", 24.7136, 46.6753],
+  ["Singapore", "Singapore", 1.3521, 103.8198],
+  ["Kuala Lumpur", "Malaysia", 3.139, 101.6869],
+  ["Bangkok", "Thailand", 13.7563, 100.5018],
+  ["Jakarta", "Indonesia", -6.2088, 106.8456],
+  ["Manila", "Philippines", 14.5995, 120.9842],
+  ["Hong Kong", "China", 22.3193, 114.1694],
+  ["Shanghai", "China", 31.2304, 121.4737],
+  ["Beijing", "China", 39.9042, 116.4074],
+  ["Seoul", "South Korea", 37.5665, 126.978],
+  ["Tokyo", "Japan", 35.6762, 139.6503],
+  ["Sydney", "Australia", -33.8688, 151.2093],
+  ["Melbourne", "Australia", -37.8136, 144.9631],
+  ["Perth", "Australia", -31.9505, 115.8605],
+  ["Auckland", "New Zealand", -36.8485, 174.7633],
+  ["Nairobi", "Kenya", -1.2921, 36.8219],
+  ["Johannesburg", "South Africa", -26.2041, 28.0473],
+  ["Cape Town", "South Africa", -33.9249, 18.4241],
+  ["Cairo", "Egypt", 30.0444, 31.2357],
+  ["Lagos", "Nigeria", 6.5244, 3.3792],
+  ["Istanbul", "Turkey", 41.0082, 28.9784],
+  ["Moscow", "Russia", 55.7558, 37.6173],
+  ["London", "United Kingdom", 51.5074, -0.1278],
+  ["Manchester", "United Kingdom", 53.4808, -2.2426],
+  ["Edinburgh", "United Kingdom", 55.9533, -3.1883],
+  ["Dublin", "Ireland", 53.3498, -6.2603],
+  ["Paris", "France", 48.8566, 2.3522],
+  ["Amsterdam", "Netherlands", 52.3676, 4.9041],
+  ["Brussels", "Belgium", 50.8503, 4.3517],
+  ["Berlin", "Germany", 52.52, 13.405],
+  ["Munich", "Germany", 48.1351, 11.582],
+  ["Frankfurt", "Germany", 50.1109, 8.6821],
+  ["Zurich", "Switzerland", 47.3769, 8.5417],
+  ["Vienna", "Austria", 48.2082, 16.3738],
+  ["Stockholm", "Sweden", 59.3293, 18.0686],
+  ["Oslo", "Norway", 59.9139, 10.7522],
+  ["Copenhagen", "Denmark", 55.6761, 12.5683],
+  ["Helsinki", "Finland", 60.1699, 24.9384],
+  ["Madrid", "Spain", 40.4168, -3.7038],
+  ["Barcelona", "Spain", 41.3874, 2.1686],
+  ["Lisbon", "Portugal", 38.7223, -9.1393],
+  ["Rome", "Italy", 41.9028, 12.4964],
+  ["Milan", "Italy", 45.4642, 9.19],
+  ["Athens", "Greece", 37.9838, 23.7275],
+  ["Warsaw", "Poland", 52.2297, 21.0122],
+  ["New York", "United States", 40.7128, -74.006],
+  ["Boston", "United States", 42.3601, -71.0589],
+  ["Washington", "United States", 38.9072, -77.0369],
+  ["Chicago", "United States", 41.8781, -87.6298],
+  ["Atlanta", "United States", 33.749, -84.388],
+  ["Miami", "United States", 25.7617, -80.1918],
+  ["Dallas", "United States", 32.7767, -96.797],
+  ["Houston", "United States", 29.7604, -95.3698],
+  ["Denver", "United States", 39.7392, -104.9903],
+  ["Phoenix", "United States", 33.4484, -112.074],
+  ["Los Angeles", "United States", 34.0522, -118.2437],
+  ["San Francisco", "United States", 37.7749, -122.4194],
+  ["San Jose", "United States", 37.3382, -121.8863],
+  ["Seattle", "United States", 47.6062, -122.3321],
+  ["Toronto", "Canada", 43.6532, -79.3832],
+  ["Vancouver", "Canada", 49.2827, -123.1207],
+  ["Montreal", "Canada", 45.5017, -73.5673],
+  ["Mexico City", "Mexico", 19.4326, -99.1332],
+  ["São Paulo", "Brazil", -23.5505, -46.6333],
+  ["Rio de Janeiro", "Brazil", -22.9068, -43.1729],
+  ["Buenos Aires", "Argentina", -34.6037, -58.3816],
+  ["Santiago", "Chile", -33.4489, -70.6693],
+  ["Lima", "Peru", -12.0464, -77.0428],
+  ["Bogotá", "Colombia", 4.711, -74.0721]
+];
+
+var Setup = (function () {
+  "use strict";
+  var FOLD = { "á": "a", "à": "a", "â": "a", "ä": "a", "ã": "a", "å": "a", "é": "e", "è": "e", "ê": "e", "ë": "e",
+    "í": "i", "ì": "i", "î": "i", "ï": "i", "ó": "o", "ò": "o", "ô": "o", "ö": "o", "õ": "o",
+    "ú": "u", "ù": "u", "û": "u", "ü": "u", "ç": "c", "ñ": "n" };
+  function fold(s) {
+    var low = s.toLowerCase(), out = "";
+    for (var i = 0; i < low.length; i++) { out += FOLD[low.charAt(i)] || low.charAt(i); }
+    return out;
+  }
+  // Same order as Cities.search in the app: names starting with it, names containing it, then countries.
+  function search(query, max) {
+    var q = fold(query.replace(/^\s+|\s+$/g, "")), starts = [], contains = [], region = [], i;
+    if (!q) { return []; }
+    for (i = 0; i < CITIES.length; i++) {
+      var n = fold(CITIES[i][0]);
+      if (n.indexOf(q) === 0) { starts.push(CITIES[i]); } else if (n.indexOf(q) > 0) { contains.push(CITIES[i]); } else if (fold(CITIES[i][1]).indexOf(q) === 0) { region.push(CITIES[i]); }
+    }
+    return starts.concat(contains, region).slice(0, max || 8);
+  }
+  // The same check as the app: https, calendar.google.com, a /calendar/ical/… .ics path, nothing else in the authority.
+  function isCalendarUrl(s) {
+    var m = /^https:\/\/calendar\.google\.com(:443)?(\/calendar\/ical\/[^?#\s]*\.ics)(\?[^#\s]*)?(#\S*)?$/i.exec(s);
+    return !!m;
+  }
+  function round4(v) { return Math.round(v * 10000) / 10000; }
+  // The payload, in the order the app writes it.
+  function payload(ical, loc) {
+    var o = { v: 1 };
+    if (ical) { o.ical = ical; }
+    if (loc) {
+      o.lat = round4(loc.lat);
+      o.lon = round4(loc.lon);
+      if (loc.place) { o.place = loc.place; }
+    }
+    return JSON.stringify(o);
+  }
+  return { fold: fold, search: search, isCalendarUrl: isCalendarUrl, payload: payload };
+})();
+
+if (typeof document !== "undefined") {
+  (function () {
+    "use strict";
+    function $(id) { return document.getElementById(id); }
+    var chosen = null, resultItems = [], active = -1;
+
+    $("show").onchange = function () { $("ical").type = this.checked ? "text" : "password"; };
+
+    function showResults() {
+      var list = Setup.search($("city").value, 8), ul = $("results");
+      ul.innerHTML = "";
+      resultItems = list;
+      active = -1;
+      for (var i = 0; i < list.length; i++) {
+        var li = document.createElement("li");
+        li.textContent = list[i][0] + ", " + list[i][1];
+        li.setAttribute("data-i", String(i));
+        li.onclick = function () { pick(resultItems[parseInt(this.getAttribute("data-i"), 10)]); };
+        ul.appendChild(li);
+      }
+    }
+    function pick(c) {
+      chosen = { lat: c[2], lon: c[3], place: c[0] };
+      $("city").value = c[0] + ", " + c[1];
+      $("results").innerHTML = "";
+      $("chosen").textContent = c[0] + ": " + c[2] + ", " + c[3];
+      $("lat").value = ""; $("lon").value = ""; $("place").value = "";
+      $("locErr").textContent = "";
+    }
+    $("city").oninput = function () { chosen = null; $("chosen").textContent = ""; showResults(); };
+    $("city").onkeydown = function (e) {
+      var items = $("results").children;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        if (!items.length) { return; }
+        active = (active + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length;
+        for (var i = 0; i < items.length; i++) { items[i].className = i === active ? "on" : ""; }
+        e.preventDefault();
+      } else if (e.key === "Enter" && resultItems.length) {
+        pick(resultItems[active < 0 ? 0 : active]);
+        e.preventDefault();
+      }
+    };
+
+    function location() {
+      var lat = $("lat").value.replace(/\s/g, ""), lon = $("lon").value.replace(/\s/g, "");
+      if (lat || lon) {
+        var a = parseFloat(lat), b = parseFloat(lon);
+        if (!/^-?\d+(\.\d+)?$/.test(lat) || !/^-?\d+(\.\d+)?$/.test(lon) || a < -90 || a > 90 || b < -180 || b > 180) {
+          return { error: "Latitude goes from -90 to 90 and longitude from -180 to 180, like 12.9716 and 77.5946." };
+        }
+        return { lat: a, lon: b, place: $("place").value.replace(/^\s+|\s+$/g, "").slice(0, 80) };
+      }
+      if (chosen) { return chosen; }
+      if ($("city").value.replace(/\s/g, "")) { return { error: "Pick your city from the list, or type the latitude and longitude." }; }
+      return null;
+    }
+
+    function draw(text) {
+      var qr = ClockWallQr.encode(text), quiet = 4, n = qr.size + quiet * 2;
+      var scale = Math.max(4, Math.floor(380 / n)), canvas = $("qr");
+      canvas.width = canvas.height = n * scale;
+      var g = canvas.getContext("2d");
+      g.fillStyle = "#ffffff";
+      g.fillRect(0, 0, canvas.width, canvas.height);
+      g.fillStyle = "#000000";
+      for (var y = 0; y < qr.size; y++) {
+        for (var x = 0; x < qr.size; x++) {
+          if (qr.modules[y][x]) { g.fillRect((x + quiet) * scale, (y + quiet) * scale, scale, scale); }
+        }
+      }
+      canvas.hidden = false;
+    }
+
+    $("make").onclick = function () {
+      var ical = $("ical").value.replace(/^\s+|\s+$/g, ""), loc = location(), ok = true;
+      $("icalErr").textContent = ""; $("locErr").textContent = "";
+      if (ical && !Setup.isCalendarUrl(ical)) {
+        $("icalErr").textContent = "That isn't a Google Calendar secret address. It starts with https://calendar.google.com/calendar/ical/ and ends with .ics.";
+        ok = false;
+      }
+      if (loc && loc.error) { $("locErr").textContent = loc.error; ok = false; }
+      if (ok && !ical && !loc) { $("icalErr").textContent = "Add your calendar address, your location, or both."; ok = false; }
+      if (!ok) { return; }
+      try {
+        draw(Setup.payload(ical, loc));
+      } catch (err) {
+        $("icalErr").textContent = "That's too long to fit in a QR code.";
+        return;
+      }
+      $("qrhint").textContent = ical && loc ? "Calendar and location" : ical ? "Calendar only" : "Location only";
+      $("warn").hidden = !ical;
+    };
+
+    $("clear").onclick = function () {
+      $("ical").value = ""; $("city").value = ""; $("lat").value = ""; $("lon").value = ""; $("place").value = "";
+      $("results").innerHTML = ""; $("chosen").textContent = ""; $("icalErr").textContent = ""; $("locErr").textContent = "";
+      chosen = null;
+      var c = $("qr");
+      c.width = c.height = 1;
+      c.hidden = true;
+      $("qrhint").textContent = "Your QR code appears here.";
+      $("warn").hidden = true;
+    };
+  })();
+}
+</script>
+</body>
+</html>

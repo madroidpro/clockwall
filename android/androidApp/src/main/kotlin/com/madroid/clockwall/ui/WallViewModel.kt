@@ -110,6 +110,15 @@ class WallViewModel(app: Application) : AndroidViewModel(app) {
         if (url.isNullOrBlank()) graph.reload() else graph.syncQuietly(force = true)
     }
 
+    /** Saves what a setup QR code holds: the calendar link (encrypted), the location, or both. */
+    fun applySetup(p: com.madroid.clockwall.setup.SetupPayload) = viewModelScope.launch {
+        p.calendarUrl?.let { graph.secrets.setCalendarUrl(it) }
+        p.location?.let { loc -> graph.settings.update { it.copy(location = loc) } }
+        graph.syncQuietly(force = true)
+    }
+
+    fun finishSetup() = viewModelScope.launch { graph.settings.update { it.copy(setupDone = true) } }
+
     /** Night mode for 10 seconds, to try it out. */
     fun previewNight() = viewModelScope.launch {
         preview.value = true

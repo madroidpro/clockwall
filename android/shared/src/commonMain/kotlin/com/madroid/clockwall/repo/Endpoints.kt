@@ -48,7 +48,7 @@ object Endpoints {
             "&hourly=pm2_5,pm10&past_days=1&forecast_days=1&timezone=auto"
 
     /** Coordinates to 4 decimal places (about 11 m), which is plenty for a forecast. */
-    private fun coord(v: Double): String {
+    fun coord(v: Double): String {
         val scaled = kotlin.math.round(v * 10_000).toLong()
         val sign = if (scaled < 0) "-" else ""
         val a = kotlin.math.abs(scaled)

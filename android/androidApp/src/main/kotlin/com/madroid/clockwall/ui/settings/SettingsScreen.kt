@@ -66,6 +66,8 @@ import com.madroid.clockwall.ui.scenes.Scenes
 import com.madroid.clockwall.ui.theme.Inter
 import com.madroid.clockwall.ui.wall.tap
 
+import com.madroid.clockwall.ui.common.*
+import com.madroid.clockwall.ui.common.LocationPicker
 /** Settings actions that reach beyond the settings themselves. */
 interface SettingsCallbacks {
     fun back()
@@ -75,6 +77,8 @@ interface SettingsCallbacks {
     fun previewNight()
     fun pickPhotoFolder()
     fun openLicenses()
+    /** Opens the camera to read a code from android/setup-qr/index.html. */
+    fun scanQr()
 }
 
 enum class Section(val title: String, val sub: String) {
@@ -86,35 +90,6 @@ enum class Section(val title: String, val sub: String) {
     WEATHER("Weather", "Forecast, rain alert and air quality for your area"),
     PHOTOS("Photos", "Your pictures, or the built-in scenes"),
     ABOUT("About", "Version, data sources and privacy"),
-}
-
-// Colours and sizes from the Android screens in docs/designs (drawn at 1280×800).
-private object C {
-    val bg = Color(0xFF0F1A22)
-    val nav = Color(0xFF0B141A)
-    val navOn = Color(0xFF1F3340)
-    val text = Color(0xFFF2F6F7)
-    val navText = Color(0xFFC9D6DB)
-    val muted = Color(0xFF8FA7B0)
-    val mint = Color(0xFFA8D8CC)
-    val onMint = Color(0xFF10201C)
-    val line = Color(0xFF22323D)
-    val ring = Color(0xFF4B6577)
-    val error = Color(0xFFFFB4A3)
-}
-
-/** Design pixels at 1280 wide, scaled to this screen. */
-private class Px(val k: Float, val density: androidx.compose.ui.unit.Density) {
-    fun dp(v: Int): Dp = (v * k).dp
-    fun sp(v: Int): TextUnit = with(density) { (v * k).dp.toSp() }
-}
-
-private val LocalPx = staticCompositionLocalOf<Px> { error("no Px") }
-
-@Composable
-private fun style(size: Int, color: Color = C.text, weight: FontWeight = FontWeight.Normal, mono: Boolean = false): TextStyle {
-    val px = LocalPx.current
-    return TextStyle(fontFamily = if (mono) FontFamily.Monospace else Inter, fontSize = px.sp(size), color = color, fontWeight = weight, lineHeight = px.sp((size * 1.4f).toInt()))
 }
 
 @Composable
@@ -159,114 +134,6 @@ fun SettingsScreen(s: WallState, syncing: Boolean, cb: SettingsCallbacks, initia
             }
         }
     }
-}
-
-// ---------- building blocks ----------
-
-@Composable
-private fun Button(label: String, primary: Boolean = true, small: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
-    val px = LocalPx.current
-    val shape = RoundedCornerShape(px.dp(12))
-    val base = Modifier.clip(shape).alpha(if (enabled) 1f else 0.5f)
-    val m = if (primary) base.background(C.mint) else base.border(1.dp, C.ring, shape)
-    BasicText(
-        label,
-        m.tap { if (enabled) onClick() }.padding(horizontal = px.dp(if (small) 16 else 28), vertical = px.dp(if (small) 8 else 14)),
-        style(if (small) 18 else 20, if (primary) C.onMint else C.text, if (primary) FontWeight.Medium else FontWeight.Normal),
-    )
-}
-
-@Composable
-private fun Radio(on: Boolean) {
-    val px = LocalPx.current
-    Box(Modifier.size(px.dp(26)).border(2.dp, if (on) C.mint else C.ring, CircleShape), contentAlignment = Alignment.Center) {
-        if (on) Box(Modifier.size(px.dp(12)).clip(CircleShape).background(C.mint))
-    }
-}
-
-/** A choice with a radio ring, a title and an explanation, as the display-mode rows in the design. */
-@Composable
-private fun ChoiceRow(title: String, detail: String?, on: Boolean, enabled: Boolean = true, onClick: () -> Unit, extra: @Composable ColumnScope.() -> Unit = {}) {
-    val px = LocalPx.current
-    Row(
-        Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.65f).tap { if (enabled) onClick() }.padding(vertical = px.dp(18)),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Radio(on)
-        Column(Modifier.weight(1f).padding(start = px.dp(18))) {
-            BasicText(title, style = style(22))
-            if (detail != null) BasicText(detail, Modifier.padding(top = px.dp(4)), style(17, C.muted))
-            extra()
-        }
-    }
-    Divider()
-}
-
-@Composable
-private fun Divider() = Box(Modifier.fillMaxWidth().height(1.dp).background(C.line))
-
-@Composable
-private fun Switch(on: Boolean) {
-    val px = LocalPx.current
-    Box(
-        Modifier.width(px.dp(52)).height(px.dp(30)).clip(RoundedCornerShape(50)).background(if (on) C.mint else C.ring).padding(px.dp(3)),
-        contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
-    ) { Box(Modifier.size(px.dp(24)).clip(CircleShape).background(if (on) C.onMint else C.navText)) }
-}
-
-@Composable
-private fun ToggleRow(title: String, detail: String? = null, on: Boolean, onChange: (Boolean) -> Unit) {
-    val px = LocalPx.current
-    Row(Modifier.fillMaxWidth().tap { onChange(!on) }.padding(vertical = px.dp(18)), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            BasicText(title, style = style(22))
-            if (detail != null) BasicText(detail, Modifier.padding(top = px.dp(4)), style(17, C.muted))
-        }
-        Switch(on)
-    }
-    Divider()
-}
-
-/** A row with a value and − / + buttons, for hours and intervals. */
-@Composable
-private fun StepRow(title: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
-    val px = LocalPx.current
-    Row(Modifier.fillMaxWidth().padding(vertical = px.dp(14)), verticalAlignment = Alignment.CenterVertically) {
-        BasicText(title, Modifier.weight(1f), style(22))
-        Button("−", primary = false, small = true, onClick = onMinus)
-        BasicText(value, Modifier.width(px.dp(150)), style(20).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center))
-        Button("+", primary = false, small = true, onClick = onPlus)
-    }
-    Divider()
-}
-
-@Composable
-private fun Note(text: String, mono: String? = null) {
-    val px = LocalPx.current
-    Column(Modifier.padding(top = px.dp(12)).fillMaxWidth().clip(RoundedCornerShape(px.dp(12))).background(C.nav).padding(horizontal = px.dp(16), vertical = px.dp(14))) {
-        BasicText(text, style = style(16, C.navText))
-        if (mono != null) BasicText(mono, Modifier.padding(top = px.dp(4)), style(15, C.mint, mono = true))
-    }
-}
-
-@Composable
-private fun Field(state: TextFieldState, hint: String, secret: Boolean = false, keyboard: KeyboardType = KeyboardType.Text) {
-    val px = LocalPx.current
-    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(px.dp(12))).border(1.dp, C.ring, RoundedCornerShape(px.dp(12))).padding(horizontal = px.dp(16), vertical = px.dp(14))) {
-        if (state.text.isEmpty()) BasicText(hint, style = style(18, C.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        val options = KeyboardOptions(keyboardType = keyboard, autoCorrectEnabled = false)
-        if (secret) {
-            BasicSecureTextField(state, Modifier.fillMaxWidth(), textStyle = style(18), cursorBrush = SolidColor(C.mint), keyboardOptions = options)
-        } else {
-            BasicTextField(state, Modifier.fillMaxWidth(), textStyle = style(18), lineLimits = TextFieldLineLimits.SingleLine, cursorBrush = SolidColor(C.mint), keyboardOptions = options)
-        }
-    }
-}
-
-@Composable
-private fun Status(text: String) {
-    val px = LocalPx.current
-    BasicText(text, Modifier.padding(vertical = px.dp(12)), style(17, C.muted))
 }
 
 // ---------- sections ----------
@@ -352,6 +219,7 @@ private fun CalendarSection(s: WallState, syncing: Boolean, cb: SettingsCallback
             } else { cb.setCalendarUrl(t); entry.clearText() }
         }
         if (s.status.hasCalendarUrl) Button("Remove", primary = false) { cb.setCalendarUrl(null); entry.clearText() }
+        Button("Scan a QR code", primary = false, onClick = cb::scanQr)
     }
     Note("The address is a secret: anyone with it can read your calendar. It stays on this tablet, is never shown again, and is used only to download the calendar from calendar.google.com.")
 
@@ -379,18 +247,20 @@ private fun WeatherSection(s: WallState, cb: SettingsCallbacks) {
     Status(s.status.weather)
     Status(s.status.air)
     BasicText("Location", Modifier.padding(top = px.dp(18), bottom = px.dp(8)), style(22))
-    val entry = remember(st.location) { TextFieldState(st.location?.let(SettingsStore::formatLocation) ?: "") }
-    var error by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(entry) { snapshotFlow { entry.text }.collect { error = null } }
-    Field(entry, "Latitude, longitude, place  e.g.  12.9716, 77.5946, Bengaluru")
-    error?.let { BasicText(it, Modifier.padding(top = px.dp(8)), style(16, C.error)) }
-    Row(Modifier.padding(top = px.dp(12)), horizontalArrangement = Arrangement.spacedBy(px.dp(12))) {
-        Button("Save", enabled = entry.text.isNotBlank()) {
-            val loc = SettingsStore.parseLocation(entry.text.toString())
-            if (loc == null) error = "Type it as latitude, longitude and a name, like 12.9716, 77.5946, Bengaluru."
-            else cb.update { it.copy(location = loc) }
+    val loc = st.location
+    var changing by remember(loc) { mutableStateOf(loc == null) }
+    if (loc != null && !changing) {
+        BasicText("${loc.place.ifEmpty { "Your location" }} (${Endpoints.coord(loc.latitude)}, ${Endpoints.coord(loc.longitude)})", style = style(20))
+        Row(Modifier.padding(top = px.dp(12)), horizontalArrangement = Arrangement.spacedBy(px.dp(12))) {
+            Button("Change", primary = false) { changing = true }
+            Button("Clear", primary = false) { cb.update { it.copy(location = null) } }
         }
-        if (st.location != null) Button("Clear", primary = false) { cb.update { it.copy(location = null) } }
+    } else {
+        LocationPicker(onPick = { picked -> cb.update { it.copy(location = picked) } })
+        Row(Modifier.padding(top = px.dp(12)), horizontalArrangement = Arrangement.spacedBy(px.dp(12))) {
+            Button("Scan a QR code", primary = false, onClick = cb::scanQr)
+            if (loc != null) Button("Keep ${loc.place.ifEmpty { "the current one" }}", primary = false) { changing = false }
+        }
     }
     Note("Only the location, rounded to about 10 metres, is sent to api.open-meteo.com and air-quality-api.open-meteo.com. It also sets sunrise and sunset for the scenes when there's no forecast.")
 }
