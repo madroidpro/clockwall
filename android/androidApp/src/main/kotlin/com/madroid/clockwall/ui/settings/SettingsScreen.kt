@@ -273,7 +273,7 @@ private fun CalendarSection(s: WallState, syncing: Boolean, cb: SettingsCallback
     Note("The address is a secret: anyone with it can read your calendar. It stays on this tablet, is never shown again, and is used only to download the calendar from calendar.google.com.")
 
     BasicText("Countdowns", Modifier.padding(top = px.dp(28)), style(22))
-    ChoiceRow("Events marked with *", "Start a title with * in Google Calendar, like *Amma's birthday. The * isn't shown on the wall.", st.countdownMode == CountdownMode.MARK, onClick = { cb.update { it.copy(countdownMode = CountdownMode.MARK) } })
+    ChoiceRow("Events marked with *", "Start a title with * in Google Calendar, like *Gran's birthday. The * isn't shown on the wall.", st.countdownMode == CountdownMode.MARK, onClick = { cb.update { it.copy(countdownMode = CountdownMode.MARK) } })
     ChoiceRow("All all-day events", null, st.countdownMode == CountdownMode.ALL_DAY, onClick = { cb.update { it.copy(countdownMode = CountdownMode.ALL_DAY) } })
     ChoiceRow("Nothing (off)", null, st.countdownMode == CountdownMode.OFF, onClick = { cb.update { it.copy(countdownMode = CountdownMode.OFF) } })
     Note("Countdowns look up to 90 days ahead.")
