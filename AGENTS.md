@@ -9,6 +9,8 @@ ClockWall is a wall clock and dashboard that runs fully on one Windows 10 or 11 
 - `ClockWall/clock-wall.html` is a single self-contained page: HTML, CSS and JS in one file, with no build step and no dependencies.
 - `ClockWall/update-calendar.ps1` is run by Windows Task Scheduler. It writes data files (`calendar.js`, `weather.js`, `air.js`, `battery.js`) next to the page, and the page loads them with `<script src>`.
 
+There is also an Android version in `android/`, a Kotlin app that follows the same rules. The hard constraints below are for the web version; the Android ones are in [Android version](#android-version-android). The security rules at the end apply to both.
+
 ## Hard constraints (do not break these)
 
 1. **ES5 only in `clock-wall.html`.** ClockWall runs on any Windows 10 or 11 device, but it must keep working in the oldest browser it supports: EdgeHTML 15, the Edge that ships with Windows 10 build 15035 and early-2017 builds. That browser is what the Surface RT runs, and it's the setup ClockWall was first built and tested on. Newer browsers handle ES5 fine, so this costs nothing elsewhere. Do not use any of these:
@@ -112,13 +114,65 @@ On a normal Windows 10/11 PC the same steps work. Any modern browser is fine the
 4. **PowerShell:** keep the file ASCII. If you can, run `update-calendar.ps1 -Force -DataDir <tmp>` on Windows and inspect the generated `.js` files.
 5. Never include a real iCal URL in test data, screenshots, commits or logs.
 
+## Android version (`android/`)
+
+A Kotlin Multiplatform project: `shared/` holds all the rules (calendar, events, to-dos, weather, AQI, sky), and `androidApp/` is the Compose app with the modes, sync, photos and kiosk. Read [`android/ARCHITECTURE.md`](android/ARCHITECTURE.md) before changing it.
+
+### Hard constraints (Android)
+
+1. **`clock-wall.html` is the reference.** The Android version must show exactly what the web version shows. When a rule changes in `clock-wall.html`, port it to `shared/`, then run `node tools/web-parity/golden.js` (from `android/`) to refresh the expected results, and make `ParityTest` pass. Never edit the files under `parity/expected/` by hand.
+2. **Network:** outbound HTTPS only, and only to `calendar.google.com`, `api.open-meteo.com` and `air-quality-api.open-meteo.com`. Cleartext is blocked in the network security config. No servers, sockets or local listeners.
+3. **No dependency that phones home.** No Firebase, Google Play Services, analytics, crash reporting, ads or remote config. Setup QR decoding uses ZXing's core library, which is offline, not ML Kit. Before adding a library, check what it adds to the merged manifest and whether it makes network calls.
+4. **Manifest:** don't add a permission, an exported component or a `<queries>` entry without explaining why to the user. The current lists are in ARCHITECTURE.md section 7, which must be updated to match.
+5. **Secrets:**
+   - The iCal link is kept encrypted (`data/SecretStore.kt`). Never log it, never put it in an exception message or `toString`, and keep it out of backups.
+   - The Kiosk PIN is stored only as a salted PBKDF2 hash (`kiosk/Pin.kt`).
+   - The release signing key lives only in GitHub Actions secrets. Never commit a keystore, password or `key.properties`; `*.jks` and `*.keystore` are git-ignored.
+6. **Kiosk code stays in `kiosk/`,** so a future `play` flavour can adjust it or leave it out. Don't set `lockTaskMode` in the manifest, and don't disable the home alias while kiosk is paused: both were tried and break leaving and re-entering kiosk.
+7. **minSdk 24, landscape only.** Layout sizes stay relative to the screen, so portrait can be added later.
+
+### Android repository map
+
+```
+android/
+  ARCHITECTURE.md             design, security model, release plan
+  shared/src/commonMain/      rules ported from clock-wall.html (no Android imports)
+  shared/src/commonTest/      tests, with resources/parity/ shared with the web version
+  androidApp/src/main/        app: ui/ (wall, settings, setup), sync/, photos/, setup/ (QR),
+                              kiosk/ (device owner, lock task, PIN), saver/ (screen saver), system/
+  androidApp/src/test/        Robolectric and Roborazzi screenshot tests
+  setup-qr/index.html         offline page that turns the calendar link and city into a QR code
+  tools/web-parity/           golden.js: runs clock-wall.html's own functions for the parity tests
+  tools/setup-qr/             make-fixtures.js: QR codes from the page, checked by SetupPageTest
+.github/workflows/android.yml CI: tests on every change, signed APK on android-v* releases
+```
+
+### Task: install the Android version for a user
+
+1. It needs a tablet running Android 7.0 or later. The user downloads `ClockWall-x.y.z.apk` from the latest `android-v*` GitHub release and installs it, or runs `adb install`.
+2. For the calendar, have them open `android/setup-qr/index.html` on their own computer and paste the secret iCal link there themselves. The app scans the QR code. **Never ask them to paste the link into chat.**
+3. Home screen mode needs nothing extra. Kiosk mode needs ClockWall as device owner: a factory-reset tablet with no accounts, then `adb shell dpm set-device-owner com.madroid.clockwall/.kiosk.KioskAdminReceiver`. Warn them that a forgotten PIN means a factory reset.
+
+### Verify before you hand back (Android)
+
+From `android/`:
+
+```sh
+node tools/web-parity/golden.js --check         # web results are up to date
+node tools/setup-qr/make-fixtures.js --check    # QR fixtures match the page
+./gradlew :shared:jvmTest :shared:testAndroidHostTest :androidApp:testGithubDebugUnitTest
+./gradlew :androidApp:recordRoborazziGithubDebug  # screenshots, in androidApp/build/outputs/roborazzi/
+```
+
+Look at the screenshots for any layout you changed, at both 16:9 and 16:10. If you try Kiosk mode on an emulator, use a new throwaway one, never the user's own.
+
 ## Style
 
 Code comments are plain English sentences. User-facing text is short and friendly. Keep the page dependency-free and readable: someone should be able to open it in Notepad and follow it.
 
 ## Security: always tell the user
 
-When you install or customise ClockWall for someone, **tell them these points in plain language before you finish**, even if they didn't ask. Many devices that run ClockWall no longer get security updates.
+When you install or customise ClockWall for someone, **tell them these points in plain language before you finish**, even if they didn't ask. Many devices that run ClockWall no longer get security updates. On Android, points 1, 3 and 4 apply, and in Kiosk mode remind them to keep the PIN safe.
 
 1. **Guest network.** Recommend putting the device on the router's guest Wi-Fi, ideally with client isolation, instead of the main home network. Explain why: an unpatched device should never sit next to their laptops, phones, NAS or cameras.
 2. **Lock-down.** Offer to walk them through `lock-down.bat` (run as administrator, then restart). It blocks inbound connections, disables file sharing and SMB 1, and sets networks to Public.

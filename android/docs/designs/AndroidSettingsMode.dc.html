@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings: display mode</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#a8d8cc}a:hover{color:#ffffff}
+.btn{font-family:inherit;font-size:20px;border-radius:12px;padding:14px 28px;cursor:pointer}
+.pri{border:0;background:#a8d8cc;color:#10201c;font-weight:500}
+.sec{border:1px solid #4b6577;background:transparent;color:#f2f6f7}
+.muted{color:#8fa7b0}
+.mint{color:#a8d8cc}
+</style>
+</helmet>
+<div style="position: relative; width: 1280px; height: 800px; overflow: hidden; font-family: Inter, sans-serif; color: #f2f6f7; background: #0f1a22">
+  <div style="position: absolute; inset: 0; display: flex">
+    <div style="width: 300px; flex: none; box-sizing: border-box; padding: 40px 24px; background: #0b141a; display: flex; flex-direction: column; gap: 4px">
+      <div style="display: flex; align-items: center; gap: 12px; margin: 0 0 24px 8px"><button type="button" class="btn sec" style="padding: 8px 16px; font-size: 18px">Back</button><span style="font-size: 28px; font-weight: 500">Settings</span></div>
+      <div style="padding: 14px 20px; border-radius: 12px; font-size: 20px; background: #1f3340; color: #ffffff">Display mode</div><div style="padding: 14px 20px; border-radius: 12px; font-size: 20px; color: #c9d6db">Layout</div><div style="padding: 14px 20px; border-radius: 12px; font-size: 20px; color: #c9d6db">Calendar</div><div style="padding: 14px 20px; border-radius: 12px; font-size: 20px; color: #c9d6db">To-dos</div><div style="padding: 14px 20px; border-radius: 12px; font-size: 20px; color: #c9d6db">Weather</div><div style="padding: 14px 20px; border-radius: 12px; font-size: 20px; color: #c9d6db">Photos</div><div style="padding: 14px 20px; border-radius: 12px; font-size: 20px; color: #c9d6db">About</div>
+    </div>
+    <div style="flex: 1; min-width: 0; box-sizing: border-box; padding: 44px 56px; overflow: hidden">
+      <h1 style="margin: 0; font-size: 34px; font-weight: 500">Display mode</h1>
+      <div class="muted" style="font-size: 18px; margin-top: 6px">How ClockWall runs on this tablet</div>
+      <div style="margin-top: 14px">
+        <div style="display: flex; align-items: flex-start; gap: 18px; padding: 18px 0; border-bottom: 1px solid #22323d; opacity: 1">
+          <span style="width: 26px; height: 26px; flex: none; border-radius: 50%; box-sizing: border-box; border: 2px solid #4b6577; display: flex; align-items: center; justify-content: center"></span><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 28px; height: 28px; flex: none; fill: none; stroke: #a8d8cc; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M9 7h6"></path></svg>
+          <div style="flex: 1; min-width: 0"><div style="font-size: 22px">App</div><div style="font-size: 17px; color: #8fa7b0; margin-top: 4px; line-height: 1.4">A normal app. Open it yourself after a restart.</div></div>
+        </div>
+        <div style="display: flex; align-items: flex-start; gap: 18px; padding: 18px 0; border-bottom: 1px solid #22323d; opacity: 1">
+          <span style="width: 26px; height: 26px; flex: none; border-radius: 50%; box-sizing: border-box; border: 2px solid #a8d8cc; display: flex; align-items: center; justify-content: center"><span style="width: 12px; height: 12px; border-radius: 50%; background: #a8d8cc"></span></span><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 28px; height: 28px; flex: none; fill: none; stroke: #a8d8cc; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round"><path d="M3 11l9-7 9 7"></path><path d="M5 10v10h14V10"></path><path d="M10 20v-6h4v6"></path></svg>
+          <div style="flex: 1; min-width: 0"><div style="font-size: 22px">Home screen</div><div style="font-size: 17px; color: #8fa7b0; margin-top: 4px; line-height: 1.4">ClockWall is the home app. Home returns here, and it starts after a restart. Change it back in Android's settings.</div></div>
+        </div>
+        <div style="display: flex; align-items: flex-start; gap: 18px; padding: 18px 0; border-bottom: 1px solid #22323d; opacity: 0.65">
+          <span style="width: 26px; height: 26px; flex: none; border-radius: 50%; box-sizing: border-box; border: 2px solid #4b6577; display: flex; align-items: center; justify-content: center"></span><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 28px; height: 28px; flex: none; fill: none; stroke: #a8d8cc; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+          <div style="flex: 1; min-width: 0"><div style="font-size: 22px">Kiosk</div><div style="font-size: 17px; color: #8fa7b0; margin-top: 4px; line-height: 1.4">Locked to ClockWall: no notifications, status bar or lock screen. Leave by holding the top-left corner for 5 seconds, then the PIN.</div><div style="margin-top: 12px; padding: 14px 16px; border-radius: 12px; background: #0b141a; font-size: 16px; line-height: 1.5; color: #c9d6db">To enable: factory-reset the tablet, skip adding a Google account, install ClockWall, then run<br><span style="font-family: monospace; color: #a8d8cc">adb shell dpm set-device-owner app.clockwall/.kiosk.KioskAdminReceiver</span></div></div>
+        </div>
+      </div>
+      <div style="display: flex; align-items: center; justify-content: space-between; padding: 18px 0">
+        <div><div style="font-size: 22px">Show as screen saver while charging</div><div style="font-size: 17px; color: #8fa7b0; margin-top: 4px">Opens Android's screen saver settings</div></div>
+        <span style="width: 52px; height: 30px; flex: none; border-radius: 15px; background: #2f4452; position: relative"><span style="position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; border-radius: 50%; background: #c9d6db"></span></span>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

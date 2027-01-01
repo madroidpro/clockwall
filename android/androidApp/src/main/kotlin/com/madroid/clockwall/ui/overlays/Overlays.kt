@@ -1,0 +1,255 @@
+package com.madroid.clockwall.ui.overlays
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import com.madroid.clockwall.events.Labels
+import com.madroid.clockwall.todo.TodoItem
+import com.madroid.clockwall.ui.WallState
+import com.madroid.clockwall.ui.theme.LocalWall
+import com.madroid.clockwall.ui.theme.WallColors
+import com.madroid.clockwall.ui.theme.WallIcon
+import com.madroid.clockwall.ui.theme.text
+import com.madroid.clockwall.ui.wall.Line
+import com.madroid.clockwall.ui.wall.hex
+import com.madroid.clockwall.ui.wall.tap
+import kotlinx.coroutines.delay
+
+enum class Overlay { WEEK, TODO, WEATHER }
+
+/**
+ * A full-screen sheet over the wall. Any touch restarts the 30-second timer; when it runs out the
+ * wall comes back by itself, as in the web version.
+ */
+@Composable
+fun OverlaySheet(onClose: () -> Unit, content: @Composable () -> Unit) {
+    var touched by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(touched) { delay(30_000); onClose() }
+    Box(
+        Modifier.fillMaxSize().background(WallColors.sheet).pointerInput(Unit) {
+            awaitPointerEventScope { while (true) { awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial); touched++ } }
+        }.tap {},   // the sheet takes taps, so nothing on the wall underneath reacts
+    ) { content() }
+}
+
+@Composable
+private fun Header(title: String, sub: String, right: @Composable () -> Unit) {
+    val w = LocalWall.current
+    Row(Modifier.fillMaxWidth().padding(bottom = w.vw(1.6f)), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Line(title, w.text(2.6f, weight = FontWeight.Light))
+            Line(sub, w.text(1.2f, WallColors.muted), Modifier.padding(top = w.vw(0.3f)))
+        }
+        right()
+    }
+}
+
+@Composable
+fun SheetButton(label: String, primary: Boolean = false, onClick: () -> Unit) {
+    val w = LocalWall.current
+    Box(
+        Modifier.padding(start = w.vw(0.8f)).clip(RoundedCornerShape(w.vw(0.6f)))
+            .background(if (primary) WallColors.mint else WallColors.button).tap(onClick)
+            .padding(horizontal = w.vw(1.6f), vertical = w.vw(0.8f)),
+    ) { Line(label, w.text(1.2f, if (primary) WallColors.darkMint else WallColors.text, FontWeight.Medium)) }
+}
+
+private fun updatedLine(s: WallState): String {
+    val u = s.calendarUpdated ?: return "Not downloaded yet"
+    val p = s.clock.parts(u)
+    val day = if (s.clock.midnight(u) == s.today) "" else "${p.day} ${Labels.MONTHS[p.month.ordinal].take(3)}, "
+    return "Updated $day${s.labels.time(u)}"
+}
+
+// ---------- Week ----------
+@Composable
+fun WeekOverlay(s: WallState, syncing: Boolean, onSync: () -> Unit, onClose: () -> Unit) = OverlaySheet(onClose) {
+    val w = LocalWall.current
+    val wk = s.week
+    Column(Modifier.fillMaxSize().padding(horizontal = w.vw(4f), vertical = w.vw(2.6f))) {
+        val a = s.clock.parts(wk.days[0].start)
+        val b = s.clock.parts(wk.days[6].start)
+        val range = if (a.month == b.month) "${a.day} – ${b.day} ${Labels.MONTHS[b.month.ordinal]}"
+        else "${a.day} ${Labels.MONTHS[a.month.ordinal].take(3)} – ${b.day} ${Labels.MONTHS[b.month.ordinal].take(3)}"
+        val n = wk.upcoming.size
+        Header("This week", "$range · $n ${if (n == 1) "event" else "events"} · ${updatedLine(s)}") {
+            SheetButton(if (syncing) "Syncing…" else "Sync", onClick = onSync)
+            SheetButton("Close", primary = true, onClick = onClose)
+        }
+        Row(Modifier.weight(1f).fillMaxWidth()) {
+            wk.days.forEachIndexed { i, d ->
+                Column(
+                    Modifier.weight(1f).fillMaxHeight().padding(start = if (i == 0) 0.dp else w.vw(0.7f))
+                        .clip(RoundedCornerShape(w.vw(0.8f))).background(if (i == 0) Color(0x24A8D8CC) else Color(0x0AFFFFFF))
+                        .verticalScroll(rememberScrollState()).padding(w.vw(0.9f)),
+                ) {
+                    Line(if (i == 0) "Today" else Labels.DAYS[s.clock.weekday(d.start)].take(3) + " ${s.clock.parts(d.start).day}",
+                        w.text(1.3f, weight = FontWeight.SemiBold), Modifier.padding(bottom = w.vw(0.6f)))
+                    if (d.events.isEmpty()) Line("Nothing planned", w.text(1.05f, WallColors.muted))
+                    d.events.forEach { e ->
+                        val allDay = e.allDay
+                        Column(
+                            Modifier.padding(bottom = w.vw(0.6f)).fillMaxWidth().clip(RoundedCornerShape(w.vw(0.6f)))
+                                .background(if (allDay) Color(0x33A8D8CC) else Color(0x12FFFFFF)).padding(w.vw(0.7f)),
+                        ) {
+                            Line(if (allDay) "All day" else s.labels.range(e), w.text(0.95f, WallColors.mint))
+                            Line(e.title, w.text(1.15f), maxLines = 3)
+                        }
+                    }
+                }
+            }
+        }
+        Line("Goes back to the photo wall by itself after 30 seconds.", w.text(1f, WallColors.muted), Modifier.padding(top = w.vw(1.2f)))
+    }
+}
+
+// ---------- To-do ----------
+@Composable
+fun TodoOverlay(s: WallState, onToggle: (String) -> Unit, onClose: () -> Unit) = OverlaySheet(onClose) {
+    val w = LocalWall.current
+    val td = s.todo
+    Column(Modifier.fillMaxSize().padding(horizontal = w.vw(4f), vertical = w.vw(2.6f))) {
+        Header("To-do", "${td.open.size} left · tick things off as you go") {
+            SheetButton("Close", primary = true, onClick = onClose)
+        }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            if (td.open.isEmpty()) Line("Nothing left to do.", w.text(1.8f, WallColors.muted), Modifier.padding(vertical = w.vw(1f)))
+            TwoColumns(td.open) { TodoRow(it, false, onToggle) }
+            if (td.done.isNotEmpty()) {
+                Line("Done · hides 24 hours after ticking", w.text(1.15f, WallColors.muted), Modifier.padding(top = w.vw(1.6f), bottom = w.vw(0.6f)))
+                TwoColumns(td.done) { TodoRow(it, true, onToggle) }
+            }
+        }
+        Line("Add items in Google Calendar: an event called To-do, one item per line in its description. " +
+            "Ticks are kept on this tablet. Goes back to the photo wall after 30 seconds.",
+            w.text(1f, WallColors.muted), Modifier.padding(top = w.vw(1.2f)), maxLines = 2)
+    }
+}
+
+@Composable
+private fun TwoColumns(items: List<TodoItem>, row: @Composable (TodoItem) -> Unit) {
+    val w = LocalWall.current
+    items.chunked(2).forEach { pair ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Box(Modifier.fillMaxWidth(0.485f)) { row(pair[0]) }
+            if (pair.size > 1) Box(Modifier.weight(1f).padding(start = w.vw(1.5f))) { row(pair[1]) }
+        }
+    }
+}
+
+@Composable
+private fun TodoRow(item: TodoItem, done: Boolean, onToggle: (String) -> Unit) {
+    val w = LocalWall.current
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = w.vw(0.3f)).clip(RoundedCornerShape(w.vw(0.7f))).background(Color(0x0DFFFFFF))
+            .tap { onToggle(item.key) }.padding(horizontal = w.vw(1.2f), vertical = w.vw(1f)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val ring = Modifier.size(w.vw(2.2f)).clip(CircleShape)
+        if (done) Box(ring.background(WallColors.mint), contentAlignment = Alignment.Center) { WallIcon("tick", w.vw(1.6f), WallColors.darkMint, 2.4f) }
+        else Box(ring.border(w.vw(0.18f), WallColors.mint, CircleShape))
+        Spacer(Modifier.width(w.vw(1.2f)))
+        Line(item.text, w.text(1.7f, if (done) WallColors.doneText else WallColors.text).let {
+            if (done) it.copy(textDecoration = TextDecoration.LineThrough) else it
+        }, maxLines = 2)
+    }
+}
+
+// ---------- Weather ----------
+@Composable
+fun WeatherOverlay(s: WallState, onClose: () -> Unit) = OverlaySheet(onClose) {
+    val w = LocalWall.current
+    val v = s.weatherView
+    Column(Modifier.fillMaxSize().padding(horizontal = w.vw(4f), vertical = w.vw(2.6f))) {
+        Header("Weather" + (v?.place?.takeIf { it.isNotEmpty() }?.let { " · $it" } ?: ""), v?.updatedText ?: "No forecast yet") {
+            SheetButton("Close", primary = true, onClick = onClose)
+        }
+        if (v == null) {
+            Line("Set your location in Settings and the forecast downloads with the calendar.", w.text(1.6f, WallColors.muted))
+            return@Column
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            v.now?.let { n ->
+                WallIcon(n.icon, w.vw(6f))
+                BasicText("${n.temp}°", Modifier.padding(start = w.vw(1.4f)), w.text(7f, weight = FontWeight.Light, lineHeight = 1f))
+            }
+            Column(Modifier.padding(start = w.vw(2f)).weight(1f)) {
+                Line(v.nowLine, w.text(1.8f))
+                v.air?.let { aq ->
+                    Row(Modifier.padding(top = w.vw(0.5f)), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(w.vw(1f)).clip(CircleShape).background(hex(aq.category.color)))
+                        Line("AQI ${aq.aqi} · ${aq.category.name}", w.text(1.4f), Modifier.padding(start = w.vw(0.6f)))
+                    }
+                }
+                s.rain?.let { Line(it, w.text(1.4f, WallColors.rain), Modifier.padding(top = w.vw(0.4f))) }
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = w.vw(1.6f))) {
+            v.tiles.forEachIndexed { i, t ->
+                Column(
+                    Modifier.weight(1f).padding(start = if (i == 0) 0.dp else w.vw(0.8f)).clip(RoundedCornerShape(w.vw(0.8f)))
+                        .background(Color(0x0FFFFFFF)).padding(w.vw(1f)),
+                ) {
+                    Line(t.label, w.text(1f, WallColors.muted))
+                    Line(t.value, w.text(1.5f), Modifier.padding(top = w.vw(0.3f)))
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = w.vw(1.6f))) {
+            v.hours.forEach { h ->
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Line(h.label, w.text(1.05f, WallColors.muted))
+                    WallIcon(h.icon, w.vw(2.6f), modifier = Modifier.padding(vertical = w.vw(0.4f)))
+                    Line(h.temp?.let { "$it°" } ?: "–", w.text(1.4f))
+                    Line(h.rainChance?.let { "$it%" } ?: " ", w.text(1f, WallColors.rain))
+                }
+            }
+        }
+        Box(Modifier.padding(vertical = w.vw(1.2f)).fillMaxWidth().height(1.dp).background(WallColors.line2))
+        Row(Modifier.fillMaxWidth()) {
+            v.days.forEach { d ->
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Line(d.label, w.text(1.1f, weight = FontWeight.Medium))
+                    WallIcon(d.icon, w.vw(2.4f), modifier = Modifier.padding(vertical = w.vw(0.4f)))
+                    Row {
+                        Line(d.max?.let { "$it°" } ?: "–", w.text(1.3f))
+                        Line(d.min?.let { " $it°" } ?: "", w.text(1.3f, WallColors.muted))
+                    }
+                    Line(d.rainChance?.takeIf { it >= 20 }?.let { "Rain $it%" } ?: " ", w.text(0.95f, WallColors.rain))
+                }
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        Line("Weather data by Open-Meteo.com · Goes back to the photo wall after 30 seconds.", w.text(1f, WallColors.muted))
+    }
+}

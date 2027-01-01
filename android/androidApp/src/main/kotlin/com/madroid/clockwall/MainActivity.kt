@@ -1,0 +1,325 @@
+package com.madroid.clockwall
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import com.madroid.clockwall.data.DisplayMode
+import com.madroid.clockwall.kiosk.Kiosk
+import com.madroid.clockwall.kiosk.KioskExitActions
+import com.madroid.clockwall.kiosk.KioskExitChoices
+import com.madroid.clockwall.kiosk.PinChooserDialog
+import com.madroid.clockwall.kiosk.PinPrompt
+import com.madroid.clockwall.kiosk.cornerHold
+import com.madroid.clockwall.system.HomeApp
+import com.madroid.clockwall.system.SystemStatus
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import com.madroid.clockwall.data.WallSettings
+import com.madroid.clockwall.model.Location
+import com.madroid.clockwall.ui.setup.ScanScreen
+import com.madroid.clockwall.ui.setup.SetupCallbacks
+import com.madroid.clockwall.ui.setup.SetupScreen
+import com.madroid.clockwall.ui.setup.SetupState
+import com.madroid.clockwall.photos.FolderPhotoSource
+import com.madroid.clockwall.ui.WallViewModel
+import com.madroid.clockwall.ui.settings.SettingsCallbacks
+import com.madroid.clockwall.ui.settings.SettingsScreen
+import com.madroid.clockwall.ui.wall.WallCallbacks
+import com.madroid.clockwall.ui.wall.WallScreen
+import com.madroid.clockwall.ui.wall.tap
+
+private enum class Screen { WALL, SETTINGS, SCAN, LICENCES }
+
+/** What to do once the PIN has been typed correctly. */
+private enum class AfterPin { EXIT_CHOICES, TO_APP, TO_HOME, CHANGE_PIN }
+
+private sealed interface KioskDialog {
+    data class AskPin(val then: AfterPin) : KioskDialog
+    data object ExitChoices : KioskDialog
+    data class NewPin(val thenKiosk: Boolean) : KioskDialog
+}
+
+class MainActivity : ComponentActivity() {
+    private val vm: WallViewModel by viewModels()
+    private val graph get() = (application as ClockWallApp).graph
+    private val kiosk by lazy { Kiosk(this) }
+
+    /** Bumped on every resume and Home press, so what Android reports is read again. */
+    private val resumed = MutableStateFlow(0)
+    private val homePressed = MutableStateFlow(0)
+
+    private val pickFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
+        if (uri != null) {
+            // Keep read access to this one folder across restarts. No storage permission is involved.
+            try { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: SecurityException) {}
+            vm.updateSettings { it.copy(photoFolder = uri.toString()) }
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            hide(WindowInsetsCompat.Type.systemBars())
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
+        setContent { App() }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                combine(vm.state.filterNotNull().map { it.settings.displayMode to it.settings.setupDone }, graph.kiosk.pausedUntil, resumed) { m, p, _ -> Triple(m.first, m.second, p) }
+                    .collectLatest { (mode, done, paused) ->
+                        if (!done) return@collectLatest
+                        applyMode(mode, paused)
+                        // Lock again the moment a pause runs out while ClockWall is in front.
+                        val left = paused - System.currentTimeMillis()
+                        if (mode == DisplayMode.KIOSK && left > 0) { delay(left + 500); applyMode(mode, paused) }
+                    }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        resumed.value++
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.hasCategory(Intent.CATEGORY_HOME)) homePressed.value++
+    }
+
+    /** Puts the chosen mode in force: the home alias, and in Kiosk the device-owner policies and lock task. */
+    private suspend fun applyMode(mode: DisplayMode, pausedUntil: Long) {
+        val applied = graph.kiosk.applied.first()
+        when (mode) {
+            DisplayMode.APP, DisplayMode.HOME -> {
+                if (applied) { kiosk.release(this); graph.kiosk.setApplied(false) }
+                setHomeEntry(mode == DisplayMode.HOME)
+            }
+            DisplayMode.KIOSK -> when {
+                !kiosk.isDeviceOwner -> HomeApp.setEnabled(this, true)
+                System.currentTimeMillis() < pausedUntil -> { kiosk.unlock(this); kiosk.scheduleRelock(pausedUntil) }
+                else -> {
+                    if (pausedUntil != 0L) graph.kiosk.setPausedUntil(0)
+                    if (kiosk.lock(this)) graph.kiosk.setApplied(true)
+                }
+            }
+        }
+    }
+
+    /** Switches the home entry, reopening the wall if switching it off is about to close this home-task copy. */
+    private fun setHomeEntry(on: Boolean) {
+        val openedAsHome = componentName == HomeApp.component(this)
+        val was = HomeApp.isEnabled(this)
+        HomeApp.setEnabled(this, on)
+        if (was && !on && openedAsHome) (application as ClockWallApp).reopenSoon()
+    }
+
+    private fun leaveKiosk(to: DisplayMode, removeOwner: Boolean = false) = lifecycleScope.launch {
+        if (removeOwner) kiosk.removeDeviceOwner(this@MainActivity) else kiosk.release(this@MainActivity)
+        graph.kiosk.setApplied(false)
+        graph.kiosk.setPausedUntil(0)
+        vm.updateSettings { it.copy(displayMode = to) }
+        if (to == DisplayMode.HOME) { setHomeEntry(true); if (!HomeApp.isDefault(this@MainActivity)) HomeApp.openChooser(this@MainActivity) }
+        else setHomeEntry(false)
+    }
+
+    private fun pauseKiosk() = lifecycleScope.launch {
+        val until = System.currentTimeMillis() + Kiosk.PAUSE_MS
+        graph.kiosk.setPausedUntil(until)
+        kiosk.unlock(this@MainActivity)
+        kiosk.scheduleRelock(until)
+    }
+
+    private fun becomeHome() {
+        vm.updateSettings { it.copy(displayMode = DisplayMode.HOME) }
+        HomeApp.setEnabled(this, true)
+        if (!HomeApp.isDefault(this)) HomeApp.openChooser(this)
+    }
+
+    @Composable
+    private fun App() {
+        val state by vm.state.collectAsState()
+        val syncing by vm.syncing.collectAsState()
+        var screen by rememberSaveable { mutableStateOf(Screen.WALL) }
+        var dialog by remember { mutableStateOf<KioskDialog?>(null) }
+        val tick by resumed.collectAsState()
+        val home by homePressed.collectAsState()
+        val pinLength by graph.kiosk.pinLength.collectAsState(null)
+        val paused by graph.kiosk.pausedUntil.collectAsState(0L)
+        val system = remember(tick, pinLength, paused, state?.settings?.displayMode) {
+            SystemStatus(kiosk.isDeviceOwner, HomeApp.isDefault(this), pinLength, paused)
+        }
+        LaunchedEffect(home) { if (home > 0) { screen = Screen.WALL; dialog = null } }
+        val s = state ?: return Box(Modifier.fillMaxSize().background(Color(0xFF16222C)))
+        val mode = s.settings.displayMode
+
+        LaunchedEffect(s.settings.keepScreenOn) {
+            if (s.settings.keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+        val context = LocalContext.current
+        val folder = s.settings.photoFolder
+        val photos = remember(folder) { folder?.let { FolderPhotoSource(context.applicationContext, Uri.parse(it)) } }
+
+        if (!s.settings.setupDone) {
+            SetupScreen(
+                SetupState(mode, s.status.hasCalendarUrl, s.settings.location, system),
+                object : SetupCallbacks {
+                    override fun setMode(mode: DisplayMode) { vm.updateSettings { it.copy(displayMode = mode) } }
+                    override fun setCalendarUrl(url: String) { vm.setCalendarUrl(url) }
+                    override fun setLocation(location: Location) { vm.updateSettings { it.copy(location = location) } }
+                    override fun setPin(pin: String) { lifecycleScope.launch { graph.kiosk.setPin(pin) } }
+                    override fun finish() {
+                        vm.finishSetup()
+                        if (mode == DisplayMode.HOME) becomeHome()
+                    }
+                },
+            )
+            return
+        }
+        // A home app, and kiosk above all, has nothing to go back to.
+        BackHandler(screen != Screen.WALL || mode != DisplayMode.APP) {
+            screen = when (screen) {
+                Screen.LICENCES, Screen.SCAN -> Screen.SETTINGS
+                else -> Screen.WALL
+            }
+        }
+        Box(Modifier.fillMaxSize().cornerHold(mode == DisplayMode.KIOSK && screen == Screen.WALL && dialog == null) {
+            dialog = KioskDialog.AskPin(AfterPin.EXIT_CHOICES)
+        }) { Screens(s, syncing, photos, screen, system, onScreen = { screen = it }, onDialog = { dialog = it }) }
+        when (val d = dialog) {
+            null -> {}
+            is KioskDialog.AskPin -> {
+                val len = pinLength
+                if (len == null) {
+                    // No PIN was ever set (kiosk switched on by an older version): nothing to check.
+                    LaunchedEffect(d) { dialog = afterPin(d.then) }
+                } else {
+                    PinPrompt(graph.kiosk, len, onOk = { dialog = afterPin(d.then) }, onCancel = { dialog = null },
+                        title = if (d.then == AfterPin.CHANGE_PIN) "Enter the current PIN" else "Enter PIN to leave kiosk")
+                }
+            }
+            KioskDialog.ExitChoices -> KioskExitChoices(object : KioskExitActions {
+                override fun pause() { dialog = null; pauseKiosk() }
+                override fun switchToApp() { dialog = null; leaveKiosk(DisplayMode.APP) }
+                override fun removeDeviceOwner() { dialog = null; leaveKiosk(DisplayMode.APP, removeOwner = true) }
+                override fun cancel() { dialog = null }
+            })
+            is KioskDialog.NewPin -> PinChooserDialog(onChosen = { pin ->
+                dialog = null
+                lifecycleScope.launch {
+                    graph.kiosk.setPin(pin)
+                    if (d.thenKiosk) vm.updateSettings { it.copy(displayMode = DisplayMode.KIOSK) }
+                }
+            }, onCancel = { dialog = null })
+        }
+    }
+
+    /** The next dialog once the PIN is right, or null when the action is done. */
+    private fun afterPin(then: AfterPin): KioskDialog? = when (then) {
+        AfterPin.EXIT_CHOICES -> KioskDialog.ExitChoices
+        AfterPin.TO_APP -> { leaveKiosk(DisplayMode.APP); null }
+        AfterPin.TO_HOME -> { leaveKiosk(DisplayMode.HOME); null }
+        AfterPin.CHANGE_PIN -> KioskDialog.NewPin(thenKiosk = false)
+    }
+
+    @Composable
+    private fun Screens(
+        s: com.madroid.clockwall.ui.WallState,
+        syncing: Boolean,
+        photos: FolderPhotoSource?,
+        screen: Screen,
+        system: SystemStatus,
+        onScreen: (Screen) -> Unit,
+        onDialog: (KioskDialog) -> Unit,
+    ) {
+        val mode = s.settings.displayMode
+        when (screen) {
+            Screen.WALL -> WallScreen(s, photos, syncing, object : WallCallbacks {
+                override fun openSettings() { onScreen(Screen.SETTINGS) }
+                override fun syncNow() = vm.syncNow()
+                override fun toggleTodo(key: String) { vm.toggleTodo(key) }
+            })
+            Screen.SETTINGS -> SettingsScreen(s, syncing, system = system, cb = object : SettingsCallbacks {
+                override fun back() { onScreen(Screen.WALL) }
+                override fun update(change: (WallSettings) -> WallSettings) { vm.updateSettings(change) }
+                override fun setCalendarUrl(url: String?) { vm.setCalendarUrl(url) }
+                override fun syncNow() = vm.syncNow()
+                override fun previewNight() { vm.previewNight(); onScreen(Screen.WALL) }
+                override fun pickPhotoFolder() = pickFolder.launch(null)
+                override fun openLicenses() { onScreen(Screen.LICENCES) }
+                override fun scanQr() { onScreen(Screen.SCAN) }
+                override fun chooseMode(to: DisplayMode) {
+                    when {
+                        mode == DisplayMode.KIOSK -> onDialog(KioskDialog.AskPin(if (to == DisplayMode.HOME) AfterPin.TO_HOME else AfterPin.TO_APP))
+                        to == DisplayMode.HOME -> becomeHome()
+                        to == DisplayMode.KIOSK && system.pinLength == null -> onDialog(KioskDialog.NewPin(thenKiosk = true))
+                        else -> vm.updateSettings { it.copy(displayMode = to) }
+                    }
+                }
+                override fun openHomeSettings() = HomeApp.openChooser(this@MainActivity)
+                override fun openScreenSaverSettings() = HomeApp.openScreenSaverSettings(this@MainActivity)
+                override fun leaveKiosk() = onDialog(KioskDialog.AskPin(AfterPin.EXIT_CHOICES))
+                override fun changePin() = onDialog(KioskDialog.AskPin(AfterPin.CHANGE_PIN))
+                override fun lockNow() {
+                    lifecycleScope.launch { kiosk.cancelRelock(); graph.kiosk.setPausedUntil(0) }
+                    onScreen(Screen.WALL)
+                }
+            })
+            Screen.SCAN -> ScanScreen(onPayload = { vm.applySetup(it) }, onBack = { onScreen(Screen.SETTINGS) })
+            Screen.LICENCES -> Licences { onScreen(Screen.SETTINGS) }
+        }
+    }
+
+    @Composable
+    private fun Licences(onBack: () -> Unit) {
+        val text = remember { runCatching { assets.open("licenses/inter-OFL.txt").bufferedReader().readText() }.getOrDefault("") }
+        Column(Modifier.fillMaxSize().background(Color(0xFF0F1A22)).verticalScroll(rememberScrollState()).padding(40.dp)) {
+            BasicText("Back", Modifier.tap(onBack).padding(bottom = 24.dp), TextStyle(color = Color(0xFFA8D8CC), fontSize = 20.sp))
+            BasicText("The Inter typeface, bundled with ClockWall", Modifier.padding(bottom = 16.dp), TextStyle(color = Color.White, fontSize = 22.sp))
+            BasicText(text, style = TextStyle(color = Color(0xFFC9D6DB), fontSize = 14.sp, fontFamily = FontFamily.Monospace))
+        }
+    }
+}

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Next up layout</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#a8d8cc}a:hover{color:#ffffff}
+</style>
+</helmet>
+<div style="position: relative; width: 1366px; height: 768px; overflow: hidden; font-family: Inter, 'Segoe UI', sans-serif; color: #eef2f3; background: #7fa7bb">
+  <svg aria-hidden="true" viewBox="0 0 1366 768" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%">
+    <circle cx="1010" cy="200" r="64" fill="#f1dfa8"></circle>
+    <path d="M0 470 L220 330 L420 450 L640 300 L900 470 L1120 350 L1366 460 L1366 768 L0 768Z" fill="#4d7a6b"></path>
+    <path d="M0 560 Q340 470 700 560 T1366 540 L1366 768 L0 768Z" fill="#355e50"></path>
+    <path d="M0 650 Q400 600 800 660 T1366 640 L1366 768 L0 768Z" fill="#26473c"></path>
+  </svg>
+
+  <div style="position: absolute; left: 68px; top: 40px; display: flex; align-items: center; gap: 16px; padding: 16px 22px; background: rgba(10,18,24,0.6)">
+    <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 46px; height: 46px; fill: none; stroke: #eef2f3; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round"><circle cx="8.5" cy="8.5" r="3"></circle><path d="M8.5 2.5V4M2.5 8.5H4M4.3 4.3l1 1M12.7 4.3l-1 1"></path><path d="M9 19h8.5a3.5 3.5 0 0 0 .4-6.98A5 5 0 0 0 8.6 12.7 3.2 3.2 0 0 0 9 19z"></path></svg>
+    <div style="font-size: 56px; font-weight: 300; line-height: 1">21°</div>
+    <div>
+      <div style="font-size: 20px">Partly cloudy</div>
+      <div style="font-size: 16px; color: #a8d8cc">High 28°  Low 16°</div>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 64px; bottom: 56px">
+    <div style="font-size: 210px; font-weight: 300; line-height: 1; letter-spacing: -5px">8:40</div>
+    <div style="font-size: 36px; color: #a8d8cc; margin: 6px 0 0 8px">Monday, 14 December</div>
+    <div style="margin: 26px 0 0 8px; display: inline-flex; align-items: center; gap: 18px; padding: 14px 22px 14px 16px; background: rgba(10,18,24,0.72); border-radius: 12px">
+      <div style="width: 54px; height: 54px; border-radius: 10px; background: #a8d8cc; color: #10251f; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1">
+        <div style="font-size: 12px; font-weight: 500">TUE</div>
+        <div style="font-size: 22px; font-weight: 500">15</div>
+      </div>
+      <div>
+        <div style="font-size: 15px; color: #a8d8cc">Next up · Tomorrow, 8 am</div>
+        <div style="font-size: 26px">Short course</div>
+      </div>
+      <div style="margin-left: 10px; padding-left: 18px; border-left: 1px solid #36505f; font-size: 16px; color: #9fb3bd; line-height: 1.35">6 more<br>this week</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1366,"height":768}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

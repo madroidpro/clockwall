@@ -4,6 +4,8 @@
 
 ClockWall started as a way to rescue a 2012 Surface RT: a tablet with a slow processor, an outdated browser and no more Windows updates. If it runs well there, it runs well almost anywhere. Any Windows 10 or 11 device will do, from a decade-old tablet to a current laptop.
 
+Have an old Android tablet instead? There's an [Android version](#android-version) too, with the same layouts, scenes and rules.
+
 ### Why ClockWall
 
 - **Featherweight.** The whole app is about 100 KB: one web page and one small script. There's nothing to install, no app store, no runtime and no build step. Copy a folder and open a file.
@@ -122,9 +124,110 @@ These files are created by the updater: `calendar.js`, `weather.js`, `air.js`, `
 To remove the scheduled task, run this as administrator:
 `schtasks /Delete /TN "ClockWall Calendar" /F`
 
+## Android version
+
+The same wall clock as an Android app, for tablets running **Android 7.0 or later** in landscape. It shows the same eight layouts, scenes, calendar, weather, air quality, countdowns and battery as the web version, and follows the same rules. Like the web version it has no server, no account, no ads and no analytics.
+
+### Install it
+
+1. On the tablet, download `ClockWall-x.y.z.apk` from the latest [Android release](https://github.com/madroidpro/clockwall/releases). Each release also has a `.sha256` file, if you want to check the download.
+2. Open the file. Android asks you to allow installs from unknown sources (on newer versions, from your browser or file manager). Allow it, install, then turn that setting off again.
+
+Or, from a computer with the Android platform tools: `adb install ClockWall-x.y.z.apk`.
+
+### Set up the app
+
+The first time it opens, ClockWall walks you through a few steps:
+
+1. **Choose a mode** (below). You can change it later in Settings → *Display mode*.
+2. **Calendar and location.** The easy way is a QR code, so you never type the secret iCal address on the tablet:
+   1. On a computer, download [`android/setup-qr/index.html`](android/setup-qr/index.html) and open it in a browser. It works offline and sends nothing anywhere.
+   2. Paste your calendar's secret address (see [Set it up](#set-it-up) above for where to find it) and pick your city.
+   3. Hold the tablet up to the QR code the page shows.
+
+   A QR code of just the secret address, made any other way, works too (for the calendar only). You can also *Type it in instead*, or *Skip for now*. The camera is only used to read the code.
+3. **Pick a PIN**, if you chose Kiosk.
+
+To show your own pictures instead of the built-in scenes, pick a folder of photos on the tablet in Settings → *Photos*.
+
+### Modes
+
+| Mode | What it does | Good for |
+|---|---|---|
+| **App** | An ordinary app you open from the launcher. | Trying it out, or a tablet you still use for other things |
+| **Home screen** | ClockWall becomes the tablet's home screen, so pressing Home or restarting brings back the wall. Switch the home app back any time in Settings. | A tablet that mostly stays on the wall |
+| **Kiosk** | Locks the tablet to ClockWall: no status bar, notifications, Home or Back, and the screen stays on while plugged in. System updates install between 2 and 4 am. | A wall-mounted tablet in a shared space |
+
+**Setting up Kiosk mode.** Android only allows this for a "device owner" app, which can only be set on a tablet with no accounts on it:
+
+1. Factory-reset the tablet and skip adding a Google account during setup.
+2. Install ClockWall, then turn on USB debugging (Settings → About tablet → tap *Build number* seven times, then Settings → System → Developer options).
+3. From a computer, run:
+   ```sh
+   adb shell dpm set-device-owner com.madroid.clockwall/.kiosk.KioskAdminReceiver
+   ```
+4. Open ClockWall, choose Kiosk, and pick a PIN of 4 to 8 digits.
+
+**Leaving Kiosk mode.** Hold the top-left corner of the screen for 5 seconds, then enter the PIN. You can then:
+- leave for 10 minutes (it locks again by itself);
+- switch to App mode;
+- remove device owner, after which ClockWall can be uninstalled normally.
+
+After 5 wrong PINs it makes you wait 30 seconds, doubling after each further mistake. If you forget the PIN, the only way out is a factory reset, so keep it somewhere safe.
+
+**Screen saver.** In any mode, ClockWall can also be the tablet's screen saver while it charges. Settings → *Display mode* → *Show as screen saver while charging* opens Android's settings, where you pick ClockWall.
+
+### Keeping it fresh
+
+The calendar, weather and air quality update in the background every 15 minutes, and every few minutes while the wall is on screen. *Update now* in Settings updates everything at once. A failed download keeps the last good copy.
+
+### Android security
+
+The web version's [security advice](#security) applies here too: put the tablet on your guest Wi-Fi, use it only as a clock, and use a dedicated calendar. In addition:
+
+- **Outbound HTTPS only,** to `calendar.google.com`, `api.open-meteo.com` and `air-quality-api.open-meteo.com`. No servers, no open ports, no cleartext traffic.
+- **The secret iCal address is encrypted** on the tablet, never logged, and left out of Android backups. Replace or clear it in Settings.
+- **Few permissions:** internet, network state, starting after a restart, and the camera for the setup QR code only. There's no location permission: you pick your city.
+- **The Kiosk PIN is stored as a salted hash,** never as the PIN itself.
+
+### Build it yourself
+
+You need JDK 17 or later and the Android SDK.
+
+```sh
+cd android
+./gradlew :shared:jvmTest :androidApp:testGithubDebugUnitTest   # tests
+./gradlew :androidApp:assembleGithubDebug                       # debug APK
+```
+
+How the Android version is put together is in [`android/ARCHITECTURE.md`](android/ARCHITECTURE.md).
+
+### Releases (for maintainers)
+
+[`.github/workflows/android.yml`](.github/workflows/android.yml) builds and tests every change under `android/`. When a GitHub Release is published with a tag like `android-v1.2.3`, it also builds the APK, signs it, and attaches `ClockWall-1.2.3.apk` and its `.sha256` file to the release. The version name is taken from the tag, and the version code is calculated from it (1.2.3 → 10203).
+
+The signing key is never in the repository. Create it once and keep a backup somewhere safe: an Android app can only be updated with the same key.
+
+```sh
+keytool -genkeypair -keystore clockwall-release.jks -alias clockwall \
+  -keyalg RSA -keysize 4096 -validity 10000
+base64 -i clockwall-release.jks | pbcopy      # macOS; on Linux: base64 -w0 clockwall-release.jks
+```
+
+Then add these under the repository's *Settings → Secrets and variables → Actions*:
+
+| Secret | Value |
+|---|---|
+| `CLOCKWALL_KEYSTORE_BASE64` | The base64 text copied above |
+| `CLOCKWALL_KEYSTORE_PASSWORD` | The keystore password |
+| `CLOCKWALL_KEY_ALIAS` | `clockwall` |
+| `CLOCKWALL_KEY_PASSWORD` | The key password |
+
+For a local signed build, set `CLOCKWALL_KEYSTORE` to the `.jks` file's path, set the other three variables, and run `./gradlew -Pclockwall.version=1.2.3 :androidApp:assembleGithubRelease`. Without them, the release APK is built unsigned.
+
 ## For AI coding agents
 
-[`AGENTS.md`](AGENTS.md) explains how to set up, customise or extend ClockWall for someone, and which constraints not to break. If you use an agent such as Claude Code, Copilot or Cursor, point it at this repository and ask it to follow `AGENTS.md`.
+[`AGENTS.md`](AGENTS.md) explains how to set up, customise or extend ClockWall (web or Android) for someone, and which constraints not to break. If you use an agent such as Claude Code, Copilot or Cursor, point it at this repository and ask it to follow `AGENTS.md`.
 
 ## Security
 

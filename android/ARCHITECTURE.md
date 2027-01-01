@@ -9,7 +9,7 @@ ClockWall for Android brings the wall clock from `ClockWall/clock-wall.html` to 
 | Topic | Decision |
 |---|---|
 | Approach | Kotlin Multiplatform: a shared core (`shared`) with an Android app (`androidApp`) in Jetpack Compose |
-| Minimum Android | **minSdk 23** (Android 6.0), matching the current AndroidX default, so every library stays on current releases |
+| Minimum Android | **minSdk 24** (Android 7.0), matching the current AndroidX default, so every library stays on current releases. (Planned as 23; Compose 1.13, core 1.20, DataStore 1.3 and WorkManager 2.12 all moved to 24.) |
 | Orientation | Landscape only, for now |
 | Repo | Same repo as the web version, in `android/` |
 | Modes | **App**, **Home screen** (launcher) and **Kiosk** (lock task), chosen by the user in setup and Settings. Plus an optional **screen saver** |
@@ -118,8 +118,8 @@ The user picks a mode during setup, and can change it in **Settings → Display 
    - sets "stay on while plugged in" with `setGlobalSetting(STAY_ON_WHILE_PLUGGED_IN)`;
    - moves system updates to a quiet window, 2–4 am, with `setSystemUpdatePolicy`;
    - on Android 9 and later, uses `setLockTaskFeatures` to leave only what's needed.
-3. **The way out:** press and hold the top-left corner for 5 seconds. A PIN pad appears. The PIN is set during setup and stored only as a salted hash (PBKDF2). A correct PIN offers:
-   - **Leave kiosk for 10 minutes:** it re-locks by itself.
+3. **The way out:** press and hold the top-left corner for 5 seconds. A PIN pad appears. The PIN (4 to 8 digits) is set during setup and stored only as a salted hash (PBKDF2-HMAC-SHA256). A correct PIN offers:
+   - **Leave kiosk for 10 minutes:** it re-locks by itself. Meanwhile ClockWall is off the lock-task list and the tablet's own launcher is the preferred home, so Home and other apps work normally; an in-app timer re-locks on time, with an alarm as the fallback (re-armed after a restart or an update). Settings also offers **Lock now**.
    - **Switch to App mode.**
    - **Remove device owner:** this is needed before the app can be uninstalled.
 4. **If the PIN is forgotten,** the only recovery is adb or a factory reset. Setup says so clearly.
@@ -146,10 +146,10 @@ The same principles as the web version:
 
 | Rule | How |
 |---|---|
-| Outbound only | No servers, sockets or exported services. The only exported components are the launcher activity, the optional home alias, and the device-admin receiver, which is protected by `BIND_DEVICE_ADMIN` |
+| Outbound only | No servers or sockets. The only exported components are the launcher activity, the optional home alias, and three that only the system can reach: the device-admin receiver (`BIND_DEVICE_ADMIN`), the screen saver (`BIND_DREAM_SERVICE`) and WorkManager's job service (`BIND_JOB_SERVICE`). Library debug receivers are removed from the manifest |
 | HTTPS only | Network security config blocks cleartext. Requests go only to `calendar.google.com`, `api.open-meteo.com` and `air-quality-api.open-meteo.com` |
 | No accounts | No Google sign-in. The calendar is read through its read-only secret link |
-| Minimal permissions | `INTERNET`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, and `CAMERA` at setup only |
+| Minimal permissions | `INTERNET`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, and `CAMERA` at setup only (plus `WAKE_LOCK` and `FOREGROUND_SERVICE`, which WorkManager declares). The only other-app visibility is a `<queries>` for home apps, used to hand Home back to the tablet's launcher during a kiosk pause |
 | Secrets stay secret | The iCal link is encrypted at rest, never logged, and never in crash reports. It can be replaced or cleared in Settings |
 | Unpatched devices | The README's guest Wi-Fi advice applies, and setup links to it |
 | Kiosk exit | Hashed PIN, and a lockout after 5 wrong tries (30 seconds, doubling) |
@@ -159,7 +159,7 @@ The same principles as the web version:
 - **Shared logic:** `commonTest`, run on the JVM, using the same fixtures as the web version.
 - **UI:** screenshot tests of layouts A–H at fixed times (dawn, noon, sunset, night), with and without to-dos, at 16:9 and 16:10. Run with Roborazzi, on the JVM.
 - **Sun path check:** the same rule as the web version. Step through 24 hours and assert that the sun or moon never overlaps the clock or the panels.
-- **CI:** GitHub Actions builds, tests, and attaches a signed APK to each GitHub Release. Installs are by sideload or adb.
+- **CI:** GitHub Actions (`.github/workflows/android.yml`) builds and tests every change. Publishing a GitHub Release tagged `android-vX.Y.Z` also builds the APK, signs it with the key from Actions secrets, and attaches `ClockWall-X.Y.Z.apk` and its SHA-256 to the release. The version name comes from the tag and the version code is calculated from it (X·10000 + Y·100 + Z). Actions are pinned to commit SHAs, and the signed build starts without a cache. Installs are by sideload or adb.
 - **Ready for the Play Store later:**
   - Two build flavours from day one: `github`, which is built now, and `play`, which is added when needed. Both share all the code.
   - The signing key stays out of the repo, in GitHub Actions secrets, with a separate upload key for Play when the time comes.

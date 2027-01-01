@@ -8,7 +8,7 @@ plugins {
 
 kotlin {
     android {
-        namespace = "io.github.madroidpro.clockwall.shared"
+        namespace = "com.madroid.clockwall.shared"
         compileSdk = libs.versions.compileSdk.get().toInt()
         minSdk = libs.versions.minSdk.get().toInt()
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }

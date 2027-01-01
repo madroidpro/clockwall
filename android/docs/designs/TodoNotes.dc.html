@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sticky notes</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#a8d8cc}a:hover{color:#ffffff}
+.note{border-radius:10px;padding:24px 22px;color:#1d2a2e;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 10px 24px rgba(0,0,0,0.28);min-width:0}
+.nt{font-size:40px;line-height:1.15;font-weight:500}
+.nm{font-size:24px;color:#3d4f53}
+</style>
+</helmet>
+<div style="position: relative; width: 1366px; height: 768px; overflow: hidden; font-family: Inter, 'Segoe UI', sans-serif; color: #f2f6f7; background: #7fa7bb">
+  <svg aria-hidden="true" viewBox="0 0 1366 768" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%">
+    <circle cx="820" cy="200" r="64" fill="#f1dfa8"></circle>
+    <path d="M0 470 L220 330 L420 450 L640 300 L900 470 L1120 350 L1366 460 L1366 768 L0 768Z" fill="#4d7a6b"></path>
+    <path d="M0 560 Q340 470 700 560 T1366 540 L1366 768 L0 768Z" fill="#355e50"></path>
+    <path d="M0 650 Q400 600 800 660 T1366 640 L1366 768 L0 768Z" fill="#26473c"></path>
+  </svg>
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 55%; background: linear-gradient(to bottom, rgba(8,14,19,0.55), rgba(8,14,19,0))"></div>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 50%; background: linear-gradient(to top, rgba(8,14,19,0.6), rgba(8,14,19,0))"></div>
+  <div style="position: absolute; left: 60px; top: 34px">
+    <div style="font-size: 250px; font-weight: 300; line-height: 0.9; letter-spacing: -7px">7:45</div>
+    <div style="font-size: 48px; color: #a8d8cc; margin: 10px 0 0 10px">Tuesday, 15 December</div>
+  </div>
+  <div style="position: absolute; right: 64px; top: 52px; padding: 12px 22px; background: rgba(8,14,19,0.55); border-radius: 16px; font-size: 28px; color: #a8d8cc">+2 more to-dos</div>
+  <div style="position: absolute; left: 70px; right: 70px; bottom: 56px; height: 236px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px">
+    <div class="note" style="background: #f4e4a1; transform: rotate(-1.5deg)">
+      <div class="nt">Buy milk and eggs</div>
+      <div class="nm">Added 10 min ago</div>
+    </div>
+    <div class="note" style="background: #cfe7dc; transform: rotate(1deg)">
+      <div class="nt">Pay electricity bill</div>
+      <div class="nm">Due Friday</div>
+    </div>
+    <div class="note" style="background: #f3d6c8; transform: rotate(-0.5deg)">
+      <div class="nt">Call the plumber</div>
+      <div class="nm">Added 2 h ago</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1366,"height":768}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

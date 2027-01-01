@@ -1,0 +1,233 @@
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1366,
+      "h": 768,
+      "title": "A · Bottom band",
+      "is_interactive": true
+    },
+    {
+      "file": "NextUp.dc.html",
+      "x": 1446,
+      "y": 0,
+      "w": 1366,
+      "h": 768,
+      "title": "B · Next up only"
+    },
+    {
+      "file": "WeekStrip.dc.html",
+      "x": -64,
+      "y": 988,
+      "w": 1366,
+      "h": 768,
+      "title": "C · Week strip with weather"
+    },
+    {
+      "file": "LeftColumn.dc.html",
+      "x": 1446,
+      "y": 888,
+      "w": 1366,
+      "h": 768,
+      "title": "D · Left info column"
+    },
+    {
+      "file": "WeekView.dc.html",
+      "x": 2892,
+      "y": 0,
+      "w": 1366,
+      "h": 768,
+      "title": "A → After tapping +4 more",
+      "is_interactive": true
+    },
+    {
+      "file": "FarFocus.dc.html",
+      "x": 0,
+      "y": 2056,
+      "w": 1366,
+      "h": 768,
+      "title": "E · One big next-up"
+    },
+    {
+      "file": "FarList.dc.html",
+      "x": 1446,
+      "y": 2056,
+      "w": 1366,
+      "h": 768,
+      "title": "F · Big list, three events"
+    },
+    {
+      "file": "FarRotate.dc.html",
+      "x": 2892,
+      "y": 2056,
+      "w": 1366,
+      "h": 768,
+      "title": "G · Rotating spotlight",
+      "is_interactive": true
+    },
+    {
+      "file": "FarTiles.dc.html",
+      "x": 4338,
+      "y": 2056,
+      "w": 1366,
+      "h": 768,
+      "title": "H · Three big tiles"
+    },
+    {
+      "file": "TodoTile.dc.html",
+      "x": 0,
+      "y": 3244,
+      "w": 1366,
+      "h": 768,
+      "title": "I · To-do as a big tile"
+    },
+    {
+      "file": "TodoColumn.dc.html",
+      "x": 1446,
+      "y": 3244,
+      "w": 1366,
+      "h": 768,
+      "title": "J · To-do column"
+    },
+    {
+      "file": "TodoNotes.dc.html",
+      "x": 2892,
+      "y": 3244,
+      "w": 1366,
+      "h": 768,
+      "title": "K · Sticky notes"
+    },
+    {
+      "file": "TodoList.dc.html",
+      "x": 4338,
+      "y": 3244,
+      "w": 1366,
+      "h": 768,
+      "title": "I → After tapping the to-do tile"
+    },
+    {
+      "file": "TodoH1.dc.html",
+      "x": 0,
+      "y": 4432,
+      "w": 1366,
+      "h": 768,
+      "title": "H1 · Weather moves under the date"
+    },
+    {
+      "file": "TodoH2.dc.html",
+      "x": 1446,
+      "y": 4432,
+      "w": 1366,
+      "h": 768,
+      "title": "H2 · Shorter weather tile"
+    },
+    {
+      "file": "TodoH1a.dc.html",
+      "x": 2892,
+      "y": 4432,
+      "w": 1366,
+      "h": 768,
+      "title": "H1a · Weather details"
+    },
+    {
+      "file": "TodoH1b.dc.html",
+      "x": 4338,
+      "y": 4432,
+      "w": 1366,
+      "h": 768,
+      "title": "H1b · The next few hours"
+    },
+    {
+      "file": "WeatherDetail.dc.html",
+      "x": 0,
+      "y": 5320,
+      "w": 1366,
+      "h": 768,
+      "title": "H1 → After tapping the weather"
+    },
+    {
+      "file": "AndroidSetupMode.dc.html",
+      "x": 0,
+      "y": 6508,
+      "w": 1280,
+      "h": 800,
+      "title": "Android · Setup: choose a mode"
+    },
+    {
+      "file": "AndroidSetupQr.dc.html",
+      "x": 1360,
+      "y": 6508,
+      "w": 1280,
+      "h": 800,
+      "title": "Android · Setup: scan the QR code"
+    },
+    {
+      "file": "AndroidSettingsMode.dc.html",
+      "x": 2720,
+      "y": 6508,
+      "w": 1280,
+      "h": 800,
+      "title": "Android · Settings: display mode"
+    },
+    {
+      "file": "AndroidKioskPin.dc.html",
+      "x": 4080,
+      "y": 6508,
+      "w": 1280,
+      "h": 800,
+      "title": "Android · Kiosk exit PIN"
+    }
+  ],
+  "annotations": [
+    {
+      "id": "title",
+      "x": 0,
+      "y": -300,
+      "w": 240,
+      "maxW": 2812,
+      "text": "Where should events go? Four layouts for the Surface (1366 × 768)",
+      "kind": "title1"
+    },
+    {
+      "id": "far",
+      "x": 0,
+      "y": 1756,
+      "w": 240,
+      "maxW": 5704,
+      "text": "Readable from across the room: bigger type, less on screen",
+      "kind": "title1"
+    },
+    {
+      "id": "todo",
+      "x": 0,
+      "y": 2944,
+      "w": 240,
+      "maxW": 5704,
+      "text": "Quick to-dos from your phone (Google Sheets)",
+      "kind": "title1"
+    },
+    {
+      "id": "hfix",
+      "x": 0,
+      "y": 4132,
+      "w": 240,
+      "maxW": 5704,
+      "text": "Layout H with to-dos: keeping the weather readable",
+      "kind": "title1"
+    },
+    {
+      "id": "android",
+      "x": 0,
+      "y": 6208,
+      "w": 240,
+      "maxW": 5360,
+      "text": "Android app: new screens (1280×800 tablet, landscape)",
+      "kind": "title1"
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  }
+}
