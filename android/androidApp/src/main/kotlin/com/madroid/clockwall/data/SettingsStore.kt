@@ -61,6 +61,8 @@ data class WallSettings(
     val people: List<PersonEntry> = emptyList(),
     /** "Alex: haircut" in the family calendar shows as Alex's. */
     val matchNames: Boolean = true,
+    /** Android only: a left-to-right swipe on the wall opens the month calendar. */
+    val swipeCalendar: Boolean = true,
 ) {
     companion object {
         val INTERVALS = listOf(15_000L, 30_000L, 60_000L, 120_000L, 300_000L, 600_000L, 1_800_000L, 3_600_000L)
@@ -99,6 +101,7 @@ class SettingsStore(private val context: Context) {
         val setupDone = booleanPreferencesKey("setupDone")
         val people = stringPreferencesKey("people")
         val matchNames = booleanPreferencesKey("matchNames")
+        val swipeCalendar = booleanPreferencesKey("swipeCalendar")
     }
 
     val settings: Flow<WallSettings> = context.settingsStore.data.map { readFrom(it) }
@@ -130,6 +133,7 @@ class SettingsStore(private val context: Context) {
             p[K.setupDone] = s.setupDone
             p[K.people] = formatPeople(s.people)
             p[K.matchNames] = s.matchNames
+            p[K.swipeCalendar] = s.swipeCalendar
         }
     }
 
@@ -159,6 +163,7 @@ class SettingsStore(private val context: Context) {
             setupDone = p[K.setupDone] ?: false,
             people = p[K.people]?.let(::parsePeople) ?: emptyList(),
             matchNames = p[K.matchNames] ?: d.matchNames,
+            swipeCalendar = p[K.swipeCalendar] ?: d.swipeCalendar,
         )
     }
 

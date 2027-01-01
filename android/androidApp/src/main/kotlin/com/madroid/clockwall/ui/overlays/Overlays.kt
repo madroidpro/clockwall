@@ -49,7 +49,7 @@ import com.madroid.clockwall.ui.wall.hex
 import com.madroid.clockwall.ui.wall.tap
 import kotlinx.coroutines.delay
 
-enum class Overlay { WEEK, TODO, WEATHER }
+enum class Overlay { WEEK, MONTH, TODO, WEATHER }
 
 /**
  * A full-screen sheet over the wall. Any touch restarts the 30-second timer; when it runs out the
@@ -97,10 +97,10 @@ private fun updatedLine(s: WallState): String {
 
 // ---------- Week and month ----------
 @Composable
-fun WeekOverlay(s: WallState, syncing: Boolean, onSync: () -> Unit, onClose: () -> Unit) {
+fun WeekOverlay(s: WallState, syncing: Boolean, onSync: () -> Unit, onClose: () -> Unit, startInMonth: Boolean = false) {
     val now = s.clock.parts(s.today)
     val thisMonth = now.year * 12 + now.month.ordinal
-    var month by remember { mutableStateOf(false) }
+    var month by remember { mutableStateOf(startInMonth) }
     var ym by remember { mutableIntStateOf(thisMonth) }
     var picked by remember { mutableLongStateOf(s.today) }
     // The name chips filter to one person: their events, plus the family ones, faded. Resets when the view closes.

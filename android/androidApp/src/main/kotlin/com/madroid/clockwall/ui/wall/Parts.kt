@@ -54,6 +54,7 @@ object Tags {
     const val DATE = "date"
     const val WEATHER = "weather"
     const val PANEL = "panel"
+    const val WALL = "wall"
 }
 
 /** What a tap on the wall opens. */

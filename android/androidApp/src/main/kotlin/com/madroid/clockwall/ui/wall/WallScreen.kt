@@ -1,5 +1,8 @@
 package com.madroid.clockwall.ui.wall
 
+import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -74,6 +77,9 @@ interface WallCallbacks {
  * The whole wall: background, scrim, the chosen layout, and the overlays.
  * [overlay] is hoisted so tests can show an overlay directly.
  */
+/** How far across the screen a swipe has to go to open the calendar. */
+private const val SWIPE_FRACTION = 0.15f
+
 @Composable
 fun WallScreen(
     s: WallState,
@@ -102,7 +108,20 @@ fun WallScreen(
             if (showBackground) Box(Modifier.fillMaxSize().alpha(bgAlpha)) { Background(s, photos) }
             if (!s.night) Scrim(s.layout)
             val uiAlpha by animateFloatAsState(if (s.night) 0.45f else 1f, tween(4000), label = "ui")
-            Box(Modifier.fillMaxSize().alpha(uiAlpha).tap { tapBar++ }) {
+            // Android only: a swipe from left to right opens this month's calendar (Settings → Calendar turns it off).
+            // It starts after the touch slop, so taps on the panels still work.
+            val swipe = if (!s.settings.swipeCalendar) Modifier else Modifier.pointerInput(Unit) {
+                var dx = 0f
+                var dy = 0f
+                detectDragGestures(
+                    onDragStart = { dx = 0f; dy = 0f },
+                    onDrag = { change, drag -> dx += drag.x; dy += drag.y; change.consume() },
+                    onDragEnd = {
+                        if (dx > size.width * SWIPE_FRACTION && dx > 2 * kotlin.math.abs(dy) && overlay == null && timerPanel == null) overlay = Overlay.MONTH
+                    },
+                )
+            }
+            Box(Modifier.fillMaxSize().alpha(uiAlpha).then(swipe).tap { tapBar++ }.testTag(Tags.WALL)) {
                 when (s.layout) {
                     Layout.A -> LayoutA(s, actions)
                     Layout.B -> LayoutB(s, actions)
@@ -148,7 +167,8 @@ fun WallScreen(
                 }
             }
             when (overlay) {
-                Overlay.WEEK -> WeekOverlay(s, syncing, callbacks::syncNow) { overlay = null }
+                Overlay.WEEK -> WeekOverlay(s, syncing, callbacks::syncNow, onClose = { overlay = null })
+                Overlay.MONTH -> WeekOverlay(s, syncing, callbacks::syncNow, onClose = { overlay = null }, startInMonth = true)
                 Overlay.TODO -> TodoOverlay(s, callbacks::toggleTodo) { overlay = null }
                 Overlay.WEATHER -> WeatherOverlay(s) { overlay = null }
                 null -> Unit

@@ -51,7 +51,7 @@ Both have no server, no account, no ads and no tracking.
 - **The tablet's battery level** and whether it's charging, coloured by what's left: green above 75%, yellow above 20%, red at 20% or less. On battery it also says roughly how long it will last ("about 5 h left"), so you know when to charge. The Android app works this out from how fast the level is falling, so the estimate appears after 10 minutes or so off the charger; on Windows it comes from Windows itself.
 - **A to-do list** from a Google Calendar event, which you tick off on the wall.
 - **Eight layouts.** A to D are standard, and E to H use big text you can read from across the room. Choose one in Settings.
-- **On Android, also:** a kitchen timer, Kiosk and home-screen modes, a screen saver while charging, and setup by QR code. [More below](#android-version).
+- **On Android, also:** swipe from left to right on the wall to open the month calendar (turn it off in Settings → *Calendar*), a kitchen timer, Kiosk and home-screen modes, a screen saver while charging, and setup by QR code. [More below](#android-version).
 
 ![The scenes through the day](docs/images/scenes-through-the-day.png)
 

@@ -252,6 +252,11 @@ private fun CalendarSection(s: WallState, syncing: Boolean, cb: SettingsCallback
     val px = LocalPx.current
     val st = s.settings
     ToggleRow("Show this week's events", null, st.showEvents) { v -> cb.update { it.copy(showEvents = v) } }
+    ToggleRow(
+        "Swipe right to open the calendar",
+        "Swipe from left to right anywhere on the wall to see this month. If the tablet uses gesture navigation, start a little away from the screen's left edge.",
+        st.swipeCalendar,
+    ) { v -> cb.update { it.copy(swipeCalendar = v) } }
     Status(s.status.calendar)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Button(if (syncing) "Updating…" else "Update now", enabled = !syncing, onClick = cb::syncNow)
