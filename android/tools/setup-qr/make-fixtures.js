@@ -43,6 +43,12 @@ const samples = [
   Setup.payload("", { lat: -23.5505, lon: -46.6333, place: "São Paulo" }),
   Setup.payload("", { lat: 51.50742, lon: -0.12777, place: "" }),
   Setup.payload(FAKE.replace("basic.ics", "basic.ics?ctz=Asia%2FKolkata"), { lat: 40.7128, lon: -74.006, place: "Home — New York" }),
+  // With people (colour per person): made-up names and links only.
+  Setup.payload(FAKE, { lat: 12.9716, lon: 77.5946, place: "Bengaluru" }, [
+    { name: "Alex", ical: FAKE.replace("wall.test", "alex.test").replace(/private-0+/, "private-11111111111111111111111111111111") },
+    { name: "Sam \"Jr\"", ical: FAKE.replace("wall.test", "sam.test").replace(/private-0+/, "private-22222222222222222222222222222222") },
+  ]),
+  Setup.payload("", null, [{ name: "Jamie", ical: FAKE.replace("wall.test", "jamie.test") }]),
 ];
 
 // The longest text that fits each version, so every version (1-40) and the 8/16-bit length switch are covered.

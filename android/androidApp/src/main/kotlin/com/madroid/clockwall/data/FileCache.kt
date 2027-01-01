@@ -31,4 +31,6 @@ class FileCache(private val dir: File) : DataCache {
         dest.setLastModified(savedAt)
         Unit
     }
+
+    override suspend fun delete(name: String) = withContext(Dispatchers.IO) { File(dir, name).delete(); Unit }
 }

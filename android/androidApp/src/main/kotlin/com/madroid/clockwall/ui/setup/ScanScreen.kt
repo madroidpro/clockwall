@@ -47,11 +47,12 @@ fun ScanScreen(
                     val p = got
                     if (p == null) {
                         BasicText("On your laptop, open android/setup-qr/index.html from the ClockWall download, fill it in, and hold this tablet up to the code. A QR code of just the secret calendar address works too.", style = style(21))
-                        BasicText("Whatever the code holds replaces what's saved: the calendar, the location, or both.", Modifier.padding(top = px.dp(14)), style(18, C.muted))
+                        BasicText("Whatever the code holds replaces what's saved: the calendar, the location, the people's calendars. People keep their colours.", Modifier.padding(top = px.dp(14)), style(18, C.muted))
                     } else {
                         BasicText("Saved" + listOfNotNull(
                             p.calendarUrl?.let { " the calendar" },
                             p.location?.let { " the location (${it.place.ifEmpty { "no name" }})" },
+                            p.people.takeIf { it.isNotEmpty() }?.let { ppl -> " calendars for " + ppl.joinToString(", ") { it.name } },
                         ).joinToString(" and", prefix = ""), style = style(22))
                     }
                     Box(Modifier.padding(top = px.dp(20))) {

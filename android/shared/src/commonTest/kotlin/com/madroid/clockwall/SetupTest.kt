@@ -95,4 +95,25 @@ class SetupTest {
         assertEquals(Cities.ALL.size, Cities.ALL.map { it.label }.toSet().size, "no duplicate cities")
         for (c in Cities.ALL) assertTrue(c.latitude in -90.0..90.0 && c.longitude in -180.0..180.0, c.label)
     }
+
+    // Made up too: a second fake address for a person.
+    private val fake2 = "https://calendar.google.com/calendar/ical/alex.test%40example.com/private-11111111111111111111111111111111/basic.ics"
+
+    @Test fun readsPeople() {
+        val p = assertIs<Result.Ok>(SetupPayload.parse("""{"v":1,"ical":"$fake","people":[{"name":" Alex ","ical":"$fake2"},{"name":"alex","ical":"$fake"},{"name":"Sam","ical":"$fake"}]}""")).payload
+        assertEquals(listOf("Alex", "Sam"), p.people.map { it.name })     // trimmed; a repeated name counts once
+        assertEquals(fake2, p.people[0].calendarUrl)
+        assertFalse(p.toString().contains("private-"), "toString must not print the links")
+        // People alone are enough, and the code round-trips
+        val only = SetupPayload(null, null, listOf(SetupPayload.Person("Jamie", fake2)))
+        assertEquals(only, assertIs<Result.Ok>(SetupPayload.parse(SetupPayload.encode(only))).payload)
+    }
+
+    @Test fun rejectsBadPeople() {
+        assertIs<Result.Invalid>(SetupPayload.parse("""{"v":1,"people":[{"name":"","ical":"$fake"}]}"""))
+        assertIs<Result.Invalid>(SetupPayload.parse("""{"v":1,"people":[{"name":"Alex","ical":"https://example.com/a.ics"}]}"""))
+        assertIs<Result.Invalid>(SetupPayload.parse("""{"v":1,"people":"Alex"}"""))
+        val seven = (1..7).joinToString(",") { """{"name":"P$it","ical":"$fake"}""" }
+        assertIs<Result.Invalid>(SetupPayload.parse("""{"v":1,"people":[$seven]}"""))
+    }
 }

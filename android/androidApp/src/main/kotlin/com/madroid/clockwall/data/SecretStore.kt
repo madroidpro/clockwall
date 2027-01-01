@@ -24,6 +24,11 @@ interface SecretStore {
     val hasCalendarUrl: Flow<Boolean>
     suspend fun calendarUrl(): String?
     suspend fun setCalendarUrl(url: String?)
+
+    /** Each person's secret link, by their id; encrypted the same way. */
+    val personUrlIds: Flow<Set<String>> get() = kotlinx.coroutines.flow.flowOf(emptySet())
+    suspend fun personUrl(id: String): String? = null
+    suspend fun setPersonUrl(id: String, url: String?) {}
 }
 
 private val Context.secretStore: DataStore<Preferences> by preferencesDataStore(name = "secrets")
@@ -41,6 +46,23 @@ class KeystoreSecretStore(private val context: Context) : SecretStore {
     override suspend fun calendarUrl(): String? {
         val stored = context.secretStore.data.first()[key] ?: return null
         return runCatching { decrypt(stored) }.getOrNull()   // a lost key (e.g. after a restore) reads as "no link"
+    }
+
+    override val personUrlIds: Flow<Set<String>> = context.secretStore.data.map { p ->
+        p.asMap().keys.map { it.name }.filter { it.startsWith(PERSON) }.map { it.removePrefix(PERSON) }.toSet()
+    }
+
+    override suspend fun personUrl(id: String): String? {
+        val stored = context.secretStore.data.first()[stringPreferencesKey(PERSON + id)] ?: return null
+        return runCatching { decrypt(stored) }.getOrNull()
+    }
+
+    override suspend fun setPersonUrl(id: String, url: String?) {
+        val k = stringPreferencesKey(PERSON + id)
+        context.secretStore.edit { p ->
+            val t = url?.trim().orEmpty()
+            if (t.isEmpty()) p.remove(k) else p[k] = encrypt(t)
+        }
     }
 
     override suspend fun setCalendarUrl(url: String?) {
@@ -85,5 +107,6 @@ class KeystoreSecretStore(private val context: Context) : SecretStore {
         const val KEYSTORE = "AndroidKeyStore"
         const val ALIAS = "clockwall-ical"
         const val TRANSFORM = "AES/GCM/NoPadding"
+        const val PERSON = "ical-person-"
     }
 }

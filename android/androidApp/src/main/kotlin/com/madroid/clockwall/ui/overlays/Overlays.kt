@@ -1,5 +1,8 @@
 package com.madroid.clockwall.ui.overlays
 
+import com.madroid.clockwall.ui.wall.whoBar
+import androidx.compose.ui.draw.alpha
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -101,10 +104,32 @@ fun WeekOverlay(s: WallState, syncing: Boolean, onSync: () -> Unit, onClose: () 
         val b = s.clock.parts(wk.days[6].start)
         val range = if (a.month == b.month) "${a.day} – ${b.day} ${Labels.MONTHS[b.month.ordinal]}"
         else "${a.day} ${Labels.MONTHS[a.month.ordinal].take(3)} – ${b.day} ${Labels.MONTHS[b.month.ordinal].take(3)}"
-        val n = wk.upcoming.size
-        Header("This week", "$range · $n ${if (n == 1) "event" else "events"} · ${updatedLine(s)}") {
+        // The name chips filter to one person: their events, plus the family ones, faded. Resets when the view closes.
+        var who by remember { mutableIntStateOf(-1) }
+        if (who >= s.people.size) who = -1
+        fun mine(e: com.madroid.clockwall.model.Event) = who < 0 || who in e.who
+        val n = wk.upcoming.count(::mine)
+        val whose = if (who >= 0) s.people[who].name + " · " else ""
+        Header("This week", "$range · $whose$n ${if (n == 1) "event" else "events"} · ${updatedLine(s)}") {
             SheetButton(if (syncing) "Syncing…" else "Sync", onClick = onSync)
             SheetButton("Close", primary = true, onClick = onClose)
+        }
+        if (s.people.isNotEmpty()) {
+            Row(Modifier.padding(top = w.vw(0.2f), bottom = w.vw(1f))) {
+                for (i in -1 until s.people.size) {
+                    val on = i == who
+                    val p = s.people.getOrNull(i)
+                    Row(
+                        Modifier.padding(end = w.vw(0.7f)).clip(RoundedCornerShape(w.vw(2f)))
+                            .then(if (on) Modifier.background(p?.color ?: WallColors.mint) else Modifier.border(1.dp, WallColors.border, RoundedCornerShape(w.vw(2f))))
+                            .tap { who = i }.padding(start = w.vw(if (p == null) 1f else 0.4f), end = w.vw(1f), top = w.vw(0.35f), bottom = w.vw(0.35f)),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (p != null) com.madroid.clockwall.ui.wall.Initials(listOf(p), w.vw(1.8f), Modifier.padding(end = w.vw(0.5f)))
+                        Line(p?.name ?: "Everyone", w.text(1.1f, if (on) WallColors.darkMint else WallColors.text, if (on) FontWeight.Medium else FontWeight.Normal))
+                    }
+                }
+            }
         }
         Row(Modifier.weight(1f).fillMaxWidth()) {
             wk.days.forEachIndexed { i, d ->
@@ -117,13 +142,15 @@ fun WeekOverlay(s: WallState, syncing: Boolean, onSync: () -> Unit, onClose: () 
                         w.text(1.3f, weight = FontWeight.SemiBold), Modifier.padding(bottom = w.vw(0.6f)))
                     if (d.events.isEmpty()) Line("Nothing planned", w.text(1.05f, WallColors.muted))
                     d.events.forEach { e ->
+                        if (!mine(e) && e.who.isNotEmpty()) return@forEach      // someone else's: hidden while filtered
                         val allDay = e.allDay
                         Column(
-                            Modifier.padding(bottom = w.vw(0.6f)).fillMaxWidth().clip(RoundedCornerShape(w.vw(0.6f)))
-                                .background(if (allDay) Color(0x33A8D8CC) else Color(0x12FFFFFF)).padding(w.vw(0.7f)),
+                            Modifier.padding(bottom = w.vw(0.6f)).fillMaxWidth().alpha(if (mine(e)) 1f else 0.35f).clip(RoundedCornerShape(w.vw(0.6f)))
+                                .background(if (allDay) Color(0x33A8D8CC) else Color(0x12FFFFFF))
+                                .whoBar(e, s.people).padding(w.vw(0.7f)),
                         ) {
                             Line(if (allDay) "All day" else s.labels.range(e), w.text(0.95f, WallColors.mint))
-                            Line(e.title, w.text(1.15f), maxLines = 3)
+                            com.madroid.clockwall.ui.wall.EventLine(e, s.people, w.text(1.15f), maxLines = 3)
                         }
                     }
                 }

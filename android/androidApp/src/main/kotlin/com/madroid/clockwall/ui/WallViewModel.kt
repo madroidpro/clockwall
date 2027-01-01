@@ -46,26 +46,29 @@ class WallViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // The calendar is expanded again when the file changes, or every 5 minutes as in the web version.
-    private var calKey: Pair<String?, Long>? = null
+    private var calKey: List<Any?>? = null
     private var calValue = CalendarData.EMPTY
 
-    private fun calendarFor(data: WallData, now: Long, clock: WallClock): CalendarData {
-        val key = data.ics to now / (5 * MINUTE_MS)
+    private fun calendarFor(data: WallData, settings: WallSettings, now: Long, clock: WallClock): CalendarData {
+        val people = settings.people.map { data.personIcs[it.id] }
+        val names = settings.people.map { it.name }
+        val key = listOf(data.ics, people, names, settings.matchNames, now / (5 * MINUTE_MS))
         if (key != calKey) {
-            calValue = data.ics?.let { runCatching { CalendarData.from(it, now, clock) }.getOrNull() } ?: CalendarData.EMPTY
+            calValue = if (data.ics == null && people.all { it == null }) CalendarData.EMPTY
+            else runCatching { CalendarData.from(data.ics, people, names, settings.matchNames, now, clock) }.getOrNull() ?: CalendarData.EMPTY
             calKey = key
         }
         return calValue
     }
 
-    private data class Inputs(val settings: WallSettings, val data: WallData, val hasUrl: Boolean)
+    private data class Inputs(val settings: WallSettings, val data: WallData, val hasUrl: Boolean, val personLinks: Set<String>)
 
-    private val inputs = combine(graph.settings.settings, graph.data.data, graph.secrets.hasCalendarUrl) { s, d, u -> Inputs(s, d, u) }
+    private val inputs = combine(graph.settings.settings, graph.data.data, graph.secrets.hasCalendarUrl, graph.secrets.personUrlIds) { s, d, u, p -> Inputs(s, d, u, p) }
 
     val state: StateFlow<WallState?> = combine(inputs, graph.battery.state, ticker, preview, graph.lastSync) { inp, batt, now, prev, last ->
         val zone = TimeZoneContext.System.currentTimeZone()   // follows the tablet if its time zone changes
-        val cal = calendarFor(inp.data, now, WallClock(zone))
-        WallStateFactory.build(now, zone, inp.settings, inp.data, cal, batt, prev, inp.hasUrl, last)
+        val cal = calendarFor(inp.data, inp.settings, now, WallClock(zone))
+        WallStateFactory.build(now, zone, inp.settings, inp.data, cal, batt, prev, inp.hasUrl, last, inp.personLinks)
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     init {
@@ -114,7 +117,44 @@ class WallViewModel(app: Application) : AndroidViewModel(app) {
     fun applySetup(p: com.madroid.clockwall.setup.SetupPayload) = viewModelScope.launch {
         p.calendarUrl?.let { graph.secrets.setCalendarUrl(it) }
         p.location?.let { loc -> graph.settings.update { it.copy(location = loc) } }
+        if (p.people.isNotEmpty()) {
+            // The code's people replace the saved ones; someone already here by name keeps their id and colour.
+            val before = graph.settings.settings.first().people
+            val kept = com.madroid.clockwall.data.SettingsStore.peopleFromSetup(before, p.people.map { it.name }, ::newPersonId)
+            kept.forEachIndexed { i, e -> graph.secrets.setPersonUrl(e.id, p.people[i].calendarUrl) }
+            graph.settings.update { it.copy(people = kept) }
+            for (gone in before.filter { b -> kept.none { it.id == b.id } }) graph.forgetPerson(gone.id)
+        }
         graph.syncQuietly(force = true)
+    }
+
+    /** Adds or changes a person. [url] null keeps their link as it is; "" removes it. */
+    fun savePerson(id: String?, name: String, color: Int, url: String?) = viewModelScope.launch {
+        val pid = id ?: newPersonId()
+        graph.settings.update { s ->
+            val entry = com.madroid.clockwall.data.PersonEntry(pid, name.trim().take(com.madroid.clockwall.setup.SetupPayload.MAX_NAME), color)
+            val list = if (s.people.any { it.id == pid }) s.people.map { if (it.id == pid) entry else it } else s.people + entry
+            s.copy(people = list.take(com.madroid.clockwall.people.People.MAX))
+        }
+        when {
+            url == null -> {}
+            url.isBlank() -> graph.forgetPerson(pid)       // unlinked: drop the link and the downloaded copy
+            else -> graph.secrets.setPersonUrl(pid, url)
+        }
+        graph.syncQuietly(force = url != null && url.isNotBlank())
+        graph.reload()
+    }
+
+    fun removePerson(id: String) = viewModelScope.launch {
+        graph.settings.update { s -> s.copy(people = s.people.filterNot { it.id == id }) }
+        graph.forgetPerson(id)
+        graph.reload()
+    }
+
+    private fun newPersonId(): String {
+        val chars = "abcdefghijklmnopqrstuvwxyz0123456789"
+        val r = java.security.SecureRandom()
+        return (1..12).map { chars[r.nextInt(chars.length)] }.joinToString("")
     }
 
     fun finishSetup() = viewModelScope.launch { graph.settings.update { it.copy(setupDone = true) } }

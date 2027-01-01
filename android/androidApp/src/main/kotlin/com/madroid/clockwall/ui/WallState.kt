@@ -23,6 +23,24 @@ import com.madroid.clockwall.weather.Weather
 import com.madroid.clockwall.weather.WeatherView
 import kotlinx.datetime.TimeZone
 
+/** A person as the wall shows them: their colour and initial, and for Settings, whether their calendar works. */
+data class PersonUi(
+    val id: String,
+    val name: String,
+    val colorIndex: Int,
+    val hasLink: Boolean = true,
+    val updated: Long? = null,
+    val eventsThisWeek: Int = 0,
+) {
+    val color: androidx.compose.ui.graphics.Color get() = personColor(colorIndex)
+    val initial: String get() = com.madroid.clockwall.people.People.initial(name)
+}
+
+fun personColor(i: Int): androidx.compose.ui.graphics.Color {
+    val hex = com.madroid.clockwall.people.People.COLORS.getOrNull(i)?.second ?: com.madroid.clockwall.people.People.FAMILY_COLOR
+    return androidx.compose.ui.graphics.Color(0xFF000000 or hex.removePrefix("#").toLong(16))
+}
+
 /** Everything on the wall at one moment. Every layout is a pure function of this. */
 data class WallState(
     val now: Long,
@@ -45,6 +63,8 @@ data class WallState(
     val weatherView: WeatherView?,
     val calendarUpdated: Long?,
     val status: Status,
+    /** Whose events are whose: [Event.who] indexes this list. Empty with just the family calendar. */
+    val people: List<PersonUi> = emptyList(),
 ) {
     val layout: Layout get() = settings.layout
     val hasEvents: Boolean get() = settings.showEvents && week.upcoming.isNotEmpty()
@@ -84,11 +104,12 @@ object WallStateFactory {
         preview: Boolean = false,
         hasCalendarUrl: Boolean = data.ics != null,
         lastSync: SyncRecord? = null,
+        personLinks: Set<String>? = null,
     ): WallState {
         val clock = WallClock(zone)
         val labels = Labels(clock, settings.h24)
         val week = Week.build(calendar.events, data.weather, data.air != null, settings.showWeather, now, clock)
-        val todo = Todo.state(calendar.todoEvents, settings.ticks, now, settings.showTodos, ready = data.ics != null)
+        val todo = Todo.state(calendar.todoEvents, settings.ticks, now, settings.showTodos, ready = data.ics != null || data.personIcs.isNotEmpty())
         val today = week.today
         val maxChips = if (settings.layout == Layout.D) 1 else 2
         val airAny = Aqi.of(data.air, data.airUpdated, now, clock)
@@ -111,7 +132,10 @@ object WallStateFactory {
             moonPhase = Sky.moonPhase(now),
             battery = battery,
             weatherView = WeatherView.build(data.weather, airAny, now, clock, labels),
-            calendarUpdated = data.calendarUpdated,
+            calendarUpdated = data.calendarUpdated ?: data.personUpdated.values.maxOrNull(),
+            people = settings.people.mapIndexed { i, p ->
+                PersonUi(p.id, p.name, p.color, personLinks?.contains(p.id) ?: true, data.personUpdated[p.id], week.upcoming.count { i in it.who })
+            },
             status = WallState.Status(
                 calendar = calendarStatus(data, week, labels, clock, zone, now, hasCalendarUrl),
                 weather = weatherStatus(data, labels, clock, today),
@@ -132,8 +156,8 @@ object WallStateFactory {
     }
 
     private fun calendarStatus(d: WallData, week: Week, labels: Labels, clock: WallClock, zone: TimeZone, now: Long, hasUrl: Boolean): String {
-        val u = d.calendarUpdated
-        if (d.ics == null || u == null) {
+        val u = d.calendarUpdated ?: d.personUpdated.values.maxOrNull()
+        if ((d.ics == null && d.personIcs.isEmpty()) || u == null) {
             return if (hasUrl) "No calendar yet. It downloads within a few minutes, or tap Update now."
             else "No calendar yet. Add your secret iCal address below."
         }
@@ -142,7 +166,8 @@ object WallStateFactory {
         val sign = if (offsetMin < 0) "-" else "+"
         val abs = kotlin.math.abs(offsetMin)
         val tz = "UTC$sign${labels.pad(abs / 60)}:${labels.pad(abs % 60)}"
-        return "$n ${if (n == 1) "event" else "events"} in the next 7 days, out of ${d.fileEvents} in the calendar file. " +
+        val files = if (d.personIcs.isEmpty()) "the calendar file" else "the calendar files"
+        return "$n ${if (n == 1) "event" else "events"} in the next 7 days, out of ${d.fileEvents} in $files. " +
             updatedText(u, labels, clock, week.today) + ". Tablet time zone: $tz."
     }
 

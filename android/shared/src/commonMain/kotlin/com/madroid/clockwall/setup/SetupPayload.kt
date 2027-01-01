@@ -1,5 +1,8 @@
 package com.madroid.clockwall.setup
 
+import com.madroid.clockwall.people.People
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import com.madroid.clockwall.model.Location
 import com.madroid.clockwall.repo.Endpoints
 import kotlinx.serialization.json.Json
@@ -12,14 +15,20 @@ import kotlinx.serialization.json.jsonObject
 
 /**
  * What the setup QR code carries, made by android/setup-qr/index.html:
- * `{"v":1,"ical":"…","lat":12.97,"lon":77.59,"place":"Bengaluru"}`.
- * Either part may be missing, but not both.
+ * `{"v":1,"ical":"…","lat":12.97,"lon":77.59,"place":"Bengaluru","people":[{"name":"Alex","ical":"…"}]}`.
+ * Any part may be missing, but not all. "people" (a colour per person) is optional; older versions of the app
+ * ignore it, so it needed no new version number.
  *
  * A code that holds just the secret iCal address, made with any QR maker, is read as the calendar alone.
  */
-data class SetupPayload(val calendarUrl: String?, val location: Location?) {
+data class SetupPayload(val calendarUrl: String?, val location: Location?, val people: List<Person> = emptyList()) {
+    /** One person's name and secret calendar address. */
+    data class Person(val name: String, val calendarUrl: String) {
+        override fun toString() = "Person($name, link set)"
+    }
+
     /** Never prints the link. */
-    override fun toString() = "SetupPayload(calendar=${if (calendarUrl != null) "set" else "none"}, location=$location)"
+    override fun toString() = "SetupPayload(calendar=${if (calendarUrl != null) "set" else "none"}, location=$location, people=${people.map { it.name }})"
 
     sealed interface Result {
         data class Ok(val payload: SetupPayload) : Result
@@ -37,6 +46,7 @@ data class SetupPayload(val calendarUrl: String?, val location: Location?) {
         const val VERSION = 1
         private const val MAX_TEXT = 4096
         private const val MAX_PLACE = 80
+        const val MAX_NAME = 30
         private val json = Json { ignoreUnknownKeys = true }
         private val LINK = Regex("""[a-z][a-z0-9+.-]*://\S*""", RegexOption.IGNORE_CASE)
 
@@ -48,7 +58,7 @@ data class SetupPayload(val calendarUrl: String?, val location: Location?) {
             if (LINK.matches(t)) return Result.OtherLink
             val obj = runCatching { json.parseToJsonElement(t).jsonObject }.getOrNull() ?: return Result.NotClockWall
             val v = (obj["v"] as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull ?: return Result.NotClockWall
-            if (!obj.containsKey("ical") && !obj.containsKey("lat")) return Result.NotClockWall
+            if (!obj.containsKey("ical") && !obj.containsKey("lat") && !obj.containsKey("people")) return Result.NotClockWall
             if (v > VERSION) return Result.NewerVersion
             if (v < 1) return Result.NotClockWall
 
@@ -68,8 +78,22 @@ data class SetupPayload(val calendarUrl: String?, val location: Location?) {
                     Location(lat, lon, place)
                 }
             }
-            if (ical == null && location == null) return Result.Invalid("This code has neither a calendar nor a location in it.")
-            return Result.Ok(SetupPayload(ical, location))
+            val people = mutableListOf<Person>()
+            when (val arr = obj["people"]) {
+                null, is JsonNull -> {}
+                is JsonArray -> for (item in arr) {
+                    val o = item as? JsonObject ?: return Result.Invalid("A person in this code isn't written the right way.")
+                    val name = o.string("name")?.trim().orEmpty().take(MAX_NAME)
+                    val link = o.string("ical")?.trim().orEmpty()
+                    if (name.isEmpty()) return Result.Invalid("A person in this code has no name.")
+                    if (!Endpoints.isCalendarUrl(link)) return Result.Invalid("$name's calendar link in this code isn't a Google Calendar secret address.")
+                    if (people.none { it.name.equals(name, ignoreCase = true) }) people += Person(name, link)
+                }
+                else -> return Result.Invalid("The people in this code aren't written the right way.")
+            }
+            if (people.size > People.MAX) return Result.Invalid("This code has more than ${People.MAX} people; ClockWall shows up to ${People.MAX}.")
+            if (ical == null && location == null && people.isEmpty()) return Result.Invalid("This code has neither a calendar nor a location in it.")
+            return Result.Ok(SetupPayload(ical, location, people))
         }
 
         /** The payload as the setup page writes it. Used by tests and to show a code on screen in the future. */
@@ -80,6 +104,9 @@ data class SetupPayload(val calendarUrl: String?, val location: Location?) {
                 parts += "\"lat\":${Endpoints.coord(it.latitude)}"
                 parts += "\"lon\":${Endpoints.coord(it.longitude)}"
                 if (it.place.isNotEmpty()) parts += "\"place\":" + JsonPrimitive(it.place)
+            }
+            if (p.people.isNotEmpty()) {
+                parts += "\"people\":" + p.people.joinToString(",", "[", "]") { "{\"name\":" + JsonPrimitive(it.name) + ",\"ical\":" + JsonPrimitive(it.calendarUrl) + "}" }
             }
             return parts.joinToString(",", "{", "}")
         }

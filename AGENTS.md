@@ -59,12 +59,13 @@ docs/images/                screenshots for README.md
 | Which event to show | `nextEvent(wk)`, `nextKicker(ev)`: in progress, then later today, then all-day today, then upcoming |
 | Layouts | `renderAll()`; big layouts live under `#big` and use `fitLater`/`runFits` to shrink long titles |
 | Scenes and time of day | `SCENES[]`, `lightState()`, `SKY` keyframes (relative to sunrise and sunset), `ARCS` (sun path per layout), `moonPhase()`, `tone()` |
+| Colour per person | `PEOPLE_COLORS`, `people`, `mergePeople()` (dedupes an event found in several calendars), `namePrefix()` ("Alex: …" titles, setting `matchNames`), `whoMark()`, `withWho()`, `whoBar()`, the week view's `weekWho` filter |
 | Photos | `list`, `usingScenes`, `showUrl()`, `next()`, `start()`, optional `photos.js` defining `PHOTOS` |
 | Debugging | `window.ClockWallDebug.lightState()`, `.sunTimes()`, `.moonPhase()`, `.sceneSvg(n)` |
 
 ### Data file formats (written by the updater)
 
-- `calendar.js`: `var CAL_UPDATED = "yyyy-MM-dd HH:mm:ss"; var CAL_ICS = "...raw .ics text, escaped...";`
+- `calendar.js`: `var CAL_UPDATED = "yyyy-MM-dd HH:mm:ss"; var CAL_ICS = "...raw .ics text, escaped...";` and, when `calendar-url.txt` has person lines (`Name: url` or `Name (colour): url`), `var CAL_PEOPLE = [{"name": "...", "color": "teal" or "", "ics": "..." or null}];`. `CAL_ICS` is then the family calendar, or `null` if there's none. Example names in code, tests and docs are made up (Alex, Sam, Jamie, Robin): never use a real family's names.
 - `weather.js`: `var WEATHER = <Open-Meteo forecast JSON>;`, with `current`, `daily` (`time`, `weather_code`, `temperature_2m_max/min`, `precipitation_probability_max`, `sunrise`, `sunset`) and `hourly` precipitation. Also `WEATHER_PLACE` and `WEATHER_UPDATED`.
 - `air.js`: `var AIR_UPDATED = "..."; var AIR = <Open-Meteo air-quality JSON>;`. The page computes the Indian CPCB AQI from 24 h PM2.5/PM10.
 - `battery.js`: `var BATTERY = {"percent": n, "online": bool, "charging": bool, "updated": "..."};`
@@ -122,12 +123,14 @@ A Kotlin Multiplatform project: `shared/` holds all the rules (calendar, events,
 
 1. **`clock-wall.html` is the reference.** The Android version must show exactly what the web version shows. When a rule changes in `clock-wall.html`, port it to `shared/`, then run `node tools/web-parity/golden.js` (from `android/`) to refresh the expected results, and make `ParityTest` pass. Never edit the files under `parity/expected/` by hand.
 
+   Colour per person is shared: `mergePeople` and friends in the page are `people/People.kt` in `shared/`, checked by `ParityTest` against `parity/people-*.ics`. On Android a person may have no calendar link (their events come from "Name:" titles only); the web version only knows people with a link in `calendar-url.txt`.
+
    The one agreed exception is the kitchen timer (`tools/`, `ui/tools/`): an Android-only tool that sits on top of the wall and never changes a layout. Don't add other Android-only features without the owner's say-so. If you move a layout's clock, date, weather or panels, check the timer chip's spot (`timerSpot`) still fits: `SunPathTest` fails if the chip covers any of them or the sun's path.
 2. **Network:** outbound HTTPS only, and only to `calendar.google.com`, `api.open-meteo.com` and `air-quality-api.open-meteo.com`. Cleartext is blocked in the network security config. No servers, sockets or local listeners.
 3. **No dependency that phones home.** No Firebase, Google Play Services, analytics, crash reporting, ads or remote config. Setup QR decoding uses ZXing's core library, which is offline, not ML Kit. Before adding a library, check what it adds to the merged manifest and whether it makes network calls.
 4. **Manifest:** don't add a permission, an exported component or a `<queries>` entry without explaining why to the user. The current lists are in ARCHITECTURE.md section 7, which must be updated to match.
 5. **Secrets:**
-   - The iCal link is kept encrypted (`data/SecretStore.kt`). Never log it, never put it in an exception message or `toString`, and keep it out of backups.
+   - The iCal links (the family one and each person's, `ical-person-<id>`) are kept encrypted (`data/SecretStore.kt`). Never log them, never put them in an exception message or `toString` (`PersonCalendar` masks its link), and keep them out of backups. People's names and colours are plain settings; their downloaded calendars are cache files `person-<id>.ics`, deleted when the person is removed or unlinked.
    - The Kiosk PIN is stored only as a salted PBKDF2 hash (`kiosk/Pin.kt`).
    - The release signing key lives only in GitHub Actions secrets. Never commit a keystore, password or `key.properties`; `*.jks` and `*.keystore` are git-ignored.
 6. **Kiosk code stays in `kiosk/`,** so a future `play` flavour can adjust it or leave it out. Don't set `lockTaskMode` in the manifest, and don't disable the home alias while kiosk is paused: both were tried and break leaving and re-entering kiosk.

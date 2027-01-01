@@ -110,7 +110,7 @@ fun BoxScope.LayoutE(s: WallState, a: WallActions) {
                 .testTag(Tags.PANEL).bdk().tap(a::openWeek).padding(start = w.vw(2.6f), end = w.vw(2.6f), top = w.vw(2f), bottom = w.vw(2.2f)),
         ) {
             Line(s.week.nextKicker(nx, s.labels), w.text(2.9f, WallColors.mint))
-            Line(nx.title, w.text(5.9f, lineHeight = 1.15f), Modifier.padding(top = w.vw(0.4f)), maxLines = 2)
+            EventLine(nx, s.people, w.text(5.9f, lineHeight = 1.15f), Modifier.padding(top = w.vw(0.4f)), maxLines = 2)
             Line(moreText(s.week.upcoming.size, " · tap to see"), w.text(2.2f, WallColors.bigMuted), Modifier.padding(top = w.vw(1f)))
         }
     }
@@ -150,7 +150,7 @@ fun BoxScope.LayoutF(s: WallState, a: WallActions) {
                 Column(Modifier.padding(top = w.vw(2.2f))) {
                     if (name != last) { Line(name, w.text(2.5f, WallColors.mint)); last = name }
                     Line(s.labels.whenText(ev, wk.now), w.text(2.5f, WallColors.bigMuted), Modifier.padding(top = w.vw(0.5f)))
-                    FitText(ev.title, 4.25f, 3f, { v -> w.text(v, lineHeight = 1.12f) }, Modifier.fillMaxWidth())
+                    FitEventText(ev, s.people, 4.25f, 3f, { v -> w.text(v, lineHeight = 1.12f) }, Modifier.fillMaxWidth())
                 }
                 shown++
             }
@@ -165,7 +165,7 @@ fun BoxScope.LayoutF(s: WallState, a: WallActions) {
 }
 
 // ---------- G: rotating spotlight ----------
-private data class Spot(val icon: String, val kicker: String, val title: String, val todo: Boolean = false, val weather: Boolean = false, val color: Color = WallColors.mint)
+private data class Spot(val icon: String, val kicker: String, val title: String, val todo: Boolean = false, val weather: Boolean = false, val color: Color = WallColors.mint, val ev: com.madroid.clockwall.model.Event? = null)
 
 private fun spots(s: WallState): List<Spot> {
     val wk = s.week
@@ -174,7 +174,7 @@ private fun spots(s: WallState): List<Spot> {
     val nx = if (s.settings.showEvents) wk.nextEvent() else null
     val cd = s.firstCountdown
     val out = mutableListOf<Spot>()
-    if (nx != null) out += Spot("cal", wk.nextKicker(nx, s.labels), nx.title)
+    if (nx != null) out += Spot("cal", wk.nextKicker(nx, s.labels), nx.title, ev = nx)
     val td = s.todo
     if (td.show) out += Spot(
         "list", td.label + (if (td.open.size > 1) " · tap for all" else ""),
@@ -184,13 +184,13 @@ private fun spots(s: WallState): List<Spot> {
         for (ad in wk.upcoming) {
             if (ad == nx || !ad.allDay || ad.start >= wk.today + DAY_MS || ad.end <= wk.now) continue
             if (cd != null && cd.title == ad.title && Countdowns.text(cd, wk.today, s.clock) == "Today") continue
-            out += Spot("cal", "Today · all day", ad.title)
+            out += Spot("cal", "Today · all day", ad.title, ev = ad)
             break
         }
     }
     if (cd != null) {
         val ct = Countdowns.text(cd, wk.today, s.clock)
-        out += Spot("gift", (if (ct == "Today") "Today" else "In $ct") + " · " + Labels.DAYS[s.clock.weekday(cd.start)] + " " + s.clock.parts(cd.start).day, cd.title)
+        out += Spot("gift", (if (ct == "Today") "Today" else "In $ct") + " · " + Labels.DAYS[s.clock.weekday(cd.start)] + " " + s.clock.parts(cd.start).day, cd.title, ev = cd)
     }
     s.rainShort?.let { r ->
         val pc = Regex("\\((\\d+%)\\)$").find(s.rain ?: "")?.groupValues?.get(1)
@@ -238,11 +238,26 @@ fun BoxScope.LayoutG(s: WallState, a: WallActions) {
             .padding(horizontal = w.vw(3.2f), vertical = w.vw(2.5f)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(w.vw(11f)).clip(RoundedCornerShape(w.vw(1.6f))).background(Color(0x29A8D8CC)), contentAlignment = Alignment.Center) {
-            WallIcon(c.icon, w.vw(6.7f), c.color)
+        val who = c.ev?.let { whoOf(it, s.people) }.orEmpty()
+        if (who.isNotEmpty()) {   // someone's event: their initials, large, in their colour
+            Box(Modifier.size(w.vw(11f)), contentAlignment = Alignment.Center) { Initials(who, w.vw(if (who.size > 1) 7.5f else 11f)) }
+        } else {
+            Box(Modifier.size(w.vw(11f)).clip(RoundedCornerShape(w.vw(1.6f))).background(Color(0x29A8D8CC)), contentAlignment = Alignment.Center) {
+                WallIcon(c.icon, w.vw(6.7f), c.color)
+            }
         }
         Column(Modifier.weight(1f).padding(start = w.vw(2.9f))) {
-            Line(c.kicker, w.text(3.1f, WallColors.mint))
+            if (who.isNotEmpty()) {
+                BasicText(
+                    androidx.compose.ui.text.buildAnnotatedString {
+                        pushStyle(androidx.compose.ui.text.SpanStyle(color = who[0].color, fontWeight = FontWeight.Medium))
+                        append(whoNames(c.ev!!, s.people) + " · ")
+                        pop()
+                        append(c.kicker)
+                    },
+                    style = w.text(3.1f, WallColors.mint), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+            } else Line(c.kicker, w.text(3.1f, WallColors.mint))
             FitText(c.title, 6.7f, 4.2f, { v -> w.text(v, lineHeight = 1.1f) }, Modifier.padding(top = w.vw(0.3f)).fillMaxWidth())
         }
         if (cards.size > 1) {
@@ -256,7 +271,7 @@ fun BoxScope.LayoutG(s: WallState, a: WallActions) {
 }
 
 // ---------- H: three big tiles ----------
-private data class Tile(val label: String, val big: String, val small: String, val blue: Boolean = false, val weather: Boolean = false)
+private data class Tile(val label: String, val big: String, val small: String, val blue: Boolean = false, val weather: Boolean = false, val ev: com.madroid.clockwall.model.Event? = null)
 
 @Composable
 fun BoxScope.LayoutH(s: WallState, a: WallActions) {
@@ -275,9 +290,9 @@ fun BoxScope.LayoutH(s: WallState, a: WallActions) {
     if (nx != null && !cdSame) {
         val nxDay = maxOf(nx.start, wk.today)
         tiles += if (s.clock.dayDiff(nxDay, wk.today) <= 0) {
-            Tile("Next up", if (nx.allDay) "All day" else if (nx.start < wk.now) "Now" else s.labels.time(nx.start), nx.title)
+            Tile("Next up", if (nx.allDay) "All day" else if (nx.start < wk.now) "Now" else s.labels.time(nx.start), nx.title, ev = nx)
         } else {   // a later day: say which day, so it doesn't look like today
-            Tile("Next up · " + (if (nx.allDay) "all day" else s.labels.time(nx.start)), s.labels.longDay(nxDay, wk.today), nx.title)
+            Tile("Next up · " + (if (nx.allDay) "all day" else s.labels.time(nx.start)), s.labels.longDay(nxDay, wk.today), nx.title, ev = nx)
         }
     }
     if (wk.hasWeather && (cur != null || t != null)) {
@@ -291,7 +306,7 @@ fun BoxScope.LayoutH(s: WallState, a: WallActions) {
     }
     if (cd != null) {
         val dd = s.clock.dayDiff(cd.start, wk.today)
-        tiles += Tile("Countdown", Countdowns.text(cd, wk.today, s.clock), (if (dd > 1) s.labels.shortDay(cd.start, wk.today) + " · " else "") + cd.title)
+        tiles += Tile("Countdown", Countdowns.text(cd, wk.today, s.clock), (if (dd > 1) s.labels.shortDay(cd.start, wk.today) + " · " else "") + cd.title, ev = cd)
     }
     if (s.settings.showEvents && tiles.size < 3) {
         tiles += Tile("This week", "${wk.upcoming.size}", (if (wk.upcoming.size == 1) "event" else "events") + " · tap to see")
@@ -316,7 +331,9 @@ fun BoxScope.LayoutH(s: WallState, a: WallActions) {
             ) {
                 Line(tl.label, w.text(2.2f, WallColors.mint))
                 FitText(tl.big, 5.7f, 4f, { v -> w.text(v, weight = FontWeight.Light, lineHeight = 1.05f) }, Modifier.padding(top = w.vw(0.4f)).fillMaxWidth())
-                FitText(tl.small, 2.8f, 2.1f, { v -> w.text(v, if (tl.blue) WallColors.blue else WallColors.text) }, Modifier.padding(top = w.vw(0.6f)).fillMaxWidth())
+                val small: (Float) -> androidx.compose.ui.text.TextStyle = { v -> w.text(v, if (tl.blue) WallColors.blue else WallColors.text) }
+                if (tl.ev != null) FitEventText(tl.ev.copy(title = tl.small), s.people, 2.8f, 2.1f, small, Modifier.padding(top = w.vw(0.6f)).fillMaxWidth())
+                else FitText(tl.small, 2.8f, 2.1f, small, Modifier.padding(top = w.vw(0.6f)).fillMaxWidth())
             }
         }
     }

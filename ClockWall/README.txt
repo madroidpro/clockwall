@@ -11,6 +11,13 @@ Full guide: https://github.com/madroidpro/clockwall
    and shows the first result. You only need to run it once.
 4. Open clock-wall.html and press F11.
 
+A colour per person: under the family address in calendar-url.txt, add a
+line per person (up to 6) with their own calendar's secret address:
+  Alex: https://calendar.google.com/calendar/ical/.../basic.ics
+  Sam (teal): https://calendar.google.com/calendar/ical/.../basic.ics
+Their events get their initial and colour. Family-calendar events titled
+"Alex: ..." count as Alex's too (Settings > Calendar to turn that off).
+
 Weather: set your location in weather-location.txt (Bengaluru by default).
 The same location is used for the rain alert and air quality (AQI).
 Weather and air quality data by Open-Meteo.com (CC BY 4.0).

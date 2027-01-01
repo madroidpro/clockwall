@@ -331,6 +331,8 @@ class MainActivity : ComponentActivity() {
                 override fun pickPhotoFolder() = pickFolder.launch(null)
                 override fun openLicenses() { onScreen(Screen.LICENCES) }
                 override fun scanQr() { onScreen(Screen.SCAN) }
+                override fun savePerson(id: String?, name: String, color: Int, url: String?) { vm.savePerson(id, name, color, url) }
+                override fun removePerson(id: String) { vm.removePerson(id) }
                 override fun chooseMode(to: DisplayMode) {
                     when {
                         mode == DisplayMode.KIOSK -> onDialog(KioskDialog.AskPin(if (to == DisplayMode.HOME) AfterPin.TO_HOME else AfterPin.TO_APP))

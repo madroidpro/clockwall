@@ -15,13 +15,20 @@ data class WallData(
     val weather: WeatherData? = null,
     val air: AirData? = null,
     val airUpdated: Long? = null,
+    /** Each person's calendar by their id, and when it was downloaded. */
+    val personIcs: Map<String, String> = emptyMap(),
+    val personUpdated: Map<String, Long> = emptyMap(),
 ) {
-    /** Events in the calendar file, as the web version counts them for Settings. */
-    val fileEvents: Int get() = ics?.split("BEGIN:VEVENT")?.size?.minus(1) ?: 0
+    /** Events in the calendar files, as the web version counts them for Settings. */
+    val fileEvents: Int get() = (listOfNotNull(ics) + personIcs.values).sumOf { it.split("BEGIN:VEVENT").size - 1 }
 }
 
 /** Reads the cached downloads into a [WallData] and re-reads them after each sync. */
-class WallDataSource(private val cache: DataCache, private val place: () -> String) {
+class WallDataSource(
+    private val cache: DataCache,
+    private val place: () -> String,
+    private val personIds: suspend () -> List<String> = { emptyList() },
+) {
     private val _data = MutableStateFlow(WallData())
     val data: StateFlow<WallData> = _data
 
@@ -29,7 +36,10 @@ class WallDataSource(private val cache: DataCache, private val place: () -> Stri
         val cal = cache.read(WallRepository.CALENDAR)
         val wx = cache.read(WallRepository.WEATHER)
         val air = cache.read(WallRepository.AIR)
+        val ppl = personIds().mapNotNull { id -> cache.read(WallRepository.personFile(id))?.let { id to it } }
         _data.value = WallData(
+            personIcs = ppl.associate { it.first to it.second.text },
+            personUpdated = ppl.associate { it.first to it.second.savedAt },
             ics = cal?.text,
             calendarUpdated = cal?.savedAt,
             weather = wx?.let { f -> Forecast.parse(f.text)?.let { WeatherData(it, f.savedAt, place()) } },

@@ -189,12 +189,12 @@ fun CountdownChips(s: WallState, modifier: Modifier = Modifier, fill: Boolean = 
     val w = LocalWall.current
     if (s.countdowns.isEmpty()) return
     Row(modifier) {
-        s.countdowns.forEach { c -> Chip(c, w, if (fill) Modifier.weight(1f) else Modifier.widthIn(max = w.vw(24f))) }
+        s.countdowns.forEach { c -> Chip(c, w, if (fill) Modifier.weight(1f) else Modifier.widthIn(max = w.vw(24f)), s.people) }
     }
 }
 
 @Composable
-private fun Chip(c: Countdown, w: Wall, modifier: Modifier) {
+private fun Chip(c: Countdown, w: Wall, modifier: Modifier, people: List<com.madroid.clockwall.ui.PersonUi>) {
     Row(
         modifier.padding(end = w.vw(0.9f)).clip(RoundedCornerShape(w.vw(0.8f))).background(Color(0x9E0A1218))
             .padding(start = w.vw(0.9f), end = w.vw(1.3f), top = w.vw(0.7f), bottom = w.vw(0.7f)),
@@ -208,7 +208,7 @@ private fun Chip(c: Countdown, w: Wall, modifier: Modifier) {
             }
         }
         Column {
-            Line(c.event.title, w.text(1.35f))
+            EventLine(c.event, people, w.text(1.35f))
             Line(c.whenText, w.text(0.95f, WallColors.muted), Modifier.padding(top = w.vw(0.15f)))
         }
     }

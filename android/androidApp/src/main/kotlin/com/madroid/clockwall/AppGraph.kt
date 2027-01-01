@@ -23,7 +23,7 @@ class AppGraph(context: Context) {
     private val cache = FileCache(File(app.filesDir, "data"))
     private val logFile = File(app.filesDir, "sync-log.txt")
     @Volatile private var place = ""
-    val data = WallDataSource(cache) { place }
+    val data = WallDataSource(cache, { place }, { settings.settings.first().people.map { it.id } })
     val battery = BatteryMonitor(app)
     /** The kiosk PIN and state, in their own store. */
     val kiosk = com.madroid.clockwall.kiosk.KioskStore(app)
@@ -42,7 +42,14 @@ class AppGraph(context: Context) {
         now = { System.currentTimeMillis() },
         calendarUrl = { secrets.calendarUrl() },
         location = { settings.settings.first().location },
+        people = { settings.settings.first().people.map { com.madroid.clockwall.repo.PersonCalendar(it.id, it.name, secrets.personUrl(it.id)) } },
     )
+
+    /** Forgets a removed person's link and downloaded calendar. */
+    suspend fun forgetPerson(id: String) {
+        secrets.setPersonUrl(id, null)
+        cache.delete(com.madroid.clockwall.repo.WallRepository.personFile(id))
+    }
 
     private val _lastSync = MutableStateFlow<SyncRecord?>(readLog())
     /** The last sync that did something, as in the web version's update-log.txt. */

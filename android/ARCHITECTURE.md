@@ -51,6 +51,7 @@ Pure Kotlin, so it's testable on the JVM and reusable later for iOS, desktop or 
 | `air` | Open-Meteo PM2.5/PM10, converted to the Indian CPCB AQI on 24-hour averages | `airQuality`, `subIndex`, `AQ_CATS` |
 | `sky` | Sunrise and sunset fallback computed offline, moon phase, sky colour keyframes, sun and moon path per layout | `lightState`, `moonPhase`, `SKY`, `ARCS` |
 | `repo` | Staleness rules (calendar and weather every 14 min, air hourly), caching, and "data too old to show" rules | `update-calendar.ps1`, `Is-Due` |
+| `people` | Colour per person: merge the family calendar and each person's, so an event in several shows once with everyone in `Event.who`; "Alex: …" titles; the 8-colour palette and initials. `CalendarData.from(family, people, names, matchNames, …)` in `events` uses it | `mergePeople`, `namePrefix`, `peopleColors`, `initialOf` |
 | `model` | Plain data classes: `Event`, `DayForecast`, `Hour`, `AirQuality`, `TodoItem`, `WallState` | — |
 
 Libraries: Ktor client, kotlinx.serialization, kotlinx-datetime and coroutines. No iCal library: the parser is ported, about 300 lines, so behaviour matches the web version exactly and stays small.
@@ -138,12 +139,12 @@ The user picks a mode during setup, and can change it in **Settings → Display 
   3. Set your location: scan it with the same QR code, or search for a city.
   4. Set a PIN, if you chose Kiosk.
 - **QR setup:** `android/setup-qr/index.html` is a single offline page. Open it on your laptop, paste the iCal link and your location, and it draws a QR code with no network access. The tablet scans it with CameraX and ZXing (no Google Play Services needed).
-  - Payload: `{"v":1,"ical":"…","lat":12.97,"lon":77.59,"place":"Bengaluru"}`.
+  - Payload: `{"v":1,"ical":"…","lat":12.97,"lon":77.59,"place":"Bengaluru"}`, plus an optional `"people":[{"name":"Alex","ical":"…"}]` (up to 6). A code's people replace the saved ones; someone already there by name keeps their colour.
   - The camera permission is asked for only at that moment.
 - **Storage:**
-  - **The iCal link:** encrypted with an AES-GCM key held in the Android Keystore, and saved in DataStore as ciphertext. We don't use Jetpack Security's `EncryptedSharedPreferences`, which is deprecated.
-  - **Settings and to-do ticks:** DataStore (Preferences).
-  - **Downloaded data:** plain files in the app's private storage, exactly as received, so a failed download keeps the last good copy.
+  - **The iCal links** (the family one and one per person): encrypted with an AES-GCM key held in the Android Keystore, and saved in DataStore as ciphertext. We don't use Jetpack Security's `EncryptedSharedPreferences`, which is deprecated.
+  - **Settings and to-do ticks:** DataStore (Preferences). People are a setting: a random id, a name and a colour each; their links are secrets, keyed by id.
+  - **Downloaded data:** plain files in the app's private storage, exactly as received, so a failed download keeps the last good copy. Each person's calendar is `person-<id>.ics`, deleted when they're removed or unlinked.
   - **Backups:** `android:allowBackup="false"`, with data-extraction rules excluding everything, so the iCal link never ends up in a cloud backup.
 
 ## 7. Security model
@@ -156,7 +157,7 @@ The same principles as the web version:
 | HTTPS only | Network security config blocks cleartext. Requests go only to `calendar.google.com`, `api.open-meteo.com` and `air-quality-api.open-meteo.com` |
 | No accounts | No Google sign-in. The calendar is read through its read-only secret link |
 | Minimal permissions | `INTERNET`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, and `CAMERA` at setup only (plus `WAKE_LOCK` and `FOREGROUND_SERVICE`, which WorkManager declares). The only other-app visibility is a `<queries>` for home apps, used to hand Home back to the tablet's launcher during a kiosk pause |
-| Secrets stay secret | The iCal link is encrypted at rest, never logged, and never in crash reports. It can be replaced or cleared in Settings |
+| Secrets stay secret | The iCal links (family and per person) are encrypted at rest, never logged, and never in crash reports. It can be replaced or cleared in Settings |
 | Unpatched devices | The README's guest Wi-Fi advice applies, and setup links to it |
 | Kiosk exit | Hashed PIN, and a lockout after 5 wrong tries (30 seconds, doubling) |
 

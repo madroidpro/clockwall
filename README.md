@@ -45,6 +45,7 @@ Both have no server, no account, no ads and no tracking.
 - **Your own photos instead**, if you prefer. They crossfade at an interval you choose.
 - **Your Google Calendar for the coming week.** Today's events, what's on now and what's next. Tap to open the full week, with a Sync button.
 - **Weather** for the week, a **rain alert**, and **air quality** (Indian national AQI scale).
+- **A colour per person.** Give each family member their own Google Calendar and colour, and their events show with their initial in that colour, everywhere on the wall. An event in two people's calendars shows once, with both. In the week view, tap a name to see just their week. Events in the family calendar can be marked too, by starting the title with a name: "Alex: haircut". [Set it up](#a-colour-per-person).
 - **Countdowns.** Put a `*` in an event's title to get "3 days to …".
 - **The tablet's battery level** and whether it's charging, coloured by what's left: green above 75%, yellow above 20%, red at 20% or less. On battery it also says roughly how long it will last ("about 5 h left"), so you know when to charge. The Android app works this out from how fast the level is falling, so the estimate appears after 10 minutes or so off the charger; on Windows it comes from Windows itself.
 - **A to-do list** from a Google Calendar event, which you tick off on the wall.
@@ -92,6 +93,20 @@ Tap anywhere to show the **Settings** button. In Settings you can:
 - turn the calendar, weather, rain alert, AQI, countdowns and battery on or off;
 - update right away.
 
+### A colour per person
+
+Each person needs a Google Calendar of their own (their personal one, or one made for them), and its secret iCal address. Then add a line for each person to `calendar-url.txt`, under the family calendar's address, up to 6:
+
+```
+https://calendar.google.com/calendar/ical/…family…/basic.ics
+Alex: https://calendar.google.com/calendar/ical/…alex…/basic.ics
+Sam (teal): https://calendar.google.com/calendar/ical/…sam…/basic.ics
+```
+
+Colours are picked in turn, or name one in brackets: coral, amber, lime, teal, sky, violet, pink, sand. The family line is optional. The next update downloads each calendar into its own file next to the clock. Events in the family calendar whose title starts with a person's name and a colon, like "Alex: haircut", count as theirs too; turn that off in Settings → *Calendar* → *Match names in event titles*.
+
+On Android, add people in Settings → *Calendar* → *People*, or put them on the setup QR page, which makes one code for everyone's calendars. On the tablet a person doesn't need a calendar of their own: without one, their events come from the family calendar by name.
+
 ### Using your own photos
 
 Use the *Add photos* button in Settings. To make the photos permanent:
@@ -127,12 +142,12 @@ The page loads data with `<script>` tags rather than `fetch`, so it works from a
 | `clock-wall.html` | The whole wall: clock, scenes, layouts, settings, week view |
 | `update-calendar.ps1` | Downloads calendar, weather, air quality and battery data |
 | `install-schedule.bat` | Creates the scheduled task, startup shortcut and *Update now* handler |
-| `calendar-url.txt` | Your secret iCal address. **Never share or commit it.** |
+| `calendar-url.txt` | Your secret iCal address, and one line per person if you use a colour per person. **Never share or commit it.** |
 | `weather-location.txt` | Latitude, longitude and place name |
 | `lock-down.bat` / `undo-lock-down.bat` | Hardening for an unpatched device (see [Security](#security)) |
 | `README.txt` | Short offline copy of these steps |
 
-These files are created by the updater: `calendar.js`, `weather.js`, `air.js`, `battery.js`, `update-log.txt`, `last-run.txt`.
+These files are created by the updater: `calendar.js`, `weather.js`, `air.js`, `battery.js`, `update-log.txt`, `last-run.txt`, and with people, `calendar-family.ics` and `calendar-person-*.ics` (cached copies, used when a download fails; they hold calendar data, so keep them private too).
 
 ## Troubleshooting
 
@@ -171,7 +186,7 @@ The first time it opens, ClockWall walks you through a few steps:
 1. **Choose a mode** (below). You can change it later in Settings → *Display mode*.
 2. **Calendar and location.** The easy way is a QR code, so you never type the secret iCal address on the tablet:
    1. On a computer, download [`android/setup-qr/index.html`](android/setup-qr/index.html) and open it in a browser. It works offline and sends nothing anywhere.
-   2. Paste your calendar's secret address (see [Set it up](#set-it-up) above for where to find it) and pick your city.
+   2. Paste your calendar's secret address (see [Set it up](#set-it-up) above for where to find it) and pick your city. To give family members [their own colour](#a-colour-per-person), add each one's name and calendar address too.
    3. Hold the tablet up to the QR code the page shows.
 
    A QR code of just the secret address, made any other way, works too (for the calendar only). You can also *Type it in instead*, or *Skip for now*. The camera is only used to read the code.
