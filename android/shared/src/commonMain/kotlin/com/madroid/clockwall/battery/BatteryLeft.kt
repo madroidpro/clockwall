@@ -20,7 +20,7 @@ object BatteryLeft {
  * Estimates the minutes left on battery from how fast the level has been falling since the charger
  * came out. Android has no public "time left" figure, so this watches the level: it needs a drop of
  * at least [MIN_DROP] points over [MIN_SPAN_MS] before it gives a number, and then uses the last
- * [WINDOW_MS] so the estimate follows what the tablet is doing now. Plugging in starts it over.
+ * [WINDOW_MS] (at least the last 3 readings) so the estimate follows what the tablet is doing now. Plugging in starts it over.
  */
 class DrainEstimate {
     private class Sample(val atMs: Long, val percent: Int)
@@ -45,7 +45,7 @@ class DrainEstimate {
     companion object {
         const val MIN_DROP = 2
         const val MIN_SPAN_MS = 10 * 60_000L
-        const val WINDOW_MS = 3 * 60 * 60_000L
+        const val WINDOW_MS = 60 * 60_000L
         private const val KEEP = 3
     }
 }

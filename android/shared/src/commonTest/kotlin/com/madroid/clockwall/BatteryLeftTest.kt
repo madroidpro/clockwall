@@ -27,7 +27,7 @@ class BatteryLeftTest {
         assertNull(e.update(0, 80, onBattery = true))
         assertNull(e.update(6 * min, 79, onBattery = true))
         assertNull(e.update(8 * min, 78, onBattery = true))        // 2 points, but only 8 minutes
-        assertEquals(780, e.update(12 * min, 77, onBattery = true)) // 3 points in 12 min: 77 / 0.25 per min
+        assertEquals(308, e.update(12 * min, 77, onBattery = true)) // 3 points in 12 min: 77 / 0.25 per min
     }
 
     @Test fun followsTheRecentRateAndStartsOverWhenPluggedIn() {
