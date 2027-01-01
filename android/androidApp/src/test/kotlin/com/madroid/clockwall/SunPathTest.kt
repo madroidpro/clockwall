@@ -11,6 +11,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.madroid.clockwall.model.Layout
 import com.madroid.clockwall.sky.Sky
 import com.madroid.clockwall.ui.scenes.Scenes
+import com.madroid.clockwall.tools.Countdown
+import com.madroid.clockwall.tools.TimerActions
+import com.madroid.clockwall.tools.TimerState
+import com.madroid.clockwall.ui.tools.TimerTags
+import com.madroid.clockwall.ui.tools.TimerUi
 import com.madroid.clockwall.ui.wall.Tags
 import com.madroid.clockwall.ui.wall.WallCallbacks
 import com.madroid.clockwall.ui.wall.WallScreen
@@ -38,7 +43,24 @@ abstract class SunPath {
      * (and the moon around midnight) the disc's top edge tucks about 20 px under the weather pill. Fixing it means
      * changing G's arc in clock-wall.html and in Sky.ARCS together; until then only this pair is let through.
      */
-    private val knownOverlaps = setOf(Layout.G to Tags.WEATHER)
+    private val knownOverlaps = setOf(Layout.G to Tags.WEATHER, Layout.H to TimerTags.CHIP)
+    // H's free sky is exactly where the sun travels, and its long dates fill the gap under the clock, so while a
+    // timer runs its chip sits top right and the sun can pass behind it (the chip is opaque: nothing becomes unreadable).
+
+    /** A timer is running throughout, so its chip is checked along with the rest. */
+    private val timer = TimerUi(
+        TimerState.Active(Countdown(30 * 60_000L, endsAt = 20 * 60_000L)), 60_000L,
+        object : TimerActions {
+            override fun start(durationMs: Long) {}
+            override fun startCustom(durationMs: Long) {}
+            override fun pause() {}
+            override fun resume() {}
+            override fun plusMinute() {}
+            override fun cancel() {}
+            override fun dismiss() {}
+        },
+        elapsed = { 0L },
+    )
 
     private val sunDays = listOf(Sky.DEFAULT_SUN, com.madroid.clockwall.sky.SunHours(6.52, 18.42))
 
@@ -50,7 +72,7 @@ abstract class SunPath {
                 override fun openSettings() {}
                 override fun syncNow() {}
                 override fun toggleTodo(key: String) {}
-            }, showBackground = false)
+            }, showBackground = false, timer = timer)
         }
         compose.mainClock.advanceTimeBy(500)
         val root = compose.onRoot().fetchSemanticsNode().size
@@ -61,10 +83,16 @@ abstract class SunPath {
         fun partsAt(now: Long): List<Pair<String, Rect>> = partsByFace.getOrPut(state.labels.clockFace(now)) {
             state = Demo.state(now, layout)
             compose.mainClock.advanceTimeBy(100)
-            val parts = listOf(Tags.TIME, Tags.DATE, Tags.WEATHER).flatMap { tag ->
+            val parts = listOf(Tags.TIME, Tags.DATE, Tags.WEATHER, TimerTags.CHIP).flatMap { tag ->
                 compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().map { tag to it.boundsInRoot }
             }
             assertTrue("$layout: found the time and date", parts.count { it.first == Tags.TIME } == 1 && parts.count { it.first == Tags.DATE } == 1)
+            // The timer chip has its own spot: it never covers the clock, the date, the weather or a panel.
+            val chip = parts.single { it.first == TimerTags.CHIP }.second
+            val others = parts.filter { it.first != TimerTags.CHIP } +
+                compose.onAllNodesWithTag(Tags.PANEL, useUnmergedTree = true).fetchSemanticsNodes().map { Tags.PANEL to it.boundsInRoot }
+            others.forEach { (tag, b) -> assertTrue("$layout: the timer chip covers the $tag ($chip vs $b)", !chip.overlaps(b)) }
+            assertTrue("$layout: the timer chip is on screen", chip.left >= 0 && chip.top >= 0 && chip.right <= w && chip.bottom <= h)
             parts
         }
 

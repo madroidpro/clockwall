@@ -35,8 +35,10 @@ object WallColors {
     val button = Color(0xFF2A3D4B)
     val doneText = Color(0xFF6F8793)
     val darkMint = Color(0xFF10251F)
-    val batteryLow = Color(0xFFFFB4A3)
-    val batteryAway = Color(0xFFFFD59A)
+    /** Battery badge: charge left above 75%, above 20%, and 20% or less. */
+    val batteryHigh = Color(0xFF8FDC8F)
+    val batteryMid = Color(0xFFF2D46B)
+    val batteryLow = Color(0xFFFF7B72)
     val dateOnBig = Color(0xFFEEF6F4)
     val dateOnC = Color(0xFFE2F3EE)
     /** rgba(10,18,24,.8), the panel behind events; darker at night. */

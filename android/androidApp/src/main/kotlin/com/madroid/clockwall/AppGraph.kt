@@ -27,6 +27,14 @@ class AppGraph(context: Context) {
     val battery = BatteryMonitor(app)
     /** The kiosk PIN and state, in their own store. */
     val kiosk = com.madroid.clockwall.kiosk.KioskStore(app)
+    /** The kitchen timer: one for the whole app, so it keeps going on every screen and in the screen saver. */
+    val timer = com.madroid.clockwall.tools.TimerController(
+        scope = kotlinx.coroutines.MainScope(),
+        memory = com.madroid.clockwall.tools.DataStoreTimerMemory(app),
+        chime = com.madroid.clockwall.tools.AudioChime(),
+        elapsed = android.os.SystemClock::elapsedRealtime,
+        boot = { com.madroid.clockwall.tools.bootCount(app) },
+    )
 
     private val repository = WallRepository(
         client = androidHttpClient(),

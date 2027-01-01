@@ -52,6 +52,7 @@ function Is-Due($name, $minutes) {
 
 # ---------- Battery (every run) ----------
 $percent = $null; $online = $null; $charging = $null
+$runMin = $null
 try {
   $wb = Get-CimInstance -ClassName Win32_Battery -ErrorAction Stop | Select-Object -First 1
   if ($wb) {
@@ -59,6 +60,9 @@ try {
     # 2 = on AC power; 3 = full; 6-9 = charging
     $online = ($wb.BatteryStatus -eq 2 -or $wb.BatteryStatus -eq 3 -or ($wb.BatteryStatus -ge 6 -and $wb.BatteryStatus -le 9))
     $charging = ($wb.BatteryStatus -ge 6 -and $wb.BatteryStatus -le 9)
+    # Windows' estimate of minutes left on battery; 71582788 means it doesn't know (or is on AC)
+    $run = $wb.EstimatedRunTime
+    if ($run -ne $null -and $run -gt 0 -and $run -lt 71582788) { $runMin = [int]$run }
   }
 } catch {}
 try {
@@ -71,7 +75,8 @@ try {
 if ($percent -ne $null) {
   $on = 'false'; if ($online) { $on = 'true' }
   $ch = 'false'; if ($charging) { $ch = 'true' }
-  Save-Js 'battery.js' ('var BATTERY = {"percent":' + $percent + ',"online":' + $on + ',"charging":' + $ch + ',"updated":"' + $stamp + '"};' + "`r`n")
+  $left = ''; if (-not $online -and $runMin -ne $null) { $left = ',"minutesLeft":' + $runMin }
+  Save-Js 'battery.js' ('var BATTERY = {"percent":' + $percent + ',"online":' + $on + ',"charging":' + $ch + $left + ',"updated":"' + $stamp + '"};' + "`r`n")
 }
 
 # ---------- Calendar ----------

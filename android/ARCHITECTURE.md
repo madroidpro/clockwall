@@ -88,6 +88,12 @@ Settings (DataStore) ─┘          │
   - **Later: Immich.** Use the push pattern: the laptop publishes, the tablet only reads. No Immich login on the tablet.
   - **Later: Google Photos.** Google has restricted what its Photos API lets third-party apps read from a user's library, so this would most likely use Google's photo picker, where the user chooses the photos, not a whole album synced automatically. Check the current API rules before designing it.
   - The photo source sits behind a `PhotoSource` interface, so these can be added without touching the display code.
+- **Tools: the kitchen timer.** The one feature the web version doesn't have, agreed as an Android-only extra. It sits on top of the wall and never changes a layout. Designs: `docs/designs/Timer*.dc.html` (the corner chip, option 3A, was chosen).
+  - **Starting it:** a tap on the wall shows **Timer** beside **Settings**, in every mode, Kiosk included (no PIN). Presets (1, 3, 5, 10, 15, 30 min) start at once; + and − buttons set any time up to 99:55, and the last one is remembered.
+  - **While it runs:** a chip with a draining ring and the time left sits in a spot kept free for it on each layout (`timerSpot`), clear of the clock, date, weather, panels and the sun and moon's path (checked in `SunPathTest`). Layout H has no such spot, so there the sun can pass behind the chip. Tapping the chip opens a full view with +1 min, Pause/Resume and Cancel. The last 10 seconds are amber.
+  - **Time's up:** a full-screen alert over the wall, overlays, Settings and the screen saver, with a soft two-note chime every 2 seconds for a minute, then quiet until dismissed. The chime is generated in code (no sound file) and played as an alarm, so it follows the alarm volume, not the media volume. No permission is needed.
+  - **State:** `tools/TimerController`, one per process in `AppGraph`, timed with `SystemClock.elapsedRealtime` so clock changes don't affect it. Saved in its own small DataStore, so it carries on if the app is closed or updated, and shows Time's up if it went off meanwhile. A reboot drops it.
+  - **Limit:** it chimes while ClockWall's process is running, which in Home screen and Kiosk mode is always. In App mode, if you leave the app and Android stops it, the timer shows Time's up when you come back instead of chiming. Ringing from the background would need a notification and an exact-alarm permission, which the app avoids.
 
 ## 5. Display modes
 
