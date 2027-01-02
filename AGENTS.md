@@ -126,12 +126,13 @@ A Kotlin Multiplatform project: `shared/` holds all the rules (calendar, events,
 
    Colour per person is shared: `mergePeople` and friends in the page are `people/People.kt` in `shared/`, checked by `ParityTest` against `parity/people-*.ics`. On Android a person may have no calendar link (their events come from "Name:" titles only); the web version only knows people with a link in `calendar-url.txt`.
 
-   The agreed exceptions are the kitchen timer (`tools/`, `ui/tools/`), an Android-only tool that sits on top of the wall and never changes a layout, and the swipe to open the calendar (`WallScreen`, setting `swipeCalendar`, on by default): a left-to-right swipe anywhere on the wall opens the month view. Don't add other Android-only features without the owner's say-so. If you move a layout's clock, date, weather or panels, check the timer chip's spot (`timerSpot`) still fits: `SunPathTest` fails if the chip covers any of them or the sun's path.
+   The agreed exceptions are the kitchen timer (`tools/`, `ui/tools/`), an Android-only tool that sits on top of the wall and never changes a layout, and the swipe to open the calendar (`WallScreen`, setting `swipeCalendar`, on by default): a left-to-right swipe anywhere on the wall opens the month view, and Healthcare, the medicine schedule (`shared/.../health/`, `ui/health/`, `data/HealthStore.kt`, Settings → *Medicines*): its card uses the timer chip's spot when no timer runs, and calendar events whose title starts with 💊 become doses and leave the event strip, week view and countdowns on Android only (the month view and the web version still show them). Don't add other Android-only features without the owner's say-so. If you move a layout's clock, date, weather or panels, check the timer chip's spot (`timerSpot`) still fits: `SunPathTest` fails if the chip covers any of them or the sun's path.
 2. **Network:** outbound HTTPS only, and only to `calendar.google.com`, `api.open-meteo.com` and `air-quality-api.open-meteo.com`. Cleartext is blocked in the network security config. No servers, sockets or local listeners.
 3. **No dependency that phones home.** No Firebase, Google Play Services, analytics, crash reporting, ads or remote config. Setup QR decoding uses ZXing's core library, which is offline, not ML Kit. Before adding a library, check what it adds to the merged manifest and whether it makes network calls.
 4. **Manifest:** don't add a permission, an exported component or a `<queries>` entry without explaining why to the user. The current lists are in ARCHITECTURE.md section 7, which must be updated to match.
 5. **Secrets:**
    - The iCal links (the family one and each person's, `ical-person-<id>`) are kept encrypted (`data/SecretStore.kt`). Never log them, never put them in an exception message or `toString` (`PersonCalendar` masks its link), and keep them out of backups. People's names and colours are plain settings; their downloaded calendars are cache files `person-<id>.ics`, deleted when the person is removed or unlinked.
+   - Healthcare's medicines and ticks are health data: they stay in their own DataStore (`health`), excluded from backups like everything else, and are never logged, synced or put in an exception message (`Medicine` and `Dose` mask their `toString`). Only ever use made-up people and medicines in tests, screenshots and docs. It's a reminder, never medical advice: don't add dosing suggestions or interaction checks.
    - The Kiosk PIN is stored only as a salted PBKDF2 hash (`kiosk/Pin.kt`).
    - The release signing key lives only in GitHub Actions secrets. Never commit a keystore, password or `key.properties`; `*.jks` and `*.keystore` are git-ignored.
 6. **Kiosk code stays in `kiosk/`,** so a future `play` flavour can adjust it or leave it out. Don't set `lockTaskMode` in the manifest, and don't disable the home alias while kiosk is paused: both were tried and break leaving and re-entering kiosk.
@@ -146,7 +147,7 @@ android/
   shared/src/commonTest/      tests, with resources/parity/ shared with the web version
   androidApp/src/main/        app: ui/ (wall, settings, setup, tools), sync/, photos/, setup/ (QR),
                               kiosk/ (device owner, lock task, PIN), saver/ (screen saver), system/,
-                              tools/ (kitchen timer and its chime)
+                              tools/ (kitchen timer and its chime), ui/health/ (Healthcare: medicines)
   androidApp/src/test/        Robolectric and Roborazzi screenshot tests
   setup-qr/index.html         offline page that turns the calendar link and city into a QR code
   tools/web-parity/           golden.js: runs clock-wall.html's own functions for the parity tests

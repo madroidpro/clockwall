@@ -30,6 +30,9 @@ enum class SceneMode(val key: String) { SUN("sun"), ROTATE("rotate") }
 /** How ClockWall runs on the tablet. Home screen and Kiosk arrive in phase 4. */
 enum class DisplayMode(val key: String) { APP("app"), HOME("home"), KIOSK("kiosk") }
 
+/** Morning 8 am, afternoon 1 pm, evening 8 pm, night 9:30 pm. */
+val DEFAULT_SLOTS = listOf(8 * 60, 13 * 60, 20 * 60, 21 * 60 + 30)
+
 /** Every setting, with the web version's defaults. */
 data class WallSettings(
     val layout: Layout = Layout.A,
@@ -63,6 +66,16 @@ data class WallSettings(
     val matchNames: Boolean = true,
     /** Android only: a left-to-right swipe on the wall opens the month calendar. */
     val swipeCalendar: Boolean = true,
+    /** Healthcare (Android only): the next or due dose on the wall, the reminder card at dose time, and its chime. */
+    val healthOnWall: Boolean = true,
+    val healthReminder: Boolean = true,
+    val healthChime: Boolean = true,
+    /** Shows "Sam · 1 pm dose" on the wall instead of the medicine, for visitors. */
+    val healthHideNames: Boolean = false,
+    /** Calendar events whose title starts with 💊 become doses. */
+    val healthFromCalendar: Boolean = true,
+    /** The quick-pick times for Morning, Afternoon, Evening and Night, in minutes after midnight. */
+    val healthSlots: List<Int> = DEFAULT_SLOTS,
 ) {
     companion object {
         val INTERVALS = listOf(15_000L, 30_000L, 60_000L, 120_000L, 300_000L, 600_000L, 1_800_000L, 3_600_000L)
@@ -102,6 +115,12 @@ class SettingsStore(private val context: Context) {
         val people = stringPreferencesKey("people")
         val matchNames = booleanPreferencesKey("matchNames")
         val swipeCalendar = booleanPreferencesKey("swipeCalendar")
+        val healthOnWall = booleanPreferencesKey("healthOnWall")
+        val healthReminder = booleanPreferencesKey("healthReminder")
+        val healthChime = booleanPreferencesKey("healthChime")
+        val healthHideNames = booleanPreferencesKey("healthHideNames")
+        val healthFromCalendar = booleanPreferencesKey("healthFromCalendar")
+        val healthSlots = stringPreferencesKey("healthSlots")
     }
 
     val settings: Flow<WallSettings> = context.settingsStore.data.map { readFrom(it) }
@@ -134,6 +153,12 @@ class SettingsStore(private val context: Context) {
             p[K.people] = formatPeople(s.people)
             p[K.matchNames] = s.matchNames
             p[K.swipeCalendar] = s.swipeCalendar
+            p[K.healthOnWall] = s.healthOnWall
+            p[K.healthReminder] = s.healthReminder
+            p[K.healthChime] = s.healthChime
+            p[K.healthHideNames] = s.healthHideNames
+            p[K.healthFromCalendar] = s.healthFromCalendar
+            p[K.healthSlots] = s.healthSlots.joinToString(",")
         }
     }
 
@@ -164,6 +189,12 @@ class SettingsStore(private val context: Context) {
             people = p[K.people]?.let(::parsePeople) ?: emptyList(),
             matchNames = p[K.matchNames] ?: d.matchNames,
             swipeCalendar = p[K.swipeCalendar] ?: d.swipeCalendar,
+            healthOnWall = p[K.healthOnWall] ?: d.healthOnWall,
+            healthReminder = p[K.healthReminder] ?: d.healthReminder,
+            healthChime = p[K.healthChime] ?: d.healthChime,
+            healthHideNames = p[K.healthHideNames] ?: d.healthHideNames,
+            healthFromCalendar = p[K.healthFromCalendar] ?: d.healthFromCalendar,
+            healthSlots = p[K.healthSlots]?.let(::parseSlots) ?: d.healthSlots,
         )
     }
 
@@ -182,6 +213,9 @@ class SettingsStore(private val context: Context) {
         fun formatLocation(l: Location): String = "${l.latitude}, ${l.longitude}, ${l.place}"
 
         private val ID = Regex("[A-Za-z0-9]{1,32}")
+
+        fun parseSlots(s: String): List<Int>? =
+            s.split(",").mapNotNull { it.trim().toIntOrNull()?.takeIf { m -> m in 0 until 24 * 60 } }.takeIf { it.size == 4 }
 
         fun formatPeople(people: List<PersonEntry>): String = JsonArray(people.map {
             JsonObject(mapOf("id" to JsonPrimitive(it.id), "name" to JsonPrimitive(it.name), "color" to JsonPrimitive(it.color)))

@@ -84,6 +84,8 @@ private sealed interface KioskDialog {
     data class AskPin(val then: AfterPin) : KioskDialog
     data object ExitChoices : KioskDialog
     data class NewPin(val thenKiosk: Boolean) : KioskDialog
+    /** Healthcare: changing the medicine list in kiosk needs the PIN; ticking doses doesn't. */
+    class PinThen(val run: () -> Unit) : KioskDialog
 }
 
 class MainActivity : ComponentActivity() {
@@ -247,6 +249,11 @@ class MainActivity : ComponentActivity() {
                         title = if (d.then == AfterPin.CHANGE_PIN) "Enter the current PIN" else "Enter PIN to leave kiosk")
                 }
             }
+            is KioskDialog.PinThen -> {
+                val len = pinLength
+                if (len == null) LaunchedEffect(d) { dialog = null; d.run() }
+                else PinPrompt(graph.kiosk, len, onOk = { dialog = null; d.run() }, onCancel = { dialog = null }, title = "Enter PIN to change medicines")
+            }
             KioskDialog.ExitChoices -> KioskExitChoices(object : KioskExitActions {
                 override fun pause() { dialog = null; pauseKiosk() }
                 override fun switchToApp() { dialog = null; leaveKiosk(DisplayMode.APP) }
@@ -261,6 +268,11 @@ class MainActivity : ComponentActivity() {
                 }
             }, onCancel = { dialog = null })
         }
+    }
+
+    /** Runs [then] straight away, or after the PIN while in kiosk. */
+    private fun guard(s: com.madroid.clockwall.ui.WallState, onDialog: (KioskDialog) -> Unit, then: () -> Unit) {
+        if (s.settings.displayMode == DisplayMode.KIOSK) onDialog(KioskDialog.PinThen(then)) else then()
     }
 
     /** The next dialog once the PIN is right, or null when the action is done. */
@@ -298,6 +310,11 @@ class MainActivity : ComponentActivity() {
                 override fun openSettings() { onScreen(Screen.SETTINGS) }
                 override fun syncNow() = vm.syncNow()
                 override fun toggleTodo(key: String) { vm.toggleTodo(key) }
+                override fun tickDose(key: String, mark: com.madroid.clockwall.health.Mark?) { vm.tickDose(key, mark) }
+                override fun saveMedicine(m: com.madroid.clockwall.health.Medicine) { vm.saveMedicine(m) }
+                override fun removeMedicine(id: String) { vm.removeMedicine(id) }
+                override fun closeHealthAlert(snooze: Boolean) = vm.closeHealthAlert(snooze)
+                override fun guardEdit(then: () -> Unit) = guard(s, onDialog, then)
             }, timer = timer)
             else -> OtherScreens(s, syncing, screen, system, mode, onScreen, onDialog)
         }
@@ -342,6 +359,9 @@ class MainActivity : ComponentActivity() {
                 }
                 override fun savePerson(id: String?, name: String, color: Int, url: String?) { vm.savePerson(id, name, color, url) }
                 override fun removePerson(id: String) { vm.removePerson(id) }
+                override fun saveMedicine(m: com.madroid.clockwall.health.Medicine) { vm.saveMedicine(m) }
+                override fun removeMedicine(id: String) { vm.removeMedicine(id) }
+                override fun guardEdit(then: () -> Unit) = guard(s, onDialog, then)
                 override fun chooseMode(to: DisplayMode) {
                     when {
                         mode == DisplayMode.KIOSK -> onDialog(KioskDialog.AskPin(if (to == DisplayMode.HOME) AfterPin.TO_HOME else AfterPin.TO_APP))

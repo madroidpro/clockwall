@@ -25,6 +25,10 @@ class AppGraph(context: Context) {
     @Volatile private var place = ""
     val data = WallDataSource(cache, { place }, { settings.settings.first().people.map { it.id } })
     val battery = BatteryMonitor(app)
+    /** Healthcare: medicines and ticked doses, on this tablet only. */
+    val health: com.madroid.clockwall.data.HealthStore = com.madroid.clockwall.data.DataStoreHealthStore(app)
+    /** Healthcare's chime at dose time: the timer's sound, played once. */
+    val healthChime: com.madroid.clockwall.tools.Chime = com.madroid.clockwall.tools.AudioChime()
     /** The kiosk PIN and state, in their own store. */
     val kiosk = com.madroid.clockwall.kiosk.KioskStore(app)
     /** The kitchen timer: one for the whole app, so it keeps going on every screen and in the screen saver. */

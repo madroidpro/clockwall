@@ -97,6 +97,11 @@ interface SettingsCallbacks {
     fun removePerson(id: String) {}
     /** Opens the camera for a person's calendar link; saves them with [name] and [color] once it's read. */
     fun scanPersonQr(id: String?, name: String, color: Int) {}
+    /** Healthcare: adds or changes a medicine, or removes one. */
+    fun saveMedicine(m: com.madroid.clockwall.health.Medicine) {}
+    fun removeMedicine(id: String) {}
+    /** Runs [then] once changing medicines is allowed: at once, or after the PIN in kiosk. */
+    fun guardEdit(then: () -> Unit) { then() }
 }
 
 enum class Section(val title: String, val sub: String) {
@@ -105,6 +110,7 @@ enum class Section(val title: String, val sub: String) {
     CLOCK("Clock & night", "Time format, night dimming and the battery badge"),
     CALENDAR("Calendar", "Your Google Calendar's secret address, and countdowns"),
     TODOS("To-dos", "A to-do list from an event in your calendar"),
+    MEDICINES("Medicines", "Healthcare: dose reminders, quick-pick times and the medicine list"),
     WEATHER("Weather", "Forecast, rain alert and air quality for your area"),
     PHOTOS("Photos", "Your pictures, or the built-in scenes"),
     ABOUT("About", "Version, data sources and privacy"),
@@ -113,6 +119,17 @@ enum class Section(val title: String, val sub: String) {
 @Composable
 fun SettingsScreen(s: WallState, syncing: Boolean, cb: SettingsCallbacks, initial: Section = Section.MODE, system: SystemStatus = SystemStatus()) {
     var section by rememberSaveable { mutableStateOf(initial) }
+    // Healthcare's wizard takes the whole screen while it's open; Medicine(null) = adding.
+    var medWizard by remember { mutableStateOf<Pair<Boolean, com.madroid.clockwall.health.Medicine?>?>(null) }
+    medWizard?.let { (_, m) ->
+        com.madroid.clockwall.ui.health.MedicineWizard(
+            s, m,
+            onSave = { cb.saveMedicine(it); medWizard = null },
+            onDelete = m?.let { med -> { cb.removeMedicine(med.id); medWizard = null } },
+            onClose = { medWizard = null },
+        )
+        return
+    }
     BoxWithConstraints(Modifier.fillMaxSize().background(C.bg)) {
         val px = Px(maxWidth.value / 1280f, LocalDensity.current)
         CompositionLocalProvider(LocalPx provides px) {
@@ -144,6 +161,7 @@ fun SettingsScreen(s: WallState, syncing: Boolean, cb: SettingsCallbacks, initia
                         Section.CLOCK -> ClockSection(s, cb)
                         Section.CALENDAR -> CalendarSection(s, syncing, cb)
                         Section.TODOS -> TodoSection(s, cb)
+                        Section.MEDICINES -> MedicineSection(s, cb) { m -> medWizard = true to m }
                         Section.WEATHER -> WeatherSection(s, cb)
                         Section.PHOTOS -> PhotoSection(st, cb)
                         Section.ABOUT -> AboutSection(cb)

@@ -51,7 +51,7 @@ Both have no server, no account, no ads and no tracking.
 - **The tablet's battery level** and whether it's charging, coloured by what's left: green above 75%, yellow above 20%, red at 20% or less. On battery it also says roughly how long it will last ("about 5 h left"), so you know when to charge. The Android app works this out from how fast the level is falling, so the estimate appears after 10 minutes or so off the charger; on Windows it comes from Windows itself.
 - **A to-do list** from a Google Calendar event, which you tick off on the wall.
 - **Eight layouts.** A to D are standard, and E to H use big text you can read from across the room. Choose one in Settings.
-- **On Android, also:** swipe from left to right on the wall to open the month calendar (turn it off in Settings → *Calendar*), a kitchen timer, Kiosk and home-screen modes, a screen saver while charging, and setup by QR code. [More below](#android-version).
+- **On Android, also:** swipe from left to right on the wall to open the month calendar (turn it off in Settings → *Calendar*), a kitchen timer, Healthcare (a medicine schedule with dose reminders), Kiosk and home-screen modes, a screen saver while charging, and setup by QR code. [More below](#android-version).
 
 ![The scenes through the day](docs/images/scenes-through-the-day.png)
 
@@ -170,6 +170,7 @@ What the Android version adds:
 - **Three ways to run:** as an ordinary app, as the tablet's home screen, or locked in Kiosk mode with a PIN. [Modes](#modes).
 - **Setup by QR code.** Make a code on your computer and hold the tablet up to it. The secret calendar address is never typed on the tablet.
 - **A kitchen timer** with a soft chime, usable in every mode.
+- **Healthcare: a medicine schedule** for the household, with a reminder and one soft chime at dose time.
 - **A screen saver** while the tablet charges.
 - **Stays fresh by itself:** it updates in the background and starts again after a restart.
 
@@ -221,6 +222,8 @@ To show your own pictures instead of the built-in scenes, pick a folder of photo
 After 5 wrong PINs it makes you wait 30 seconds, doubling after each further mistake. If you forget the PIN, the only way out is a factory reset, so keep it somewhere safe.
 
 **Kitchen timer.** Tap the wall, then *Timer*, and pick 1, 3, 5, 10, 15 or 30 minutes, or set your own time. A small ring on the wall shows the time left; tap it to pause, add a minute or cancel. When time's up, ClockWall chimes softly every few seconds for a minute and shows a big *Time's up* until you tap it. The chime follows the tablet's alarm volume, so it still sounds when media is muted. It works in every mode, including Kiosk. In App mode it only chimes while ClockWall is open. The timer is an Android-only extra; the web version doesn't have it.
+
+**Healthcare (medicines).** Tap the wall, then *Medicines*. Add a medicine in four steps: who it's for, what it is and how much, when (morning, afternoon, evening or night, with or without food), and for how long. Or add an event to Google Calendar whose title starts with 💊, like "💊 Sam: Cough syrup 5 ml", set to repeat; it shows up at the next sync. At dose time a card shows who takes what, chimes once and goes by itself after 2 minutes, and the wall keeps a small *Due now* card until someone taps *Taken*. The page shows today's doses, the last 7 days and what's running low. Anyone can tick a dose; in Kiosk mode, changing the list needs the PIN. Everything stays on the tablet, and it's a reminder, not medical advice. Settings → *Medicines* turns the wall card, the reminder and the chime on or off. Healthcare is an Android-only extra.
 
 **Screen saver.** In any mode, ClockWall can also be the tablet's screen saver while it charges. Settings → *Display mode* → *Show as screen saver while charging* opens Android's settings, where you pick ClockWall.
 
