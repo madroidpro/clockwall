@@ -43,8 +43,8 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** A 🍽 event in Sam's-free family calendar: Saturday's dinner, with Sam out. Made up. */
-private val PLATE_EVENT = Event("🍽 Dinner: Paneer butter masala", Demo.at(0, 0) + 86_400_000L, Demo.at(0, 0) + 2 * 86_400_000L, true, desc = "Sam is out\nMake extra for Sunday lunch")
+/** A 🍽 event in the family calendar: Saturday's dinner, with Sam out. Made up. */
+private val PLATE_EVENT = Event("🍽 Dinner: Idiyappam, veg stew", Demo.at(0, 0) + 86_400_000L, Demo.at(0, 0) + 2 * 86_400_000L, true, desc = "Sam is out\nMake extra for Sunday lunch")
 
 private fun mealState(hour: Int, minute: Int, layout: Layout = Layout.A, data: MealData = Demo.mealData(), settings: (WallSettings) -> WallSettings = { it }) =
     Demo.state(
@@ -55,13 +55,13 @@ private fun mealState(hour: Int, minute: Int, layout: Layout = Layout.A, data: M
 /** The meal plan in the wall's state, and its store. */
 class MealStateTest {
     @Test fun theWallShowsTheNextMeal() {
-        assertEquals("BREAKFAST Eggs on toast false", mealState(7, 30).meals.next.let { "${it!!.first} ${it.second.dish} ${false}" })
-        assertEquals("Sandwiches", mealState(12, 0).meals.next!!.second.dish)
-        assertEquals("Pizza night", mealState(17, 40).meals.next!!.second.dish)
+        assertEquals("BREAKFAST Upma, coconut chutney", mealState(7, 30).meals.next.let { "${it!!.first} ${it.second.dish}" })
+        assertEquals("Lemon rice, curd", mealState(12, 0).meals.next!!.second.dish)
+        assertEquals("Dosa, coconut chutney", mealState(17, 40).meals.next!!.second.dish)
         assertTrue(mealState(17, 40).meals.next!!.second.repeats)
         // After 9 pm: tomorrow's breakfast
         val late = mealState(21, 30)
-        assertEquals("Pancakes", late.meals.next!!.second.dish)
+        assertEquals("Masala dosa, sambar", late.meals.next!!.second.dish)
         assertTrue(late.meals.nextIsTomorrow)
         assertNull(mealState(17, 40) { it.copy(mealsOnWall = false) }.meals.next)
         assertNull(mealState(17, 40, data = MealData()).meals.next)
@@ -84,16 +84,19 @@ class MealStateTest {
         val d = store.current()
         assertEquals(listOf("LUNCH takeaway null", "DINNER Pizza night 5"), d.entries.map { "${it.slot} ${it.meal.dish.ifEmpty { it.meal.kind.key }} ${it.weekday}" }.sorted().reversed())
         assertEquals(listOf("Tacos", "Pizza night"), d.dishes.map { it.name })
+        // A plate's items are remembered one by one
+        store.set(Slot.LUNCH, Meal("Rice, sambar, curd"), today, null, today)
+        assertEquals(listOf("Tacos", "Pizza night", "Rice", "Sambar", "Curd"), store.current().dishes.map { it.name })
         // Renaming a favourite renames it in the plan; hiding keeps the plan
         store.saveDish("Pizza night", Dish("Pizza", "🍕"))
         store.saveDish("Tacos", Dish("Tacos", "🌮", hidden = true))
         val e = store.current()
         assertTrue(e.entries.any { it.meal.dish == "Pizza" })
-        assertEquals(listOf("Pizza"), com.madroid.clockwall.meals.Meals.favourites(e.entries, e.dishes).map { it.name })
+        assertEquals(listOf("Curd", "Pizza", "Rice", "Sambar"), com.madroid.clockwall.meals.Meals.favourites(e.entries, e.dishes).map { it.name })
     }
 
     @Test fun jsonRoundTripsAndSkipsJunk() {
-        val d = Demo.mealData().let { it.copy(dishes = listOf(Dish("Tacos", "🌮", hidden = true))) }
+        val d = Demo.mealData().let { it.copy(dishes = listOf(Dish("Tacos", "🌮", hidden = true), Dish("Vendakkai fry", "🍽", groups = setOf(com.madroid.clockwall.meals.FoodGroup.VEG)), Dish("Murukku", "🍽", groups = emptySet()))) }
         val back = MealJson.parse(MealJson.format(d))
         assertEquals(d.entries.map { it.copy(meal = it.meal.copy(repeats = false)) }, back.entries)
         assertEquals(d.dishes, back.dishes)
@@ -110,6 +113,7 @@ class MealScreens {
 
     private val set = mutableListOf<String>()
     private val added = mutableListOf<Entry>()
+    private val dishes = mutableListOf<Dish>()
     private var guarded = 0
 
     private val callbacks = object : WallCallbacks {
@@ -121,6 +125,7 @@ class MealScreens {
             set += "$slot ${meal?.let { listOf(it.title, it.out.sorted().joinToString("+")).filter { t -> t.isNotEmpty() }.joinToString(" / ") }} $date $weekday"
         }
         override fun addMeals(entries: List<Entry>) { added += entries }
+        override fun saveDish(old: String?, dish: Dish) { dishes += dish }
     }
 
     private fun show(s: WallState, overlay: Overlay? = null) {
@@ -159,6 +164,12 @@ class MealScreens {
         shoot("wall-${l.letter.uppercase()}")
     }
 
+    @Test fun groupsOffLooksAsBefore() {
+        show(mealState(17, 40) { it.copy(mealGroups = false) }, Overlay.MEALS)
+        assertEquals(0, compose.onAllNodesWithTag(MealTags.BALANCE, useUnmergedTree = true).fetchSemanticsNodes().size)
+        shoot("week-no-groups")
+    }
+
     @Test fun wallB() = chipSpot(Layout.B)
     @Test fun wallC() = chipSpot(Layout.C)
     @Test fun wallD() = chipSpot(Layout.D)
@@ -178,46 +189,71 @@ class MealScreens {
         show(mealState(17, 40), Overlay.MEALS)
         shoot("week")
         // The 🍽 event fills Saturday dinner, with Sam out
-        compose.onNodeWithText("Paneer butter masala", useUnmergedTree = true).assertExists()
-        assertEquals(2, compose.onAllNodesWithText("🗓 from Calendar", useUnmergedTree = true).fetchSemanticsNodes().size)   // the cell and the key
+        compose.onNodeWithText("Idiyappam, veg stew", useUnmergedTree = true).assertExists()
+        assertEquals(1, compose.onAllNodesWithText("🗓 from Calendar", useUnmergedTree = true).fetchSemanticsNodes().size)
+        // The balance: greens only on Wednesday
+        compose.onNodeWithTag(MealTags.BALANCE, useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Greens on 1 day", useUnmergedTree = true).assertExists()
         tap(MealTags.NEXT)
         shoot("week-next")
     }
 
-    @Test fun pickAFavouriteInOneTap() {
+    @Test fun buildAPlate() {
         show(mealState(17, 40), Overlay.MEALS)
-        tap(MealTags.cell(3, Slot.DINNER))                  // Thursday dinner, empty
+        tap(MealTags.cell(6, Slot.LUNCH))                   // Sunday lunch, empty
         compose.onNodeWithTag(MealTags.PICKER, useUnmergedTree = true).assertExists()
         shoot("pick")
-        tap(MealTags.fav("Pasta"))
+        tap(MealTags.fav("Rice"))
+        tap(MealTags.fav("Sambar"))
+        tap(MealTags.fav("Beans poriyal"))
+        tap(MealTags.fav("Curd"))
         tap(MealTags.eater("Sam"))
-        shoot("pick-pasta")
+        shoot("pick-plate")
+        compose.onNodeWithText("Add greens?", substring = true, useUnmergedTree = true).assertExists()
         tap(MealTags.SAVE)
-        assertEquals(listOf("DINNER Pasta / Sam 2026-03-05 null"), set)
-        compose.onNodeWithTag(MealTags.PAGE, useUnmergedTree = true).assertExists()
+        assertEquals(listOf("LUNCH Rice, Sambar, Beans poriyal, Curd / Sam 2026-03-08 null"), set)
+        compose.onNodeWithTag(MealTags.PAGE, useUnmergedTree = true).assertExists()   // all known: nothing to confirm
     }
 
-    @Test fun leftoversAndEveryWeek() {
+    @Test fun aPlateYouveHadInOneTap() {
         show(mealState(17, 40), Overlay.MEALS)
-        tap(MealTags.cell(3, Slot.LUNCH))                   // Thursday lunch: leftovers of Wednesday's dinner? none, so the last dish before
+        tap(MealTags.cell(5, Slot.LUNCH))
+        shoot("pick-plates")
+        tap(MealTags.plate("Rice, keerai kootu, curd"))     // the latest plates come first
+        tap(MealTags.SAVE)
+        assertEquals("LUNCH Rice, keerai kootu, curd 2026-03-07 null", set.single())
+    }
+
+    @Test fun leftoversAndANewDish() {
+        show(mealState(17, 40), Overlay.MEALS)
+        tap(MealTags.cell(5, Slot.LUNCH))                   // Saturday lunch: leftovers of Friday's dinner
         tap(MealTags.quick(Kind.LEFTOVERS))
         shoot("pick-leftovers")
         tap(MealTags.SAVE)
-        tap(MealTags.cell(6, Slot.DINNER))                  // Sunday dinner, typed and every week
-        compose.onNodeWithTag(MealTags.FIELD, useUnmergedTree = true).performTextInput("Vegetable pulao")
+        tap(MealTags.cell(6, Slot.DINNER))                  // Sunday dinner: chapati and a new dish, every week
+        tap(MealTags.fav("Chapati"))
+        compose.onNodeWithTag(MealTags.FIELD, useUnmergedTree = true).performTextInput("Vendakkai fry")
         compose.waitForIdle()
         tap(MealTags.REPEAT)
         shoot("pick-typed")
         tap(MealTags.SAVE)
-        assertEquals("LUNCH Leftovers (Chickpea salad) 2026-03-05 null", set[0])
-        assertEquals("DINNER Vegetable pulao 2026-03-08 0", set[1])
+        assertEquals("LUNCH Leftovers (Dosa, coconut chutney) 2026-03-07 null", set[0])
+        assertEquals("DINNER Chapati, Vendakkai fry 2026-03-08 0", set[1])
+        // The new dish: its groups, guessed from the name, asked once
+        compose.onNodeWithTag(MealTags.DISH, useUnmergedTree = true).assertExists()
+        shoot("new-dish")
+        tap("meal-group-nut")                               // say it has peanuts
+        tap(MealTags.DISH_OK)
+        assertEquals(listOf(Dish("Vendakkai fry", "🍽", groups = setOf(com.madroid.clockwall.meals.FoodGroup.VEG, com.madroid.clockwall.meals.FoodGroup.NUT))).map { it.name to it.groups }, dishes.map { it.name to it.groups })
+        compose.onNodeWithTag(MealTags.PAGE, useUnmergedTree = true).assertExists()
     }
 
     @Test fun fillTheGaps() {
         show(mealState(17, 40), Overlay.MEALS)
         tap(MealTags.FILL)
         shoot("fill")
-        compose.onNodeWithText("filled from your favourites", substring = true, useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("leaning towards greens", substring = true, useUnmergedTree = true).assertExists()
+        assertTrue(compose.onAllNodesWithText("adds greens", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
         tap(MealTags.SHUFFLE)
         shoot("fill-shuffled")
         tap(MealTags.USE)

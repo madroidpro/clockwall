@@ -85,6 +85,10 @@ data class WallSettings(
     val mealsMondayFirst: Boolean = true,
     val mealsFromCalendar: Boolean = true,
     val mealsKioskEdit: Boolean = true,
+    /** Food balance: the dish list ("" follows the location), the groups on the plan, and Fill the gaps leaning. */
+    val mealCuisine: String = "",
+    val mealGroups: Boolean = true,
+    val mealLean: Boolean = true,
 ) {
     companion object {
         val INTERVALS = listOf(15_000L, 30_000L, 60_000L, 120_000L, 300_000L, 600_000L, 1_800_000L, 3_600_000L)
@@ -135,6 +139,9 @@ class SettingsStore(private val context: Context) {
         val mealsMondayFirst = booleanPreferencesKey("mealsMondayFirst")
         val mealsFromCalendar = booleanPreferencesKey("mealsFromCalendar")
         val mealsKioskEdit = booleanPreferencesKey("mealsKioskEdit")
+        val mealCuisine = stringPreferencesKey("mealCuisine")
+        val mealGroups = booleanPreferencesKey("mealGroups")
+        val mealLean = booleanPreferencesKey("mealLean")
     }
 
     val settings: Flow<WallSettings> = context.settingsStore.data.map { readFrom(it) }
@@ -178,6 +185,9 @@ class SettingsStore(private val context: Context) {
             p[K.mealsMondayFirst] = s.mealsMondayFirst
             p[K.mealsFromCalendar] = s.mealsFromCalendar
             p[K.mealsKioskEdit] = s.mealsKioskEdit
+            p[K.mealCuisine] = s.mealCuisine
+            p[K.mealGroups] = s.mealGroups
+            p[K.mealLean] = s.mealLean
         }
     }
 
@@ -219,6 +229,9 @@ class SettingsStore(private val context: Context) {
             mealsMondayFirst = p[K.mealsMondayFirst] ?: d.mealsMondayFirst,
             mealsFromCalendar = p[K.mealsFromCalendar] ?: d.mealsFromCalendar,
             mealsKioskEdit = p[K.mealsKioskEdit] ?: d.mealsKioskEdit,
+            mealCuisine = p[K.mealCuisine]?.takeIf { com.madroid.clockwall.meals.Cuisine.of(it) != null } ?: d.mealCuisine,
+            mealGroups = p[K.mealGroups] ?: d.mealGroups,
+            mealLean = p[K.mealLean] ?: d.mealLean,
         )
     }
 

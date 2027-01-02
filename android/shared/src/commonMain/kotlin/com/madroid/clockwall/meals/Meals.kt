@@ -47,13 +47,25 @@ data class Meal(
         else -> if (dish.isNotEmpty() && dish != kind.label) "${kind.label} · $dish" else kind.label
     }
     val icon: String get() = if (kind == Kind.DISH) emoji else kind.emoji
+
+    /** The items on the plate: "Rice, sambar, rasam" is three. A meal typed as one dish is a plate of one. */
+    val items: List<String> get() = dish.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+
+    /** "Rice, sambar +3": the first two items and how many more, for small spaces. */
+    val short: String get() = when {
+        kind != Kind.DISH || items.size <= 2 -> title
+        else -> items.take(2).joinToString(", ") + " +${items.size - 2}"
+    }
 }
 
 /** A meal set for one day ([date]) or, with [weekday] (0 = Sunday), for that day every week. */
 data class Entry(val slot: Slot, val meal: Meal, val date: LocalDate? = null, val weekday: Int? = null)
 
-/** A dish the household has had: its emoji, how often, and whether it was taken off the favourites. */
-data class Dish(val name: String, val emoji: String, val uses: Int = 0, val hidden: Boolean = false)
+/**
+ * A dish the household has had: its emoji, how often, whether it was taken off the favourites, and its food groups
+ * as the household confirmed them ([groups] null: not asked yet, so the guess from its name is used).
+ */
+data class Dish(val name: String, val emoji: String, val uses: Int = 0, val hidden: Boolean = false, val groups: Set<FoodGroup>? = null)
 
 object Meals {
     /** Meals on days older than this are forgotten (favourites keep their counts). */
@@ -158,12 +170,12 @@ object Meals {
      * [entries]. With [slot], dishes had at that meal come first (dinners for dinner, not breakfasts).
      */
     fun favourites(entries: List<Entry>, known: List<Dish>, slot: Slot? = null): List<Dish> {
-        val inSlot = if (slot == null) emptyMap() else entries.filter { it.slot == slot && it.meal.kind == Kind.DISH }.groupingBy { it.meal.dish.trim().lowercase() }.eachCount()
-        val counts = entries.filter { it.meal.kind == Kind.DISH && it.meal.dish.isNotBlank() }.groupingBy { it.meal.dish.trim().lowercase() }.eachCount()
+        val inSlot = if (slot == null) emptyMap() else entries.filter { it.slot == slot && it.meal.kind == Kind.DISH }.flatMap { it.meal.items }.groupingBy { it.lowercase() }.eachCount()
+        val counts = entries.filter { it.meal.kind == Kind.DISH }.flatMap { it.meal.items }.groupingBy { it.lowercase() }.eachCount()
         val byName = LinkedHashMap<String, Dish>()
         for (d in known) byName[d.name.lowercase()] = d
-        for (e in entries) if (e.meal.kind == Kind.DISH && e.meal.dish.isNotBlank()) {
-            byName.getOrPut(e.meal.dish.trim().lowercase()) { Dish(e.meal.dish.trim(), e.meal.emoji) }
+        for (e in entries) if (e.meal.kind == Kind.DISH) for (item in e.meal.items) {
+            byName.getOrPut(item.lowercase()) { Dish(item.replaceFirstChar { it.uppercase() }, emojiFor(item)) }
         }
         return byName.values.map { it.copy(uses = counts[it.name.lowercase()] ?: 0) }.filterNot { it.hidden }
             .sortedWith(compareByDescending<Dish> { inSlot[it.name.lowercase()] ?: 0 }.thenByDescending { it.uses }.thenBy { it.name.lowercase() })
@@ -187,11 +199,13 @@ object Meals {
     /**
      * Dishes for the empty meals of the week from [start] (only [slots], only days from [today]), from [favourites]:
      * a dish already used in that slot first, no dish twice within 4 days, and not what that day had last week.
-     * [seed] changes the picks (Shuffle). Returns the suggestions; nothing is saved.
+     * [seed] changes the picks (Shuffle). With [lean] (the week's light food groups), candidates whose [groups] have
+     * one of them come first. Returns the suggestions; nothing is saved.
      */
     fun fillGaps(
         start: LocalDate, today: LocalDate, week: List<Map<Slot, Meal>>, lastWeek: List<Map<Slot, Meal>>,
         entries: List<Entry>, favourites: List<Dish>, slots: Set<Slot>, seed: Int = 0,
+        lean: Set<FoodGroup> = emptySet(), groups: (String) -> Set<FoodGroup> = { emptySet() },
     ): Map<Pair<Int, Slot>, Dish> {
         if (favourites.isEmpty()) return emptyMap()
         val used = HashMap<Int, MutableSet<String>>()                                    // day → dishes that day
@@ -207,7 +221,9 @@ object Meals {
                 val last = lastWeek.getOrNull(i)?.get(slot)?.dish?.lowercase()
                 val known = bySlot[slot].orEmpty().toSet()
                 val pool = favourites.filter { it.name.lowercase() !in near && it.name.lowercase() != last }
-                val ranked = pool.filter { it.name.lowercase() in known }.ifEmpty { if (slot == Slot.BREAKFAST) emptyList() else pool }
+                val fits = pool.filter { it.name.lowercase() in known }.ifEmpty { if (slot == Slot.BREAKFAST) emptyList() else pool }
+                // Leaning: the ones with what the week is short of, when there are any.
+                val ranked = if (lean.isEmpty()) fits else fits.filter { groups(it.name).any { g -> g in lean } }.ifEmpty { fits }
                 if (ranked.isEmpty()) continue
                 val pick = ranked[(seed + i * 3 + slot.ordinal) .mod(minOf(ranked.size, 4))]   // among the 4 best, turned by the seed
                 out[i to slot] = pick
@@ -216,6 +232,17 @@ object Meals {
         }
         return out
     }
+
+    /**
+     * The plates the household has had ("Rice, sambar, rasam"), most used first and then the latest, as candidates
+     * for Fill the gaps and the picker's "Plates you've had".
+     */
+    fun plates(entries: List<Entry>): List<Dish> =
+        entries.filter { it.meal.kind == Kind.DISH && it.meal.items.isNotEmpty() }
+            .groupBy { it.meal.items.joinToString(", ").lowercase() }
+            .map { (_, list) -> val m = list.last().meal; Triple(Dish(m.items.joinToString(", "), m.emoji, list.size), list.mapNotNull { it.date }.maxOrNull(), m) }
+            .sortedWith(compareByDescending<Triple<Dish, LocalDate?, Meal>> { it.first.uses }.thenByDescending { it.second }.thenBy { it.first.name.lowercase() })
+            .map { it.first }
 
     /** [entries] without days older than [KEEP_DAYS] before [today]; every-week repeats stay. */
     fun prune(entries: List<Entry>, today: LocalDate): List<Entry> =

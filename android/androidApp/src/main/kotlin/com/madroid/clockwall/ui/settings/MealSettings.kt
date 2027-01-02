@@ -59,6 +59,28 @@ internal fun MealSection(s: WallState, cb: SettingsCallbacks) {
             )
         }
     }
+    val auto = com.madroid.clockwall.meals.Cuisine.fromLocation(st.location?.latitude, st.location?.longitude)
+    BasicText("Dishes and food names", Modifier.padding(top = px.dp(20)), style(20))
+    BasicText(
+        if (st.mealCuisine.isEmpty()) "${auto.label}, from your location${st.location?.place?.takeIf { it.isNotEmpty() }?.let { " ($it)" } ?: ""}. The picker starts with these dishes and guesses food groups from their names."
+        else "The picker starts with these dishes and guesses food groups from their names.",
+        Modifier.padding(top = px.dp(3), bottom = px.dp(10)), style(15, C.muted),
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(px.dp(10))) {
+        (listOf("" to "From location") + com.madroid.clockwall.meals.Cuisine.entries.map { it.key to it.label }).forEach { (key, label) ->
+            val on = st.mealCuisine == key
+            BasicText(
+                label,
+                Modifier.testTag("meal-cuisine-${key.ifEmpty { "auto" }}").clip(RoundedCornerShape(px.dp(17)))
+                    .then(if (on) Modifier.background(C.mint) else Modifier.border(1.dp, C.ring, RoundedCornerShape(px.dp(17))))
+                    .tap { cb.update { it.copy(mealCuisine = key) } }
+                    .padding(horizontal = px.dp(16), vertical = px.dp(9)),
+                style(16, if (on) C.onMint else C.text, if (on) FontWeight.Medium else FontWeight.Normal),
+            )
+        }
+    }
+    ToggleRow("Food groups on the plan", "Coloured dots on each meal, and the week's balance in plain words on top", st.mealGroups) { v -> cb.update { it.copy(mealGroups = v) } }
+    if (st.mealGroups) ToggleRow("Fill the gaps leans towards balance", "Prefers plates you've had with what the week is short of, like greens", st.mealLean) { v -> cb.update { it.copy(mealLean = v) } }
     ToggleRow("Week starts on Monday", "Off: Sunday first", st.mealsMondayFirst) { v -> cb.update { it.copy(mealsMondayFirst = v) } }
     ToggleRow("Meals from Google Calendar (🍽)", "Events whose title starts with 🍽, like “🍽 Dinner: Pasta”, become meals and leave the event list",
         st.mealsFromCalendar) { v -> cb.update { it.copy(mealsFromCalendar = v) } }
@@ -82,12 +104,22 @@ internal fun MealSection(s: WallState, cb: SettingsCallbacks) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BasicText(d.emoji, Modifier.width(px.dp(40)), style(24))
-            BasicText(d.name, Modifier.weight(1f), style(19), maxLines = 1)
+            Column(Modifier.weight(1f)) {
+                BasicText(d.name, style = style(19), maxLines = 1)
+                if (st.mealGroups) {
+                    val gs = com.madroid.clockwall.meals.Food.groupsOf(d.name, s.meals.data.dishes)
+                    BasicText(
+                        if (gs.isEmpty()) "No food groups" else com.madroid.clockwall.meals.FoodGroup.entries.filter { it in gs }.joinToString(" · ") { it.label } + if (d.groups == null) " (guessed)" else "",
+                        Modifier.padding(top = px.dp(2)), style(14, C.muted), maxLines = 1,
+                    )
+                }
+            }
             BasicText(if (d.uses == 1) "once" else if (d.uses > 1) "${d.uses} times" else "", Modifier.padding(end = px.dp(16)), style(15, C.muted))
             Button("Edit", primary = false, small = true) { cb.guardMeals { adding = false; editing = d } }
         }
     }
-    Note("Fill the gaps suggests dishes from these, on the tablet. Nothing is sent anywhere.")
+    if (st.mealGroups) Note("Food groups as in ICMR-NIN's My Plate for the Day (Dietary Guidelines for Indians, 2024). ClockWall counts groups, not grams: a nudge for a varied week, not diet or medical advice.")
+    Note("Fill the gaps suggests plates you've had, worked out on the tablet. Nothing is sent anywhere.")
     Note("Kept on this tablet only: not in backups, never sent anywhere. Meals older than 8 weeks are forgotten.")
 }
 
@@ -98,15 +130,22 @@ private fun DishEditor(d: Dish?, onSave: (Dish) -> Unit, onCancel: () -> Unit, o
     val px = LocalPx.current
     val name = rememberTextFieldState(d?.name ?: "")
     val emoji = rememberTextFieldState(d?.emoji ?: "")
+    var groups by remember(d) { mutableStateOf(d?.groups) }   // null: follow the guess from the name
     Column(Modifier.fillMaxWidth().padding(top = px.dp(8)).border(1.dp, C.mint, RoundedCornerShape(px.dp(12))).padding(px.dp(16))) {
         Row(horizontalArrangement = Arrangement.spacedBy(px.dp(12))) {
             Box(Modifier.width(px.dp(110))) { Field(emoji, "Emoji") }
             Box(Modifier.weight(1f)) { Field(name, "Dish, e.g. Vegetable pulao") }
         }
+        val n = name.text.toString().trim()
+        val shown = groups ?: com.madroid.clockwall.meals.Food.guess(n).first
+        androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = px.dp(12)), horizontalArrangement = Arrangement.spacedBy(px.dp(8)), verticalArrangement = Arrangement.spacedBy(px.dp(8))) {
+            com.madroid.clockwall.meals.FoodGroup.entries.forEach { g ->
+                com.madroid.clockwall.ui.meals.GroupChip(g, g in shown) { groups = if (g in shown) shown - g else shown + g }
+            }
+        }
         Row(Modifier.padding(top = px.dp(12)), horizontalArrangement = Arrangement.spacedBy(px.dp(10))) {
-            val n = name.text.toString().trim()
             Button("Save", small = true, enabled = n.isNotEmpty()) {
-                onSave(Dish(n, emoji.text.toString().trim().take(8).ifEmpty { Meals.emojiFor(n) }))
+                onSave(Dish(n, emoji.text.toString().trim().take(8).ifEmpty { Meals.emojiFor(n) }, groups = groups))
             }
             Button("Cancel", primary = false, small = true, onClick = onCancel)
             if (onRemove != null) Button("Remove from favourites", primary = false, small = true, onClick = onRemove)

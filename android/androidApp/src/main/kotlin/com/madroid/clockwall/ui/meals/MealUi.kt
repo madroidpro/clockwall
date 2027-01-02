@@ -56,7 +56,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.madroid.clockwall.events.Labels
+import com.madroid.clockwall.data.cuisine
+import com.madroid.clockwall.meals.Balance
 import com.madroid.clockwall.meals.Dish
+import com.madroid.clockwall.meals.Food
+import com.madroid.clockwall.meals.FoodGroup
+import com.madroid.clockwall.meals.Part
 import com.madroid.clockwall.meals.Entry
 import com.madroid.clockwall.meals.Kind
 import com.madroid.clockwall.meals.Meal
@@ -103,6 +108,11 @@ object MealTags {
     const val NEXT = "meal-next"
     const val REPEAT = "meal-repeat"
     const val FIELD = "meal-field"
+    const val BALANCE = "meal-balance"
+    const val DISH = "meal-dish"
+    const val DISH_OK = "meal-dish-ok"
+    const val DISH_SKIP = "meal-dish-skip"
+    fun plate(name: String) = "meal-plate-$name"
     /** A grid cell: "meal-cell-<day index>-<slot key>". */
     fun cell(day: Int, slot: Slot) = "meal-cell-$day-${slot.key}"
     fun fav(name: String) = "meal-fav-$name"
@@ -113,6 +123,7 @@ object MealTags {
 interface MealActions {
     fun set(slot: Slot, meal: Meal?, date: LocalDate?, weekday: Int?)
     fun addAll(entries: List<Entry>)
+    fun saveDish(old: String?, dish: Dish) {}
     /** Runs [then] once changing the plan is allowed: at once, or after the PIN in kiosk when Settings asks for it. */
     fun guardEdit(then: () -> Unit) { then() }
 }
@@ -170,7 +181,7 @@ internal fun mealHead(s: WallState): String? {
     return "${slot.label} $day"
 }
 
-internal fun mealLine(m: Meal): String = listOf(m.icon, m.title).filter { it.isNotEmpty() }.joinToString(" ")
+internal fun mealLine(m: Meal): String = listOf(m.icon, m.short).filter { it.isNotEmpty() }.joinToString(" ")
 
 /** The event strip's meal card (layout A), in the shape of the strip's other cards. */
 @Composable
@@ -238,9 +249,49 @@ private fun dayLabel(d: LocalDate) = "${Labels.DAYS[Meals.weekday(d)].take(3)} $
 /** What's being picked: a slot on a day, with its meal so far. */
 internal data class Picking(val date: LocalDate, val slot: Slot, val meal: Meal?)
 
+/** A food group's dot colour (docs/designs/MealBalance). */
+internal fun groupColor(g: FoodGroup): Color = when (g) {
+    FoodGroup.GRAIN -> Color(0xFFD9B36C); FoodGroup.MILLET -> Color(0xFFC98B3A); FoodGroup.DAL -> Color(0xFFE08A5A)
+    FoodGroup.MILK -> Color(0xFFE6EDF0); FoodGroup.VEG -> Color(0xFF9BD14B); FoodGroup.GREEN -> Color(0xFF3FAE6A)
+    FoodGroup.FRUIT -> Color(0xFFFF8A7A); FoodGroup.NUT -> Color(0xFFB98A5E); FoodGroup.EGG -> Color(0xFFF4C15D)
+}
+
+@Composable
+internal fun Dot(g: FoodGroup, size: Int) {
+    val px = LocalPx.current
+    Box(Modifier.size(px.dp(size)).clip(CircleShape).background(groupColor(g)))
+}
+
+@Composable
+internal fun Dots(groups: Set<FoodGroup>, size: Int = 10) {
+    val px = LocalPx.current
+    Row(horizontalArrangement = Arrangement.spacedBy(px.dp(4)), verticalAlignment = Alignment.CenterVertically) {
+        FoodGroup.entries.filter { it in groups }.forEach { Dot(it, size) }
+    }
+}
+
+/** What the balance strip says about [b], each line with the group it's about and whether it's light. */
+internal fun balanceLines(b: Balance): List<Triple<FoodGroup, String, Boolean>> {
+    fun times(n: Int) = when (n) { 0 -> "not at all"; 1 -> "once"; 2 -> "twice"; else -> "$n times" }
+    fun days(n: Int) = if (n == b.days) (if (n == 7) "on all 7 days" else "every planned day") else "on $n ${if (n == 1) "day" else "days"}"
+    return listOf(
+        Triple(FoodGroup.DAL, "Dal, egg or fish at ${b.protein} of ${b.meals} meals", FoodGroup.DAL in b.light),
+        Triple(FoodGroup.VEG, "Vegetables ${days(b.vegDays)}", FoodGroup.VEG in b.light),
+        Triple(FoodGroup.GREEN, "Greens ${days(b.greenDays)}", FoodGroup.GREEN in b.light),
+        Triple(FoodGroup.FRUIT, "Fruit ${times(b.fruit)}", FoodGroup.FRUIT in b.light),
+        Triple(FoodGroup.MILLET, "Millets ${times(b.millet)}", false),
+        Triple(FoodGroup.MILK, "Curd or milk ${days(b.milkDays)}", false),
+    )
+}
+
+internal fun leanWord(g: FoodGroup) = when (g) {
+    FoodGroup.GREEN -> "greens"; FoodGroup.VEG -> "vegetables"; FoodGroup.FRUIT -> "fruit"; FoodGroup.DAL -> "dal or egg"; else -> g.label.lowercase()
+}
+
 /**
  * The week's meals: a column per day, a row per meal. ‹ › change the week; Copy last week and Fill the gaps fill the
- * empty meals. Closes after 2 minutes without a touch.
+ * empty meals. With food groups on, each meal shows its groups and the week's balance sits on top. Closes after 2
+ * minutes without a touch.
  */
 @Composable
 fun MealPage(s: WallState, actions: MealActions, onClose: () -> Unit) {
@@ -249,10 +300,22 @@ fun MealPage(s: WallState, actions: MealActions, onClose: () -> Unit) {
     var picking by remember { mutableStateOf<Picking?>(null) }
     var suggest by remember { mutableStateOf<Map<Pair<Int, Slot>, Dish>?>(null) }
     var seed by remember { mutableIntStateOf(0) }
+    var confirm by remember { mutableStateOf<List<String>>(emptyList()) }     // new dishes whose groups to ask about
     val start = Meals.weekStart(today, s.settings.mealsMondayFirst).plus(DatePeriod(days = 7 * offset))
     val week = weekOf(s, start)
     val slots = slotsOf(s)
-    val favs = Meals.favourites(s.meals.data.entries, s.meals.data.dishes)
+    val dishes = s.meals.data.dishes
+    val groupsOn = s.settings.mealGroups
+    val balance = Balance.of(week, dishes)
+    val lean = if (groupsOn && s.settings.mealLean) balance.light else emptySet()
+    val plates = Meals.plates(s.meals.data.entries)
+
+    confirm.firstOrNull()?.let { name ->
+        DishGroups(name, onSave = { groups ->
+            actions.saveDish(name, Dish(name, Meals.emojiFor(name), groups = groups)); confirm = confirm.drop(1)
+        })
+        return
+    }
 
     picking?.let { p ->
         val before = p.date.plus(DatePeriod(days = -1))
@@ -261,8 +324,13 @@ fun MealPage(s: WallState, actions: MealActions, onClose: () -> Unit) {
             (listOf(Slot.DINNER, Slot.LUNCH).firstNotNullOfOrNull { w[i][it]?.takeIf { m -> m.kind == Kind.DISH } })
         } ?: p.date.takeIf { p.slot == Slot.DINNER }?.let { week.getOrNull(start.daysUntil(it))?.get(Slot.LUNCH)?.takeIf { m -> m.kind == Kind.DISH } }
         MealPicker(
-            s, p, Meals.favourites(s.meals.data.entries, s.meals.data.dishes, p.slot), yesterday?.dish,
-            onSave = { meal, every -> actions.set(p.slot, meal, p.date, if (every) Meals.weekday(p.date) else null); picking = null },
+            s, p, yesterday?.dish,
+            onSave = { meal, every ->
+                actions.set(p.slot, meal, p.date, if (every) Meals.weekday(p.date) else null)
+                picking = null
+                // New dishes get their food groups asked once (typed ones; the tiles' are known or guessed well).
+                if (groupsOn) confirm = meal.items.filter { item -> dishes.none { it.name.equals(item, true) } && Food.starters(s.settings.cuisine).none { it.equals(item, true) } }
+            },
             onClear = {
                 actions.set(p.slot, null, p.date, null)
                 if (p.meal?.repeats == true) actions.set(p.slot, null, null, Meals.weekday(p.date))
@@ -276,7 +344,7 @@ fun MealPage(s: WallState, actions: MealActions, onClose: () -> Unit) {
     OverlaySheet(onClose, closeAfterMs = MEAL_CLOSE_MS) {
         DesignScreen(Modifier.testTag(MealTags.PAGE)) {
             val px = LocalPx.current
-            Column(Modifier.fillMaxSize().padding(horizontal = px.dp(48), vertical = px.dp(32))) {
+            Column(Modifier.fillMaxSize().padding(horizontal = px.dp(48), vertical = px.dp(28))) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BasicText("Meal plan", style = style(34, weight = FontWeight.Medium))
                     Spacer(Modifier.width(px.dp(20)))
@@ -292,14 +360,12 @@ fun MealPage(s: WallState, actions: MealActions, onClose: () -> Unit) {
                     if (suggest == null) {
                         val gaps = (0 until 7).any { i -> start.plus(DatePeriod(days = i)) >= today && slots.any { week[i][it] == null } }
                         val copy = Meals.copyLastWeek(start, s.meals.data.entries, slots.toSet())
-                        if (copy.isNotEmpty()) Box(Modifier.padding(end = px.dp(10))) {
+                        if (copy.isNotEmpty()) Box(Modifier.padding(end = px.dp(10)).testTag(MealTags.COPY)) {
                             KitButton("Copy last week", primary = false, small = true) { actions.guardEdit { actions.addAll(copy) } }
                         }
-                        if (gaps && favs.isNotEmpty()) Box(Modifier.padding(end = px.dp(10)).testTag(MealTags.FILL)) {
+                        if (gaps && plates.isNotEmpty()) Box(Modifier.padding(end = px.dp(10)).testTag(MealTags.FILL)) {
                             KitButton("Fill the gaps", primary = false, small = true) {
-                                actions.guardEdit {
-                                    suggest = fill(s, start, today, week, favs, slots, seed).takeIf { it.isNotEmpty() }
-                                }
+                                actions.guardEdit { suggest = fill(s, start, today, week, plates, slots, seed, lean).takeIf { it.isNotEmpty() } }
                             }
                         }
                     }
@@ -307,57 +373,94 @@ fun MealPage(s: WallState, actions: MealActions, onClose: () -> Unit) {
                 }
                 val sg = suggest
                 if (sg != null) {
+                    val leaning = lean.filter { g -> sg.values.any { g in Food.groupsOf(Meal(it.name), dishes) } }
                     Row(
                         Modifier.padding(top = px.dp(14)).fillMaxWidth().clip(RoundedCornerShape(px.dp(12))).background(Color(0x1AA8D8CC))
                             .border(1.dp, CardLine, RoundedCornerShape(px.dp(12))).padding(horizontal = px.dp(18), vertical = px.dp(12)),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f)) {
-                            BasicText("${sg.size} empty ${if (sg.size == 1) "meal" else "meals"} filled from your favourites", style = style(19))
-                            BasicText("No dish twice within 4 days · not the same as last week · tap one to swap it", Modifier.padding(top = px.dp(3)), style(15, C.mint))
+                            BasicText(
+                                "${sg.size} empty ${if (sg.size == 1) "meal" else "meals"} filled" +
+                                    if (leaning.isNotEmpty()) ", leaning towards " + leaning.joinToString(" and ") { leanWord(it) } else " from your favourites",
+                                style = style(19),
+                            )
+                            BasicText(
+                                (if (leaning.isNotEmpty()) "Still from plates you've had · " else "") + "no dish twice within 4 days · not the same as last week · tap one to swap it",
+                                Modifier.padding(top = px.dp(3)), style(15, C.mint),
+                            )
                         }
                         Box(Modifier.testTag(MealTags.SHUFFLE)) {
-                            KitButton("Shuffle", primary = false, small = true) { seed++; suggest = fill(s, start, today, week, favs, slots, seed) }
+                            KitButton("Shuffle", primary = false, small = true) { seed++; suggest = fill(s, start, today, week, plates, slots, seed, lean) }
                         }
                         Spacer(Modifier.width(px.dp(10)))
                         KitButton("Cancel", primary = false, small = true) { suggest = null }
                         Spacer(Modifier.width(px.dp(10)))
                         Box(Modifier.testTag(MealTags.USE)) {
                             KitButton("Use these", small = true) {
-                                actions.addAll(sg.map { (k, d) -> Entry(k.second, Meal(d.name, d.emoji), date = start.plus(DatePeriod(days = k.first))) })
+                                actions.addAll(sg.map { (k, d) -> Entry(k.second, Meal(d.name), date = start.plus(DatePeriod(days = k.first))) })
                                 suggest = null
                             }
                         }
                     }
+                } else if (groupsOn && !balance.isEmpty) {
+                    FlowRowStrip(balance)
                 }
-                Spacer(Modifier.height(px.dp(16)))
-                Grid(s, start, today, week, slots, sg, Modifier.weight(1f)) { i, slot ->
+                Spacer(Modifier.height(px.dp(14)))
+                Grid(s, start, today, week, slots, sg, lean, groupsOn, Modifier.weight(1f)) { i, slot ->
                     val g = sg?.get(i to slot)
                     if (g != null) {
-                        // Swap: the next favourite that keeps the rules, the others stay.
+                        // Swap: the next candidate that keeps the rules, the others stay.
                         val others = sg - (i to slot)
-                        val alt = (1..12).asSequence().mapNotNull { k -> fill(s, start, today, week, favs, slots, seed + k)[i to slot] }
+                        val alt = (1..12).asSequence().mapNotNull { k -> fill(s, start, today, week, plates, slots, seed + k, lean)[i to slot] }
                             .firstOrNull { it.name != g.name && others.values.none { o -> o.name == it.name } }
                         if (alt != null) suggest = others + ((i to slot) to alt)
                     } else if (sg == null) {
                         actions.guardEdit { picking = Picking(start.plus(DatePeriod(days = i)), slot, week[i][slot]) }
                     }
                 }
-                Row(Modifier.padding(top = px.dp(12)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(px.dp(18))) {
-                    BasicText("Tap a meal to change it, or an empty one to add.", style = style(14, C.muted))
-                    BasicText("↺ leftovers", style = style(14, C.muted))
-                    BasicText("⟳ every week", style = style(14, C.muted))
-                    if (s.settings.mealsFromCalendar) BasicText("🗓 from Calendar", style = style(14, C.mint))
+                Row(Modifier.padding(top = px.dp(10)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(px.dp(14))) {
+                    if (groupsOn) {
+                        FoodGroup.entries.forEach { g ->
+                            Row(verticalAlignment = Alignment.CenterVertically) { Dot(g, 9); BasicText(g.label, Modifier.padding(start = px.dp(5)), style(13, C.muted)) }
+                        }
+                    } else {
+                        BasicText("Tap a meal to change it, or an empty one to add.", style = style(14, C.muted))
+                        BasicText("↺ leftovers", style = style(14, C.muted))
+                        BasicText("⟳ every week", style = style(14, C.muted))
+                    }
                     Spacer(Modifier.weight(1f))
-                    BasicText("Closes after 2 minutes · kept on this tablet only", style = style(14, C.muted))
+                    BasicText(if (groupsOn) "Food groups as in ICMR-NIN's My Plate · a guide, not diet advice" else "Closes after 2 minutes · kept on this tablet only", style = style(13, C.muted))
                 }
             }
         }
     }
 }
 
-private fun fill(s: WallState, start: LocalDate, today: LocalDate, week: List<Map<Slot, Meal>>, favs: List<Dish>, slots: List<Slot>, seed: Int) =
-    Meals.fillGaps(start, today, week, weekOf(s, start.plus(DatePeriod(days = -7))), s.meals.data.entries, favs, slots.toSet(), seed)
+/** The week's balance in plain words, amber where it's light. */
+@Composable
+private fun FlowRowStrip(b: Balance) {
+    val px = LocalPx.current
+    FlowRow(Modifier.padding(top = px.dp(14)).testTag(MealTags.BALANCE), horizontalArrangement = Arrangement.spacedBy(px.dp(8)), verticalArrangement = Arrangement.spacedBy(px.dp(8))) {
+        balanceLines(b).forEach { (g, text, light) ->
+            Row(
+                Modifier.clip(RoundedCornerShape(px.dp(10))).background(if (light) Color(0x1FF4C15D) else Tile).padding(horizontal = px.dp(14), vertical = px.dp(8)),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Dot(g, 11)
+                BasicText(text, Modifier.padding(start = px.dp(9)), style(15, if (light) Amber else C.text))
+            }
+        }
+    }
+}
+
+private val Amber = Color(0xFFF4C15D)
+
+private fun fill(s: WallState, start: LocalDate, today: LocalDate, week: List<Map<Slot, Meal>>, plates: List<Dish>, slots: List<Slot>, seed: Int, lean: Set<FoodGroup>) =
+    Meals.fillGaps(
+        start, today, week, weekOf(s, start.plus(DatePeriod(days = -7))), s.meals.data.entries, plates, slots.toSet(), seed,
+        lean, { Food.groupsOf(Meal(it), s.meals.data.dishes) },
+    )
 
 @Composable
 private fun Arrow(label: String, tag: String, onClick: () -> Unit) {
@@ -378,29 +481,44 @@ private fun SmallChip(label: String, onClick: () -> Unit) {
 @Composable
 private fun Grid(
     s: WallState, start: LocalDate, today: LocalDate, week: List<Map<Slot, Meal>>, slots: List<Slot>,
-    ghosts: Map<Pair<Int, Slot>, Dish>?, modifier: Modifier, onTap: (Int, Slot) -> Unit,
+    ghosts: Map<Pair<Int, Slot>, Dish>?, lean: Set<FoodGroup>, groupsOn: Boolean, modifier: Modifier, onTap: (Int, Slot) -> Unit,
 ) {
     val px = LocalPx.current
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(px.dp(8))) {
-        Row(Modifier.height(px.dp(44)), horizontalArrangement = Arrangement.spacedBy(px.dp(8))) {
-            Spacer(Modifier.width(px.dp(110)))
+    val dishes = s.meals.data.dishes
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(px.dp(7))) {
+        Row(Modifier.height(px.dp(40)), horizontalArrangement = Arrangement.spacedBy(px.dp(7))) {
+            Spacer(Modifier.width(px.dp(104)))
             for (i in 0 until 7) {
                 val d = start.plus(DatePeriod(days = i))
                 val on = d == today
                 Box(
                     Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(px.dp(10))).then(if (on) Modifier.background(C.mint) else Modifier),
                     contentAlignment = Alignment.Center,
-                ) { BasicText(if (on) "Today · ${dayLabel(d)}" else dayLabel(d), style = style(16, if (on) C.onMint else C.navText, if (on) FontWeight.SemiBold else FontWeight.Normal), maxLines = 1) }
+                ) { BasicText(if (on) "Today · ${dayLabel(d)}" else dayLabel(d), style = style(15, if (on) C.onMint else C.navText, if (on) FontWeight.SemiBold else FontWeight.Normal), maxLines = 1) }
             }
         }
         for (slot in slots) {
-            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(px.dp(8))) {
-                Box(Modifier.width(px.dp(110)).fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
-                    BasicText(slot.label, style = style(17, weight = FontWeight.Medium))
+            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(px.dp(7))) {
+                Box(Modifier.width(px.dp(104)).fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
+                    BasicText(slot.label, style = style(16, weight = FontWeight.Medium))
                 }
                 for (i in 0 until 7) {
                     val d = start.plus(DatePeriod(days = i))
-                    Cell(s, week[i][slot], ghosts?.get(i to slot), d == today, d < today, Modifier.weight(1f).fillMaxHeight().testTag(MealTags.cell(i, slot))) { onTap(i, slot) }
+                    val meal = week[i][slot]
+                    val ghost = ghosts?.get(i to slot)
+                    val why = ghost?.let { gd -> Food.groupsOf(Meal(gd.name), dishes).firstOrNull { it in lean } }
+                    Cell(meal, ghost, if (groupsOn) (meal ?: ghost?.let { Meal(it.name) })?.let { Food.groupsOf(it, dishes) } else null, why,
+                        d == today, d < today, Modifier.weight(1f).fillMaxHeight().testTag(MealTags.cell(i, slot))) { onTap(i, slot) }
+                }
+            }
+        }
+        if (groupsOn) Row(Modifier.height(px.dp(30)), horizontalArrangement = Arrangement.spacedBy(px.dp(7))) {
+            Box(Modifier.width(px.dp(104)).fillMaxHeight(), contentAlignment = Alignment.CenterStart) { BasicText("Greens, fruit", style = style(13, C.muted)) }
+            for (i in 0 until 7) {
+                val all = week[i].values.flatMap { Food.groupsOf(it, dishes) }.toSet()
+                val marks = listOf(FoodGroup.GREEN, FoodGroup.FRUIT).filter { it in all }
+                Row(Modifier.weight(1f).fillMaxHeight(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    if (marks.isEmpty()) BasicText("—", style = style(13, C.muted)) else marks.forEach { Box(Modifier.padding(horizontal = px.dp(3))) { Dot(it, 9) } }
                 }
             }
         }
@@ -411,26 +529,39 @@ private fun Modifier.dashed(color: Color, radius: Dp, width: Dp) = drawBehind {
     drawRoundRect(color, cornerRadius = CornerRadius(radius.toPx()), style = Stroke(width.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 5.dp.toPx()))))
 }
 
+/** One meal. [groups] null: food groups are off, so the emoji and the tags show as before. */
 @Composable
-private fun Cell(s: WallState, meal: Meal?, ghost: Dish?, today: Boolean, past: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun Cell(meal: Meal?, ghost: Dish?, groups: Set<FoodGroup>?, why: FoodGroup?, today: Boolean, past: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val px = LocalPx.current
     val shape = RoundedCornerShape(px.dp(12))
     val base = modifier.clip(shape).tap(onClick)
     when {
-        ghost != null -> Column(base.background(Ghost).dashed(C.mint, px.dp(12), 1.5.dp).padding(px.dp(12)), verticalArrangement = Arrangement.Center) {
-            BasicText(ghost.emoji, style = style(22))
-            BasicText(ghost.name, Modifier.padding(top = px.dp(4)), style(16, C.mint), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            BasicText("⇄ swap", Modifier.padding(top = px.dp(4)), style(13, C.mint))
+        ghost != null -> Column(base.background(Ghost).dashed(C.mint, px.dp(12), 1.5.dp).padding(px.dp(11)), verticalArrangement = Arrangement.SpaceBetween) {
+            BasicText(Meal(ghost.name).short, style = style(15, C.mint).copy(lineHeight = style(15).fontSize * 1.25f), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Column {
+                if (groups != null) Dots(groups, 9)
+                BasicText(why?.let { "adds ${leanWord(it)}" } ?: "⇄ swap", Modifier.padding(top = px.dp(4)), style(12, C.mint))
+            }
         }
         meal == null -> Box(base.alpha(if (past) 0.5f else 1f).dashed(Dash, px.dp(12), 1.5.dp), contentAlignment = Alignment.Center) {
-            BasicText("+ Add", style = style(16, C.muted))
+            BasicText("+ Add", style = style(15, C.muted))
         }
         else -> Column(
-            base.background(if (today) TodayTile else Tile).alpha(if (past) 0.6f else 1f).padding(px.dp(12)),
-            verticalArrangement = Arrangement.Center,
+            base.background(if (today) TodayTile else Tile).alpha(if (past) 0.6f else 1f).padding(px.dp(11)),
+            verticalArrangement = if (groups != null) Arrangement.SpaceBetween else Arrangement.Center,
         ) {
-            BasicText(meal.icon, style = style(22))
-            BasicText(meal.title, Modifier.padding(top = px.dp(6)), style(16).copy(lineHeight = style(16).fontSize * 1.25f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (groups == null) BasicText(meal.icon, style = style(22))
+            val more = meal.items.size - 2
+            val text = if (meal.kind == Kind.DISH && more > 0) meal.items.take(2).joinToString(", ") else meal.title
+            Row {
+                BasicText(
+                    androidx.compose.ui.text.buildAnnotatedString {
+                        append(text)
+                        if (meal.kind == Kind.DISH && more > 0) pushStyle(androidx.compose.ui.text.SpanStyle(color = C.muted)).also { append(" +$more") }
+                    },
+                    style = style(15).copy(lineHeight = style(15).fontSize * 1.25f), maxLines = 3, overflow = TextOverflow.Ellipsis,
+                )
+            }
             val tag = when {
                 meal.fromCalendar -> "🗓 from Calendar" to C.mint
                 meal.out.isNotEmpty() -> (meal.out.sorted().joinToString(", ") + " out") to C.muted
@@ -439,43 +570,104 @@ private fun Cell(s: WallState, meal: Meal?, ghost: Dish?, today: Boolean, past: 
                 meal.note.isNotEmpty() -> meal.note to C.muted
                 else -> null
             }
-            if (tag != null) BasicText(tag.first, Modifier.padding(top = px.dp(5)), style(13, tag.second), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Column {
+                if (tag != null) BasicText(tag.first, Modifier.padding(bottom = px.dp(4)), style(12, tag.second), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (groups != null) Dots(groups, 9)
+            }
         }
     }
 }
 
-// ---------- Picking a meal ----------
+// ---------- A new dish: its food groups ----------
+
+/** Asked once per new dish: the groups guessed from its name, to confirm or change. Skip saves it with none. */
+@Composable
+internal fun DishGroups(name: String, onSave: (Set<FoodGroup>) -> Unit) {
+    var groups by remember(name) { mutableStateOf(Food.guess(name).first) }
+    DesignScreen(Modifier.testTag(MealTags.DISH).tap {}, background = Color(0xCC060A0E)) {
+        val px = LocalPx.current
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(
+                Modifier.width(px.dp(680)).clip(RoundedCornerShape(px.dp(18))).background(C.bg).border(1.dp, TileLine, RoundedCornerShape(px.dp(18)))
+                    .padding(horizontal = px.dp(32), vertical = px.dp(28)),
+            ) {
+                BasicText("New dish", style = style(15, C.muted))
+                BasicText(name, Modifier.padding(top = px.dp(4)), style(30, weight = FontWeight.Light), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                BasicText(
+                    if (Food.guess(name).first.isEmpty()) "Which food groups does it have? Tap all that apply." else "Guessed from the name. Tap to change.",
+                    Modifier.padding(top = px.dp(10)), style(15, C.mint),
+                )
+                FlowRow(Modifier.padding(top = px.dp(18)), horizontalArrangement = Arrangement.spacedBy(px.dp(8)), verticalArrangement = Arrangement.spacedBy(px.dp(8))) {
+                    FoodGroup.entries.forEach { g -> GroupChip(g, g in groups) { groups = if (g in groups) groups - g else groups + g } }
+                }
+                BasicText("Asked once per dish. Change it later in Settings → Meals → Favourites.", Modifier.padding(top = px.dp(18)), style(14, C.muted))
+                Row(Modifier.fillMaxWidth().padding(top = px.dp(20)), horizontalArrangement = Arrangement.spacedBy(px.dp(10), Alignment.End)) {
+                    Box(Modifier.testTag(MealTags.DISH_SKIP)) { KitButton("Skip", primary = false, small = true) { onSave(emptySet()) } }
+                    Box(Modifier.testTag(MealTags.DISH_OK)) { KitButton("Looks right", small = true) { onSave(groups) } }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun GroupChip(g: FoodGroup, on: Boolean, onClick: () -> Unit) {
+    val px = LocalPx.current
+    val shape = RoundedCornerShape(px.dp(18))
+    Row(
+        Modifier.testTag("meal-group-${g.key}").height(px.dp(36)).clip(shape)
+            .then(if (on) Modifier.background(Color(0x14FFFFFF)) else Modifier.dashed(C.ring, px.dp(18), 1.dp))
+            .tap(onClick).padding(horizontal = px.dp(14)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Dot(g, 11)
+        BasicText(g.label, Modifier.padding(start = px.dp(8)), style(15, if (on) C.text else C.muted))
+    }
+}
+
+// ---------- Building the plate ----------
 
 /**
- * One meal: favourites as big tiles (one tap), a Quick row (leftovers, takeaway, eating out, no meal), a box for
- * anything else, who's eating, and Every <weekday>. Save keeps it; Clear empties the meal. [yesterday] names the
- * dish leftovers would be. Closes by itself after 2 minutes without a touch.
+ * One meal, built as a plate: plates had before at this meal (one tap), tiles grouped the way the meal is put
+ * together (rice & tiffin, sambar-rasam-kuzhambu, poriyal-palya-thoran, sides), a Quick row (leftovers, takeaway,
+ * eating out, no meal), a box for anything else, who's eating, and Every <weekday>. The side panel shows the plate's
+ * food groups and points out a missing green. Closes by itself after 2 minutes without a touch.
  */
 @Composable
-internal fun MealPicker(
-    s: WallState, p: Picking, favs: List<Dish>, yesterday: String?,
-    onSave: (Meal, Boolean) -> Unit, onClear: () -> Unit, onClose: () -> Unit,
-) {
+internal fun MealPicker(s: WallState, p: Picking, yesterday: String?, onSave: (Meal, Boolean) -> Unit, onClear: () -> Unit, onClose: () -> Unit) {
     val was = p.meal
-    val field = rememberTextFieldState(if (was != null && was.kind == Kind.DISH && favs.none { it.name.equals(was.dish, true) }) was.dish else "")
+    val dishes = s.meals.data.dishes
+    val groupsOn = s.settings.mealGroups
+    var items by remember { mutableStateOf(if (was?.kind == Kind.DISH) was.items else emptyList()) }
     var kind by remember { mutableStateOf(was?.kind ?: Kind.DISH) }
-    var dish by remember { mutableStateOf(if (was?.kind == Kind.DISH && favs.any { it.name.equals(was.dish, true) }) was.dish else null) }
     var out by remember { mutableStateOf(was?.out ?: emptySet()) }
     var every by remember { mutableStateOf(was?.repeats == true) }
+    val field = rememberTextFieldState("")
     val note = rememberTextFieldState(was?.note ?: "")
     var touched by remember { mutableIntStateOf(0) }
     LaunchedEffect(touched) { delay(MEAL_CLOSE_MS); onClose() }
-    val typed = field.text.toString().trim()
-    // What Save would keep: a typed dish wins over a tile, which wins over a Quick choice.
+    fun toggle(item: String) {
+        kind = Kind.DISH
+        items = if (items.any { it.equals(item, true) }) items.filterNot { it.equals(item, true) } else items + item
+    }
+    // Typed text joins the plate on Save, comma-separated like the rest.
+    val typed = Meal(field.text.toString()).items.filter { t -> items.none { it.equals(t, true) } }
+    val plate = items + typed
     val meal: Meal? = when {
-        typed.isNotEmpty() -> Meal(typed.take(60))
-        dish != null -> favs.firstOrNull { it.name == dish }?.let { Meal(it.name, it.emoji) } ?: Meal(dish!!)
+        plate.isNotEmpty() -> Meal(plate.joinToString(", ").take(120))
         kind == Kind.LEFTOVERS -> Meal("", kind = Kind.LEFTOVERS, leftoversOf = yesterday ?: "")
         kind != Kind.DISH -> Meal("", kind = kind)
         else -> null
     }?.copy(out = out, note = note.text.toString().trim().take(80))
     val weekday = Labels.DAYS[Meals.weekday(p.date)]
     val title = "$weekday ${p.slot.label.lowercase()}"
+
+    // Tiles: the household's own items first (most had at this meal), then the cuisine's starters, by part of the plate.
+    val own = Meals.favourites(s.meals.data.entries, dishes, p.slot).map { it.name }
+    val hidden = dishes.filter { it.hidden }.map { it.name.lowercase() }.toSet()
+    val pool = (own + Food.starters(s.settings.cuisine)).distinctBy { it.lowercase() }.filterNot { it.lowercase() in hidden }
+    val byPart = pool.groupBy { Food.guess(it).second }
+    val pastPlates = Meals.plates(s.meals.data.entries.filter { it.slot == p.slot }).filter { it.name.contains(",") }.take(3)
 
     DesignScreen(
         Modifier.testTag(MealTags.PICKER)
@@ -486,94 +678,123 @@ internal fun MealPicker(
         val px = LocalPx.current
         Column(
             Modifier.fillMaxSize().padding(horizontal = px.dp(64), vertical = px.dp(41)).clip(RoundedCornerShape(px.dp(15))).background(C.bg)
-                .padding(start = px.dp(30), end = px.dp(30), top = px.dp(26), bottom = px.dp(20)),
+                .padding(start = px.dp(30), end = px.dp(30), top = px.dp(22), bottom = px.dp(18)),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BasicText(title, style = style(30, weight = FontWeight.Light))
-                BasicText("${dayLabel(p.date)} ${Labels.MONTHS[p.date.month.ordinal]}", Modifier.padding(start = px.dp(16)).weight(1f), style(17, C.muted))
+                BasicText("Tap everything on the plate", Modifier.padding(start = px.dp(16)).weight(1f), style(17, C.muted))
                 KitButton("Cancel", primary = false, small = true, onClick = onClose)
             }
             if (was?.fromCalendar == true) BasicText(
-                "Planned in Google Calendar. Saving here changes it on this tablet only.", Modifier.padding(top = px.dp(6)), style(15, C.mint),
+                "Planned in Google Calendar. Saving here changes it on this tablet only.", Modifier.padding(top = px.dp(4)), style(15, C.mint),
             )
-            Row(Modifier.weight(1f).padding(top = px.dp(20)), horizontalArrangement = Arrangement.spacedBy(px.dp(36))) {
+            Row(Modifier.weight(1f).padding(top = px.dp(8)), horizontalArrangement = Arrangement.spacedBy(px.dp(26))) {
                 Column(Modifier.weight(1f)) {
-                    Label(if (favs.isEmpty()) "Favourites appear here once you've added a few dishes" else "Favourites (tap to pick)")
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(px.dp(12)), verticalArrangement = Arrangement.spacedBy(px.dp(12)), maxLines = 2) {
-                        favs.take(8).forEach { f ->
-                            val on = dish == f.name && typed.isEmpty()
-                            Column(
-                                Modifier.testTag(MealTags.fav(f.name)).width(px.dp(174)).height(px.dp(96)).clip(RoundedCornerShape(px.dp(16)))
-                                    .background(if (on) C.mint else Tile).then(if (on) Modifier else Modifier.border(1.dp, TileLine, RoundedCornerShape(px.dp(16))))
-                                    .tap { dish = if (on) null else f.name; kind = Kind.DISH; field.edit { replace(0, length, "") } }
-                                    .padding(horizontal = px.dp(16), vertical = px.dp(14)),
-                                verticalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                BasicText(f.emoji, style = style(28))
-                                BasicText(f.name, style = style(18, if (on) C.onMint else C.text, if (on) FontWeight.SemiBold else FontWeight.Normal), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (pastPlates.isNotEmpty()) {
+                        Label("Plates you've had", top = 6)
+                        Row(horizontalArrangement = Arrangement.spacedBy(px.dp(8))) {
+                            pastPlates.forEach { pl ->
+                                val on = plate.joinToString(", ").equals(pl.name, true)
+                                BasicText(
+                                    Meal(pl.name).short,
+                                    Modifier.testTag(MealTags.plate(pl.name)).widthIn(max = px.dp(250)).clip(RoundedCornerShape(px.dp(17)))
+                                        .then(if (on) Modifier.background(C.mint) else Modifier.border(1.dp, C.ring, RoundedCornerShape(px.dp(17))))
+                                        .tap { kind = Kind.DISH; items = Meal(pl.name).items; field.edit { replace(0, length, "") } }
+                                        .padding(horizontal = px.dp(14), vertical = px.dp(8)),
+                                    style(15, if (on) C.onMint else C.text), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                )
                             }
                         }
                     }
-                    Label("Quick", top = 22)
-                    Row(horizontalArrangement = Arrangement.spacedBy(px.dp(10))) {
+                    Part.entries.forEach { part ->
+                        val tiles = byPart[part].orEmpty().take(5)
+                        if (tiles.isEmpty()) return@forEach
+                        Label(part.label, top = 7)
+                        Row(horizontalArrangement = Arrangement.spacedBy(px.dp(9))) {
+                            tiles.forEach { name ->
+                                val on = items.any { it.equals(name, true) }
+                                Column(
+                                    Modifier.testTag(MealTags.fav(name)).width(px.dp(138)).height(px.dp(52)).clip(RoundedCornerShape(px.dp(13)))
+                                        .background(if (on) C.mint else Tile).then(if (on) Modifier else Modifier.border(1.dp, TileLine, RoundedCornerShape(px.dp(13))))
+                                        .tap { toggle(name) }.padding(horizontal = px.dp(11), vertical = px.dp(8)),
+                                    verticalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    BasicText(name, style = style(15, if (on) C.onMint else C.text, if (on) FontWeight.SemiBold else FontWeight.Normal), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    if (groupsOn) Dots(Food.groupsOf(name, dishes), 8)
+                                }
+                            }
+                        }
+                    }
+                    Label("Quick", top = 8)
+                    Row(horizontalArrangement = Arrangement.spacedBy(px.dp(9))) {
                         listOf(Kind.LEFTOVERS, Kind.TAKEAWAY, Kind.OUT, Kind.NONE).forEach { k ->
-                            val on = kind == k && dish == null && typed.isEmpty()
-                            val label = k.emoji + " " + k.label + if (k == Kind.LEFTOVERS && yesterday != null) " ($yesterday)" else ""
+                            val on = kind == k && plate.isEmpty()
+                            val label = k.emoji + " " + k.label + if (k == Kind.LEFTOVERS && yesterday != null) " (${Meal(yesterday).short})" else ""
                             BasicText(
                                 label,
-                                Modifier.testTag(MealTags.quick(k)).height(px.dp(46)).clip(RoundedCornerShape(px.dp(19)))
-                                    .then(if (on) Modifier.background(C.mint) else Modifier.border(1.dp, C.ring, RoundedCornerShape(px.dp(19))))
-                                    .tap { kind = if (on) Kind.DISH else k; dish = null; field.edit { replace(0, length, "") } }
-                                    .padding(horizontal = px.dp(16), vertical = px.dp(11)),
-                                style(17, if (on) C.onMint else C.text, if (on) FontWeight.Medium else FontWeight.Normal), maxLines = 1,
+                                Modifier.testTag(MealTags.quick(k)).clip(RoundedCornerShape(px.dp(17)))
+                                    .then(if (on) Modifier.background(C.mint) else Modifier.border(1.dp, C.ring, RoundedCornerShape(px.dp(17))))
+                                    .tap { kind = if (on) Kind.DISH else k; items = emptyList(); field.edit { replace(0, length, "") } }
+                                    .padding(horizontal = px.dp(14), vertical = px.dp(8)),
+                                style(15, if (on) C.onMint else C.text, if (on) FontWeight.Medium else FontWeight.Normal), maxLines = 1,
                             )
                         }
                     }
-                    Label("Something else", top = 22)
-                    Box2(field, "Type a dish", "🎤 the keyboard's mic works too", MealTags.FIELD)
+                    Box(Modifier.padding(top = px.dp(10))) { Box2(field, "Something else, e.g. Vendakkai fry", "🎤 the keyboard's mic works too", MealTags.FIELD, small = true) }
                 }
-                Column(Modifier.width(px.dp(300))) {
+                Column(Modifier.width(px.dp(290)).fillMaxHeight().clip(RoundedCornerShape(px.dp(14))).background(Color(0x0AFFFFFF)).padding(px.dp(16))) {
+                    BasicText("On the plate", style = style(18, weight = FontWeight.Medium))
+                    BasicText(
+                        meal?.let { if (plate.isNotEmpty()) plate.joinToString(" · ") else it.title } ?: "Nothing yet",
+                        Modifier.padding(top = px.dp(6)), style(16, if (meal == null) C.muted else C.text).copy(lineHeight = style(16).fontSize * 1.5f), maxLines = 4, overflow = TextOverflow.Ellipsis,
+                    )
+                    if (groupsOn && plate.isNotEmpty()) {
+                        val gs = plate.flatMap { Food.groupsOf(it, dishes) }.toSet()
+                        FlowRow(Modifier.padding(top = px.dp(12)), horizontalArrangement = Arrangement.spacedBy(px.dp(6)), verticalArrangement = Arrangement.spacedBy(px.dp(6))) {
+                            FoodGroup.entries.filter { it in gs }.forEach { g ->
+                                Row(Modifier.clip(RoundedCornerShape(px.dp(14))).background(Color(0x14FFFFFF)).padding(horizontal = px.dp(10), vertical = px.dp(5)),
+                                    verticalAlignment = Alignment.CenterVertically) { Dot(g, 9); BasicText(g.label, Modifier.padding(start = px.dp(6)), style(13)) }
+                            }
+                        }
+                        if (p.slot != Slot.BREAKFAST && FoodGroup.GREEN !in gs) {
+                            val greens = pool.filter { FoodGroup.GREEN in Food.groupsOf(it, dishes) }.take(2)
+                            if (greens.isNotEmpty()) BasicText("Add greens? ${greens.joinToString(" or ")} would do it.", Modifier.padding(top = px.dp(10)), style(14, C.mint))
+                        }
+                    }
+                    Spacer(Modifier.weight(1f))
                     if (s.people.isNotEmpty()) {
-                        Label("Who's eating")
-                        Row(horizontalArrangement = Arrangement.spacedBy(px.dp(16))) {
-                            s.people.take(6).forEach { person ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(px.dp(12))) {
+                            s.people.take(5).forEach { person ->
                                 val isOut = person.name in out
                                 Column(
                                     Modifier.testTag(MealTags.eater(person.name)).alpha(if (isOut) 0.35f else 1f)
                                         .tap { out = if (isOut) out - person.name else out + person.name },
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
-                                    Box(Modifier.size(px.dp(44)).clip(CircleShape).background(personColor(person.colorIndex)), contentAlignment = Alignment.Center) {
-                                        BasicText(person.initial, style = style(22, C.onMint, FontWeight.SemiBold))
+                                    Box(Modifier.size(px.dp(36)).clip(CircleShape).background(personColor(person.colorIndex)), contentAlignment = Alignment.Center) {
+                                        BasicText(person.initial, style = style(18, C.onMint, FontWeight.SemiBold))
                                     }
-                                    BasicText(person.name + if (isOut) " · out" else "", Modifier.padding(top = px.dp(6)), style(14), maxLines = 1)
+                                    BasicText(if (isOut) "out" else person.name, Modifier.padding(top = px.dp(3)), style(12), maxLines = 1)
                                 }
                             }
                         }
-                        BasicText("Tap someone who's out. Everyone is in by default.", Modifier.padding(top = px.dp(10)), style(14, C.muted))
+                        BasicText("Tap someone who's out.", Modifier.padding(top = px.dp(6)), style(13, C.muted))
                     }
                     Row(
-                        Modifier.testTag(MealTags.REPEAT).padding(top = px.dp(22)).fillMaxWidth().clip(RoundedCornerShape(px.dp(12))).background(Tile)
-                            .tap { every = !every }.padding(horizontal = px.dp(16), vertical = px.dp(14)),
+                        Modifier.testTag(MealTags.REPEAT).padding(top = px.dp(10)).fillMaxWidth().tap { every = !every },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column(Modifier.weight(1f)) {
-                            BasicText("Every $weekday", style = style(17))
-                            BasicText("Repeat this ${p.slot.label.lowercase()} each week", style = style(14, C.muted))
-                        }
+                        BasicText("Every $weekday", Modifier.weight(1f), style(16))
                         com.madroid.clockwall.ui.common.Switch(every)
                     }
-                    Box(Modifier.padding(top = px.dp(12))) { Box2(note, "Note, e.g. make extra for lunch", null, "meal-note", small = true) }
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(top = px.dp(16)).drawBehind { drawLine(C.line, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }.padding(top = px.dp(16)),
+            Row(Modifier.fillMaxWidth().padding(top = px.dp(12)).drawBehind { drawLine(C.line, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }.padding(top = px.dp(12)),
                 verticalAlignment = Alignment.CenterVertically) {
-                val summary = meal?.let { m ->
-                    val eating = s.people.map { it.name }.filterNot { it in m.out }
-                    mealLine(m) + if (s.people.isNotEmpty() && m.out.isNotEmpty()) " · " + eating.joinToString(", ").ifEmpty { "nobody in" } else ""
-                } ?: "Pick a dish"
-                BasicText("$title: ", style = style(17, C.muted))
-                BasicText(summary + if (every && meal != null) " · every week" else "", Modifier.weight(1f), style(17, weight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                BasicText("$title: ", style = style(16, C.muted))
+                val eating = s.people.map { it.name }.filterNot { meal != null && it in meal.out }
+                val summary = meal?.let { m -> m.title + if (s.people.isNotEmpty() && m.out.isNotEmpty()) " · " + eating.joinToString(", ").ifEmpty { "nobody in" } else "" } ?: "Pick what's on the plate"
+                BasicText(summary + if (every && meal != null) " · every week" else "", Modifier.weight(1f), style(16, weight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (was != null && !was.fromCalendar) Box(Modifier.testTag(MealTags.CLEAR).padding(end = px.dp(10))) { KitButton("Clear", primary = false, small = true, onClick = onClear) }
                 Box(Modifier.testTag(MealTags.SAVE)) { KitButton("Save", enabled = meal != null) { meal?.let { onSave(it, every) } } }
             }
@@ -584,7 +805,7 @@ internal fun MealPicker(
 @Composable
 private fun Label(text: String, top: Int = 0) {
     val px = LocalPx.current
-    BasicText(text, Modifier.padding(top = px.dp(top), bottom = px.dp(10)), style(15, C.muted))
+    BasicText(text, Modifier.padding(top = px.dp(top), bottom = px.dp(6)), style(14, C.muted))
 }
 
 @Composable

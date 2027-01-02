@@ -319,6 +319,7 @@ class MainActivity : ComponentActivity() {
                     vm.setMeal(slot, meal, date, weekday)
                 }
                 override fun addMeals(entries: List<com.madroid.clockwall.meals.Entry>) { vm.addMeals(entries) }
+                override fun saveDish(old: String?, dish: com.madroid.clockwall.meals.Dish) { vm.saveDish(old, dish) }
             }, timer = timer)
             else -> OtherScreens(s, syncing, screen, system, mode, onScreen, onDialog)
         }

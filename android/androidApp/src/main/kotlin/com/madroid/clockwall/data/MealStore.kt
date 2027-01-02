@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.madroid.clockwall.meals.Dish
 import com.madroid.clockwall.meals.Entry
+import com.madroid.clockwall.meals.FoodGroup
 import com.madroid.clockwall.meals.Kind
 import com.madroid.clockwall.meals.Meal
 import com.madroid.clockwall.meals.Meals
@@ -38,7 +39,7 @@ interface MealStore {
     suspend fun set(slot: Slot, meal: Meal?, date: LocalDate?, weekday: Int?, today: LocalDate)
     /** Adds several day meals at once (Copy last week, Fill the gaps). */
     suspend fun addAll(entries: List<Entry>, today: LocalDate)
-    /** Adds, renames or hides a dish. [old] is the name it had. */
+    /** Adds, renames, hides or sets the food groups of a dish. [old] is the name it had. */
     suspend fun saveDish(old: String?, dish: Dish)
 }
 
@@ -62,17 +63,25 @@ object MealEdit {
         if (name.isEmpty()) return d
         val was = old?.trim()?.lowercase()
         val dishes = d.dishes.filterNot { it.name.lowercase() == was || it.name.lowercase() == name.lowercase() } + dish.copy(name = name, uses = 0)
-        val entries = if (was == null || was == name.lowercase()) d.entries else d.entries.map {
-            if (it.meal.kind == Kind.DISH && it.meal.dish.lowercase() == was) it.copy(meal = it.meal.copy(dish = name, emoji = dish.emoji)) else it
+        // A renamed dish is renamed on every plate it's on.
+        val entries = if (was == null || was == name.lowercase()) d.entries else d.entries.map { e ->
+            val items = e.meal.items
+            if (e.meal.kind != Kind.DISH || items.none { it.lowercase() == was }) e
+            else e.copy(meal = e.meal.copy(dish = items.joinToString(", ") { if (it.lowercase() == was) name else it }, emoji = if (items.size == 1) dish.emoji else e.meal.emoji))
         }
         return d.copy(entries = entries, dishes = dishes)
     }
 
+    /** Each item on a new plate becomes a known dish (a hidden one comes back). */
     private fun remember(dishes: List<Dish>, meal: Meal?): List<Dish> {
-        if (meal == null || meal.kind != Kind.DISH || meal.dish.isBlank()) return dishes
-        val n = meal.dish.trim().lowercase()
-        val had = dishes.firstOrNull { it.name.lowercase() == n }
-        return if (had == null) dishes + Dish(meal.dish.trim(), meal.emoji) else dishes.map { if (it === had) it.copy(hidden = false) else it }
+        if (meal == null || meal.kind != Kind.DISH) return dishes
+        var out = dishes
+        for (item in meal.items) {
+            val had = out.firstOrNull { it.name.equals(item, true) }
+            out = if (had == null) out + Dish(item.replaceFirstChar { it.uppercase() }, Meals.emojiFor(item))
+            else out.map { if (it === had) it.copy(hidden = false) else it }
+        }
+        return out
     }
 }
 
@@ -117,7 +126,10 @@ object MealJson {
             })
         }),
         "dishes" to JsonArray(d.dishes.map { x ->
-            JsonObject(buildMap { put("name", JsonPrimitive(x.name)); put("emoji", JsonPrimitive(x.emoji)); if (x.hidden) put("hidden", JsonPrimitive(true)) })
+            JsonObject(buildMap {
+                put("name", JsonPrimitive(x.name)); put("emoji", JsonPrimitive(x.emoji)); if (x.hidden) put("hidden", JsonPrimitive(true))
+                x.groups?.let { g -> put("groups", JsonArray(g.sortedBy { it.ordinal }.map { JsonPrimitive(it.key) })) }
+            })
         }),
     )).toString()
 
@@ -146,9 +158,14 @@ object MealJson {
             runCatching {
                 val o = el.jsonObject
                 val n = str(o, "name", 60)?.trim().orEmpty()
-                if (n.isEmpty()) null else Dish(n, str(o, "emoji", 8)?.ifEmpty { null } ?: Meals.emojiFor(n), hidden = o["hidden"]?.jsonPrimitive?.booleanOrNull == true)
+                val groups = (o["groups"] as? JsonArray)?.mapNotNull { FoodGroup.of(runCatching { it.jsonPrimitive.contentOrNull }.getOrNull()) }?.toSet()
+                if (n.isEmpty()) null else Dish(n, str(o, "emoji", 8)?.ifEmpty { null } ?: Meals.emojiFor(n), hidden = o["hidden"]?.jsonPrimitive?.booleanOrNull == true, groups = groups)
             }.getOrNull()
         }
         MealData(entries, dishes)
     }.getOrDefault(MealData())
 }
+
+/** The dish list in use: the one picked in Settings, else from the wall's location. */
+val WallSettings.cuisine: com.madroid.clockwall.meals.Cuisine
+    get() = com.madroid.clockwall.meals.Cuisine.of(mealCuisine) ?: com.madroid.clockwall.meals.Cuisine.fromLocation(location?.latitude, location?.longitude)

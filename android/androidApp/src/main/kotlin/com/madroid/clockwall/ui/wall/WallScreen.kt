@@ -82,6 +82,7 @@ interface WallCallbacks {
     // Meal plan (Android only)
     fun setMeal(slot: com.madroid.clockwall.meals.Slot, meal: com.madroid.clockwall.meals.Meal?, date: kotlinx.datetime.LocalDate?, weekday: Int?) {}
     fun addMeals(entries: List<com.madroid.clockwall.meals.Entry>) {}
+    fun saveDish(old: String?, dish: com.madroid.clockwall.meals.Dish) {}
 }
 
 /**
@@ -127,6 +128,7 @@ fun WallScreen(
             override fun set(slot: com.madroid.clockwall.meals.Slot, meal: com.madroid.clockwall.meals.Meal?, date: kotlinx.datetime.LocalDate?, weekday: Int?) =
                 callbacks.setMeal(slot, meal, date, weekday)
             override fun addAll(entries: List<com.madroid.clockwall.meals.Entry>) = callbacks.addMeals(entries)
+            override fun saveDish(old: String?, dish: com.madroid.clockwall.meals.Dish) = callbacks.saveDish(old, dish)
             override fun guardEdit(then: () -> Unit) = if (kioskFree) then() else callbacks.guardEdit(then)
         }
     }
