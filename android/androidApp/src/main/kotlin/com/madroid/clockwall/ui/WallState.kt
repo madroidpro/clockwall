@@ -47,8 +47,13 @@ data class DoseUi(val dose: com.madroid.clockwall.health.Dose, val status: com.m
 /** Healthcare on the wall (Android only): today's doses, the medicine list, and whether the reminder is showing. */
 data class HealthView(
     val today: List<DoseUi> = emptyList(),
-    /** The first dose tomorrow, for "Next dose" late in the evening. */
-    val tomorrow: com.madroid.clockwall.health.Dose? = null,
+    /** The first dose after today, within the week: tomorrow's, or the next day a medicine is taken. */
+    val later: com.madroid.clockwall.health.Dose? = null,
+    /**
+     * Each medicine from the calendar (💊 events) in the coming week, as its next dose. Shown in All medicines
+     * from the moment it's synced, so one that starts on Tuesday isn't invisible until then.
+     */
+    val calendar: List<com.madroid.clockwall.health.Dose> = emptyList(),
     val medicines: List<com.madroid.clockwall.health.Medicine> = emptyList(),
     val ticks: Map<String, com.madroid.clockwall.health.Tick> = emptyMap(),
     /** The reminder card is up (dose time, or after "remind me in 10 minutes"). */
@@ -62,7 +67,7 @@ data class HealthView(
         return today.filter { it.status == com.madroid.clockwall.health.DoseStatus.LATER && it.dose.time == first.dose.time }
     }
     val low: List<com.madroid.clockwall.health.Medicine> get() = medicines.filter { com.madroid.clockwall.health.Health.runningLow(it) }
-    val isEmpty: Boolean get() = medicines.isEmpty() && today.isEmpty() && tomorrow == null
+    val isEmpty: Boolean get() = medicines.isEmpty() && today.isEmpty() && later == null && calendar.isEmpty()
 }
 
 /** Everything on the wall at one moment. Every layout is a pure function of this. */
@@ -196,8 +201,22 @@ object WallStateFactory {
         val names = settings.people.map { it.name }
         val today = clock.midnight(now)
         val doses = H.dosesOn(today, d.medicines, pills, names, clock).map { DoseUi(it, H.status(it, d.ticks, now), d.ticks[it.key]) }
-        val tomorrow = H.dosesOn(clock.midnight(today + 36 * 3_600_000L), d.medicines, pills, names, clock).firstOrNull()
-        return HealthView(doses, tomorrow, d.medicines, d.ticks, alert && doses.any { it.status == com.madroid.clockwall.health.DoseStatus.DUE })
+        // The next day with a dose, up to a week ahead ([pills] covers the week from today's midnight).
+        var later: com.madroid.clockwall.health.Dose? = null
+        var day = today
+        for (i in 1..7) {
+            day = clock.midnight(day + 36 * 3_600_000L)
+            later = H.dosesOn(day, d.medicines, pills, names, clock).firstOrNull()
+            if (later != null) break
+        }
+        // Each calendar medicine once, as its next dose still to take (or today's, while it's due).
+        val calendar = pills.mapNotNull { H.fromEvent(it, names) }
+            .filter { it.time + H.DUE_FOR_MS > now && d.ticks[it.key] == null }
+            .sortedBy { it.time }.distinctBy { it.who.lowercase() to it.name.lowercase() }
+        return HealthView(
+            today = doses, later = later, calendar = calendar, medicines = d.medicines, ticks = d.ticks,
+            alert = alert && doses.any { it.status == com.madroid.clockwall.health.DoseStatus.DUE },
+        )
     }
 
     private fun updatedText(t: Long, labels: Labels, clock: WallClock, today: Long): String {

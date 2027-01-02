@@ -91,6 +91,17 @@ class HealthStateTest {
         assertNull(chipText(Demo.state(Demo.at(13, 5))))
     }
 
+    /** A calendar medicine whose first dose is days away is shown from the first sync, not hidden until then. */
+    @Test fun aCalendarMedicineStartingLaterInTheWeekIsShown() {
+        val tue = com.madroid.clockwall.model.Event("💊 Sam: Iron tablet 1 tablet", Demo.clock.ms(2026, 2, 10, 14, 0), Demo.clock.ms(2026, 2, 10, 14, 5), false, who = listOf(1))
+        val s = Demo.state(Demo.at(14, 35), people = true, extraEvents = listOf(tue))
+        assertTrue(s.health.today.isEmpty())
+        assertTrue(!s.health.isEmpty)                                              // not "No medicines yet"
+        assertEquals(listOf("Sam Iron tablet 10"), s.health.calendar.map { "${it.who} ${it.name} ${Demo.clock.parts(it.time).day}" })
+        assertEquals("Next dose · Tue 2 pm|Sam · Iron tablet", chipText(s)!!.let { "${it.head}|${it.sub}" })
+        assertTrue(s.week.upcoming.none { it.title.startsWith("💊") })             // still off the event strip
+    }
+
     @Test fun theStoreKeepsOnlyWellFormedMedicines() {
         assertEquals(Demo.MEDICINES, HealthJson.parseMedicines(HealthJson.formatMedicines(Demo.MEDICINES)))
         val bad = """[{"id":"../x","name":"A","times":[480],"start":"2026-03-01"},{"id":"ok","name":"B","times":[],"start":"2026-03-01"},
@@ -253,6 +264,16 @@ class HealthScreens {
         compose.mainClock.advanceTimeBy(500)
         assertEquals(0, compose.onAllNodesWithText("Vitamin D 1 tablet").fetchSemanticsNodes().size)
         shoot("page-sam")
+    }
+
+    @Test fun pageAllWithACalendarMedicineNextWeek() {
+        val tue = com.madroid.clockwall.model.Event("💊 Sam: Iron tablet 1 tablet", Demo.clock.ms(2026, 2, 10, 14, 0), Demo.clock.ms(2026, 2, 10, 14, 5), false, desc = "After food", who = listOf(1))
+        show(Demo.state(Demo.at(14, 35), people = true, extraEvents = listOf(tue)), Overlay.HEALTH)
+        shoot("page-today-nothing-yet")
+        compose.onNodeWithTag("health-tab-All medicines").performClick()
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(500)
+        shoot("page-all-calendar-next-week")
     }
 
     @Test fun pageEmpty() {

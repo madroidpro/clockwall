@@ -125,6 +125,16 @@ internal fun foodLine(f: Food): String? = when (f) {
 /** "8 am" for minutes after midnight, using the wall's time format. */
 internal fun slotTime(s: WallState, minute: Int): String = s.labels.time(s.today + minute * 60_000L)
 
+/** Whole days from today to the day of [t]: 0 today, 1 tomorrow. */
+internal fun daysAway(s: WallState, t: Long): Int = ((s.clock.midnight(t) - s.today + 12 * 3_600_000L) / 86_400_000L).toInt()
+
+/** "today, 2 pm", "tomorrow, 8 am" or "Tue 5 Jan, 2 pm". */
+internal fun whenLine(s: WallState, t: Long): String {
+    val p = s.clock.parts(t)
+    val d = when (daysAway(s, t)) { 0 -> "today"; 1 -> "tomorrow"; else -> "${Labels.DAYS[s.clock.weekday(t)].take(3)} ${p.day} ${Labels.MONTHS[p.month.ordinal].take(3)}" }
+    return "$d, ${s.labels.time(t)}"
+}
+
 // ---------- On the wall ----------
 
 /** The Healthcare button in the tap bar (the wall says Healthcare; Settings keeps "Medicines"). */
@@ -163,7 +173,10 @@ internal fun chipText(s: WallState): ChipText? {
     h.next.takeIf { it.isNotEmpty() }?.let { n ->
         return ChipText("Next dose · ${s.labels.time(n.first().dose.time)}", sub(n.map { it.dose }), WallColors.mint)
     }
-    h.tomorrow?.let { t -> return ChipText("Tomorrow · ${s.labels.time(t.time)}", sub(listOf(t)), WallColors.mint) }
+    h.later?.let { t ->
+        val head = if (daysAway(s, t.time) == 1) "Tomorrow · ${s.labels.time(t.time)}" else "Next dose · ${Labels.DAYS[s.clock.weekday(t.time)].take(3)} ${s.labels.time(t.time)}"
+        return ChipText(head, sub(listOf(t)), WallColors.mint)
+    }
     return null
 }
 
@@ -353,7 +366,13 @@ private fun TodayTab(s: WallState, doses: List<DoseUi>, actions: HealthActions, 
     }
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {
-            if (doses.isEmpty()) BasicText("Nothing to take today.", style = style(20, C.muted))
+            if (doses.isEmpty()) {
+                BasicText("Nothing to take today.", style = style(20, C.muted))
+                s.health.later?.let { n ->
+                    BasicText("Next: ${listOf(n.who, doseLine(n)).filter { it.isNotEmpty() }.joinToString(" · ")}, ${whenLine(s, n.time)}",
+                        Modifier.padding(top = px.dp(8)), style(18, C.navText))
+                }
+            }
             doses.groupBy { Health.slot(s.clock.parts(it.dose.time).let { p -> p.hour * 60 + p.minute }) }.forEach { (slot, list) ->
                 BasicText(slot.uppercase(), Modifier.padding(top = px.dp(12), bottom = px.dp(4)), style(15, C.muted, FontWeight.Medium))
                 list.forEach { DoseRow(s, it, actions) }
@@ -556,14 +575,18 @@ private fun AllTab(s: WallState, who: String?, onAdd: () -> Unit, onEdit: (Medic
                 KitButton("Edit", primary = false, small = true) { onEdit(m) }
             }
         }
-        val cal = s.health.today.filter { it.dose.fromCalendar && (who == null || it.dose.who == who) }.distinctBy { it.dose.who to it.dose.name }
+        val cal = s.health.calendar.filter { who == null || it.who == who }
         if (cal.isNotEmpty()) {
             BasicText("From Google Calendar (change them on your phone)", Modifier.padding(top = px.dp(24)), style(18, C.muted, FontWeight.Medium))
             cal.forEach { d ->
                 Row(Modifier.fillMaxWidth().padding(top = px.dp(8)).clip(RoundedCornerShape(px.dp(14))).background(C.nav)
                     .padding(horizontal = px.dp(20), vertical = px.dp(14)), verticalAlignment = Alignment.CenterVertically) {
-                    Who(s, d.dose.who)
-                    BasicText(doseLine(d.dose), Modifier.weight(1f).padding(horizontal = px.dp(12)), style(21), maxLines = 1)
+                    Who(s, d.who)
+                    Column(Modifier.weight(1f).padding(horizontal = px.dp(12))) {
+                        BasicText(doseLine(d), style = style(21), maxLines = 1)
+                        BasicText(listOfNotNull("next: " + whenLine(s, d.time), foodLine(d.food)?.lowercase()).joinToString(" · "),
+                            Modifier.padding(top = px.dp(2)), style(15, C.muted), maxLines = 1)
+                    }
                     BasicText("💊 event", style = style(16, C.muted))
                 }
             }

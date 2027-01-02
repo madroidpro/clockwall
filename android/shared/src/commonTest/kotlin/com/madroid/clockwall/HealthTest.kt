@@ -69,6 +69,20 @@ class HealthTest {
         assertEquals(listOf("Iron tablet", "Cough syrup"), all.map { it.name })
     }
 
+    /** A weekly 💊 event in Sam's own calendar that starts next Tuesday: found all week, a dose on Tuesday. */
+    @Test fun aWeeklyPillEventFromAPersonsCalendar() {
+        val sam = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART;TZID=Asia/Kolkata:20260310T140000\r\nDTEND;TZID=Asia/Kolkata:20260310T140500\r\n" +
+            "RRULE:FREQ=WEEKLY;WKST=SU;COUNT=12;BYDAY=TU\r\nUID:pill@example.com\r\nSUMMARY:\uD83D\uDC8A Sam: Iron tablet 1 tablet\r\n" +
+            "DESCRIPTION:After food\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+        val friday = at(6, 14, 35)
+        val cal = com.madroid.clockwall.events.CalendarData.from(null, listOf(null, sam, null), names, true, friday, clock)
+        val pills = cal.events.filter { Health.isMedicineTitle(it.title) }
+        assertEquals(listOf(10), pills.map { clock.parts(it.start).day })             // this week's only instance
+        assertEquals(0, Health.dosesOn(clock.midnight(friday), emptyList(), pills, names, clock).size)
+        val tue = Health.dosesOn(at(10, 0), emptyList(), pills, names, clock).single()
+        assertEquals(listOf("Sam", "Iron tablet", "1 tablet", "AFTER", "14"), listOf(tue.who, tue.name, tue.dose, tue.food.name, clock.parts(tue.time).hour.toString()))
+    }
+
     @Test fun supplyAndPruning() {
         assertEquals(0.5, Health.amount("½ tablet"))
         assertEquals(2.0, Health.amount("2 tablets"))
