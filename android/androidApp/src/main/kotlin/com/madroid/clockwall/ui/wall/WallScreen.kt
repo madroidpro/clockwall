@@ -79,6 +79,9 @@ interface WallCallbacks {
     fun closeHealthAlert(snooze: Boolean) {}
     /** Runs [then] once changing medicines is allowed: at once, or after the PIN in kiosk. */
     fun guardEdit(then: () -> Unit) { then() }
+    // Meal plan (Android only)
+    fun setMeal(slot: com.madroid.clockwall.meals.Slot, meal: com.madroid.clockwall.meals.Meal?, date: kotlinx.datetime.LocalDate?, weekday: Int?) {}
+    fun addMeals(entries: List<com.madroid.clockwall.meals.Entry>) {}
 }
 
 /**
@@ -107,6 +110,7 @@ fun WallScreen(
             override fun openWeek() { overlay = Overlay.WEEK }
             override fun openTodo() { overlay = Overlay.TODO }
             override fun openWeather() { overlay = Overlay.WEATHER }
+            override fun openMeals() { overlay = Overlay.MEALS }
         }
     }
     val health = remember(callbacks) {
@@ -115,6 +119,15 @@ fun WallScreen(
             override fun save(m: com.madroid.clockwall.health.Medicine) = callbacks.saveMedicine(m)
             override fun remove(id: String) = callbacks.removeMedicine(id)
             override fun guardEdit(then: () -> Unit) = callbacks.guardEdit(then)
+        }
+    }
+    val kioskFree = s.settings.mealsKioskEdit
+    val meals = remember(callbacks, kioskFree) {
+        object : com.madroid.clockwall.ui.meals.MealActions {
+            override fun set(slot: com.madroid.clockwall.meals.Slot, meal: com.madroid.clockwall.meals.Meal?, date: kotlinx.datetime.LocalDate?, weekday: Int?) =
+                callbacks.setMeal(slot, meal, date, weekday)
+            override fun addAll(entries: List<com.madroid.clockwall.meals.Entry>) = callbacks.addMeals(entries)
+            override fun guardEdit(then: () -> Unit) = if (kioskFree) then() else callbacks.guardEdit(then)
         }
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(if (s.night) WallColors.night else WallColors.background)) {
@@ -165,16 +178,21 @@ fun WallScreen(
                 val (x, y) = timerSpot(s.layout)
                 TimerChip(timer, active.countdown, { s.labels.time(it) }, s.night, onOpen = { timerPanel = TimerPanel.FULL },
                     modifier = Modifier.offset(maxWidth * x, maxHeight * y))
-            } else if (s.settings.healthOnWall) {
+            } else if (s.settings.healthOnWall && com.madroid.clockwall.ui.health.chipText(s) != null) {
                 // Healthcare's next or due dose uses the same free spot; a running timer has it first.
                 val (x, y) = timerSpot(s.layout)
                 com.madroid.clockwall.ui.health.HealthChip(s, onOpen = { overlay = Overlay.HEALTH }, modifier = Modifier.offset(maxWidth * x, maxHeight * y))
+            } else if (s.layout != Layout.A) {
+                // The next meal too, last in line (layout A has it in the event strip instead).
+                val (x, y) = timerSpot(s.layout)
+                com.madroid.clockwall.ui.meals.MealChip(s, onOpen = { overlay = Overlay.MEALS }, modifier = Modifier.offset(maxWidth * x, maxHeight * y))
             }
             AnimatedVisibility(barVisible, Modifier.align(Alignment.TopEnd), enter = fadeIn(), exit = fadeOut()) {
                 Row(
                     Modifier.padding(top = wall.vw(if (s.batteryBadge != null && !s.layout.isBig) 4.6f else 1.5f), end = wall.vw(2.4f)),
                     horizontalArrangement = Arrangement.spacedBy(wall.vw(0.8f)),
                 ) {
+                    com.madroid.clockwall.ui.meals.MealButton { barVisible = false; overlay = Overlay.MEALS }
                     com.madroid.clockwall.ui.health.HealthButton { barVisible = false; overlay = Overlay.HEALTH }
                     if (timer != null) TimerButton {
                         barVisible = false
@@ -193,6 +211,7 @@ fun WallScreen(
                 Overlay.TODO -> TodoOverlay(s, callbacks::toggleTodo) { overlay = null }
                 Overlay.WEATHER -> WeatherOverlay(s) { overlay = null }
                 Overlay.HEALTH -> com.madroid.clockwall.ui.health.HealthPage(s, health) { overlay = null }
+                Overlay.MEALS -> com.madroid.clockwall.ui.meals.MealPage(s, meals) { overlay = null }
                 null -> Unit
             }
             // At dose time: the reminder card, over everything but the Healthcare page itself.

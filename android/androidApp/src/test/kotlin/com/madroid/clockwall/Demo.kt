@@ -42,6 +42,8 @@ object Demo {
         health: com.madroid.clockwall.data.HealthData = com.madroid.clockwall.data.HealthData(),
         extraEvents: List<com.madroid.clockwall.model.Event> = emptyList(),
         healthAlert: Boolean = false,
+        /** Meal plan: the week's meals and favourites. */
+        meals: com.madroid.clockwall.data.MealData = com.madroid.clockwall.data.MealData(),
     ): WallState {
         val p = clock.parts(now)
         val isDay = if (p.hour in 7..18) 1 else 0
@@ -61,12 +63,12 @@ object Demo {
             val pdata = data.copy(personIcs = texts, personUpdated = texts.mapValues { now - 6 * 60_000 })
             val s = settings.copy(ticks = ticks, people = who)
             val cal = CalendarData.from(ics, who.map { texts[it.id] }, who.map { it.name }, s.matchNames, now, clock).let { it.copy(events = (it.events + extraEvents).sortedBy { e -> e.start }) }
-            return WallStateFactory.build(now, zone, s, pdata, cal, battery, hasCalendarUrl = true, personLinks = texts.keys, healthData = health, healthAlert = healthAlert)
+            return WallStateFactory.build(now, zone, s, pdata, cal, battery, hasCalendarUrl = true, personLinks = texts.keys, healthData = health, healthAlert = healthAlert, mealData = meals)
                 .copy(source = com.madroid.clockwall.events.CalendarSource(ics, who.map { texts[it.id] }, who.map { it.name }, s.matchNames))
         }
         val s = settings.copy(ticks = ticks)
         val cal = CalendarData.from(ics, now, clock).let { it.copy(events = (it.events + extraEvents).sortedBy { e -> e.start }) }
-        return WallStateFactory.build(now, zone, s, data, cal, battery, hasCalendarUrl = true, healthData = health, healthAlert = healthAlert)
+        return WallStateFactory.build(now, zone, s, data, cal, battery, hasCalendarUrl = true, healthData = health, healthAlert = healthAlert, mealData = meals)
             .copy(source = com.madroid.clockwall.events.CalendarSource(ics))
     }
 
@@ -103,6 +105,32 @@ object Demo {
 
     /** A 💊 event from Sam's phone: Jamie's allergy syrup at 7:30 pm. */
     val PILL_EVENT = com.madroid.clockwall.model.Event("💊 Jamie: Allergy syrup 2.5 ml", at(19, 30), at(19, 45), false, desc = "After food.")
+
+    /**
+     * A made-up week of meals (Mon 2 – Sun 8 March 2026), with gaps to fill: Pizza night every Friday, leftovers on
+     * Tuesday, Sam out for Friday lunch, and a few dishes from the weeks before so there are favourites.
+     */
+    fun mealData(): com.madroid.clockwall.data.MealData {
+        fun d(day: Int) = kotlinx.datetime.LocalDate(2026, 3, day)
+        val B = com.madroid.clockwall.meals.Slot.BREAKFAST
+        val L = com.madroid.clockwall.meals.Slot.LUNCH
+        val D = com.madroid.clockwall.meals.Slot.DINNER
+        fun e(slot: com.madroid.clockwall.meals.Slot, day: Int, dish: String) = com.madroid.clockwall.meals.Entry(slot, com.madroid.clockwall.meals.Meal(dish), date = d(day))
+        fun before(slot: com.madroid.clockwall.meals.Slot, m: Int, day: Int, dish: String) =
+            com.madroid.clockwall.meals.Entry(slot, com.madroid.clockwall.meals.Meal(dish), date = kotlinx.datetime.LocalDate(2026, m, day))
+        val entries = listOf(
+            e(B, 2, "Poha"), e(L, 2, "Dal & rice"), e(D, 2, "Rajma chawal"),
+            e(B, 3, "Eggs on toast"), com.madroid.clockwall.meals.Entry(L, com.madroid.clockwall.meals.Meal("", kind = com.madroid.clockwall.meals.Kind.LEFTOVERS, leftoversOf = "Rajma chawal"), date = d(3)),
+            e(D, 3, "Pasta"), e(B, 4, "Upma"), e(L, 4, "Chickpea salad"),
+            e(B, 5, "Dosa"), e(B, 6, "Eggs on toast"),
+            com.madroid.clockwall.meals.Entry(L, com.madroid.clockwall.meals.Meal("Sandwiches", out = setOf("Sam")), date = d(6)),
+            com.madroid.clockwall.meals.Entry(D, com.madroid.clockwall.meals.Meal("Pizza night"), weekday = 5),
+            e(B, 7, "Pancakes"),
+            before(D, 2, 24, "Sambar rice"), before(D, 2, 25, "Tacos"), before(D, 2, 26, "Paneer butter masala"), before(D, 2, 23, "Noodles"),
+            before(L, 2, 24, "Dal & rice"), before(D, 2, 27, "Pasta"), before(D, 2, 28, "Rajma chawal"),
+        )
+        return com.madroid.clockwall.data.MealData(entries)
+    }
 
     /** id, name and colour (coral, sky, violet). */
     val PEOPLE = listOf(Triple("alex", "Alex", 0), Triple("sam", "Sam", 4), Triple("jamie", "Jamie", 5))

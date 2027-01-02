@@ -22,7 +22,7 @@ phone as a repeating Google Calendar event whose title starts with 💊 ("💊 S
 wall shows a reminder card with one chime, and the event strip leads with an amber "Due now" card. Ticks stay on
 the tablet: no account, no upload, not in backups.
 
-Meal plan (proposal, for review, Android only): `Meal*.dc.html`. A week of breakfast, lunch and dinner, with a
+Meal plan (built, Android only): `Meal*.dc.html`. The big layouts show the next meal in the chip spot rather than under Next up. A week of breakfast, lunch and dinner, with a
 "Dinner tonight" card leading the event strip. Adding is built around how families really cook: favourites first as
 big tiles (one tap), a Quick row for leftovers, takeaway, eating out or no meal, a repeat-every-week switch, Copy last
 week, and Fill the gaps, which proposes dishes for empty meals from the household's own favourites on the tablet (no

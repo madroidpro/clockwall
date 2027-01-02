@@ -49,7 +49,7 @@ import com.madroid.clockwall.ui.wall.hex
 import com.madroid.clockwall.ui.wall.tap
 import kotlinx.coroutines.delay
 
-enum class Overlay { WEEK, MONTH, TODO, WEATHER, HEALTH }
+enum class Overlay { WEEK, MONTH, TODO, WEATHER, HEALTH, MEALS }
 
 /**
  * A full-screen sheet over the wall. Any touch restarts the 30-second timer; when it runs out the

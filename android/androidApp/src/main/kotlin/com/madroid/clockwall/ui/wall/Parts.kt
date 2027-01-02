@@ -62,6 +62,7 @@ interface WallActions {
     fun openWeek()
     fun openTodo()
     fun openWeather()
+    fun openMeals() {}
 }
 
 fun Rgb.toColor(): Color = Color(r, g, b)

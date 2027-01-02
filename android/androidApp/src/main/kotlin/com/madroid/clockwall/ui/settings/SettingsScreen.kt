@@ -100,6 +100,8 @@ interface SettingsCallbacks {
     /** Healthcare: adds or changes a medicine, or removes one. */
     fun saveMedicine(m: com.madroid.clockwall.health.Medicine) {}
     fun removeMedicine(id: String) {}
+    /** Meal plan: adds, renames or hides a favourite dish ([old] is its name before). */
+    fun saveDish(old: String?, dish: com.madroid.clockwall.meals.Dish) {}
     /** Runs [then] once changing medicines is allowed: at once, or after the PIN in kiosk. */
     fun guardEdit(then: () -> Unit) { then() }
 }
@@ -111,6 +113,7 @@ enum class Section(val title: String, val sub: String) {
     CALENDAR("Calendar", "Your Google Calendar's secret address, and countdowns"),
     TODOS("To-dos", "A to-do list from an event in your calendar"),
     MEDICINES("Medicines", "Healthcare: dose reminders, quick-pick times and the medicine list"),
+    MEALS("Meals", "The week's meal plan: the wall card, meals and favourites"),
     WEATHER("Weather", "Forecast, rain alert and air quality for your area"),
     PHOTOS("Photos", "Your pictures, or the built-in scenes"),
     ABOUT("About", "Version, data sources and privacy"),
@@ -154,6 +157,7 @@ fun SettingsScreen(s: WallState, syncing: Boolean, cb: SettingsCallbacks, initia
                         Section.CALENDAR -> CalendarSection(s, syncing, cb)
                         Section.TODOS -> TodoSection(s, cb)
                         Section.MEDICINES -> MedicineSection(s, cb) { m -> medWizard = true to m }
+                        Section.MEALS -> MealSection(s, cb)
                         Section.WEATHER -> WeatherSection(s, cb)
                         Section.PHOTOS -> PhotoSection(st, cb)
                         Section.ABOUT -> AboutSection(cb)

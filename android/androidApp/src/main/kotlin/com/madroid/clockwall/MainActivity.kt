@@ -315,6 +315,10 @@ class MainActivity : ComponentActivity() {
                 override fun removeMedicine(id: String) { vm.removeMedicine(id) }
                 override fun closeHealthAlert(snooze: Boolean) = vm.closeHealthAlert(snooze)
                 override fun guardEdit(then: () -> Unit) = guard(s, onDialog, then)
+                override fun setMeal(slot: com.madroid.clockwall.meals.Slot, meal: com.madroid.clockwall.meals.Meal?, date: kotlinx.datetime.LocalDate?, weekday: Int?) {
+                    vm.setMeal(slot, meal, date, weekday)
+                }
+                override fun addMeals(entries: List<com.madroid.clockwall.meals.Entry>) { vm.addMeals(entries) }
             }, timer = timer)
             else -> OtherScreens(s, syncing, screen, system, mode, onScreen, onDialog)
         }
@@ -361,6 +365,7 @@ class MainActivity : ComponentActivity() {
                 override fun removePerson(id: String) { vm.removePerson(id) }
                 override fun saveMedicine(m: com.madroid.clockwall.health.Medicine) { vm.saveMedicine(m) }
                 override fun removeMedicine(id: String) { vm.removeMedicine(id) }
+                override fun saveDish(old: String?, dish: com.madroid.clockwall.meals.Dish) { vm.saveDish(old, dish) }
                 override fun guardEdit(then: () -> Unit) = guard(s, onDialog, then)
                 override fun chooseMode(to: DisplayMode) {
                     when {
