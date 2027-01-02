@@ -439,6 +439,51 @@
       "h": 800,
       "title": "Meal plan · 6. Settings → Meals",
       "is_interactive": true
+    },
+    {
+      "file": "MealBalance.dc.html",
+      "x": 0,
+      "y": 17808,
+      "w": 1280,
+      "h": 800,
+      "title": "Meal plan · 7. The week's balance (South Indian)",
+      "is_interactive": true
+    },
+    {
+      "file": "MealPlate.dc.html",
+      "x": 1360,
+      "y": 17808,
+      "w": 1280,
+      "h": 800,
+      "title": "Meal plan · 8. Build the plate",
+      "is_interactive": true
+    },
+    {
+      "file": "MealDish.dc.html",
+      "x": 2720,
+      "y": 17808,
+      "w": 1280,
+      "h": 800,
+      "title": "Meal plan · 9. A new dish: its food groups",
+      "is_interactive": true
+    },
+    {
+      "file": "MealBalanceFill.dc.html",
+      "x": 0,
+      "y": 18808,
+      "w": 1280,
+      "h": 800,
+      "title": "Meal plan · 10. Fill the gaps, for balance",
+      "is_interactive": true
+    },
+    {
+      "file": "MealBalanceSettings.dc.html",
+      "x": 1360,
+      "y": 18808,
+      "w": 1280,
+      "h": 800,
+      "title": "Meal plan · 11. Settings → Meals, balance",
+      "is_interactive": true
     }
   ],
   "annotations": [

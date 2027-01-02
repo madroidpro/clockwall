@@ -28,3 +28,10 @@ big tiles (one tap), a Quick row for leftovers, takeaway, eating out or no meal,
 week, and Fill the gaps, which proposes dishes for empty meals from the household's own favourites on the tablet (no
 AI service, nothing sent). Meals can also be planned from a phone as Google Calendar events whose title starts with 🍽
 ("🍽 Dinner: Pizza night").
+
+Food balance for the meal plan (proposal, for review, Android only): `MealBalance*.dc.html`, `MealPlate`, `MealDish`.
+Made for a South Indian household: a meal is a plate (rice, sambar, rasam, poriyal, curd), built by tapping items
+grouped the way the meal is put together. Each dish has food groups after ICMR-NIN's My Plate for Indians (greens and
+millets called out), guessed from a South Indian word list and confirmed once. The week shows coloured dots per meal
+and a plain-words balance strip; Fill the gaps can lean towards what the week is short of. Groups, not grams: a
+nudge, not diet advice. The dish list follows the wall's location (South Indian for the southern states).
