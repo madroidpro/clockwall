@@ -385,6 +385,60 @@
       "h": 800,
       "title": "Medicines · 10. Settings → Medicines",
       "is_interactive": true
+    },
+    {
+      "file": "MealWall.dc.html",
+      "x": 0,
+      "y": 15808,
+      "w": 1280,
+      "h": 800,
+      "title": "Meal plan · 1. The wall: what's for dinner",
+      "is_interactive": true
+    },
+    {
+      "file": "MealWeek.dc.html",
+      "x": 1360,
+      "y": 15808,
+      "w": 1280,
+      "h": 800,
+      "title": "Meal plan · 2. The week",
+      "is_interactive": true
+    },
+    {
+      "file": "MealPick.dc.html",
+      "x": 2720,
+      "y": 15808,
+      "w": 1280,
+      "h": 800,
+      "title": "Meal plan · 3. Adding a meal: one tap",
+      "is_interactive": true
+    },
+    {
+      "file": "MealFill.dc.html",
+      "x": 0,
+      "y": 16808,
+      "w": 1280,
+      "h": 800,
+      "title": "Meal plan · 4. Fill the gaps",
+      "is_interactive": true
+    },
+    {
+      "file": "MealCalendar.dc.html",
+      "x": 1360,
+      "y": 16808,
+      "w": 1280,
+      "h": 800,
+      "title": "Meal plan · 5. Planning from your phone",
+      "is_interactive": true
+    },
+    {
+      "file": "MealSettings.dc.html",
+      "x": 2720,
+      "y": 16808,
+      "w": 1280,
+      "h": 800,
+      "title": "Meal plan · 6. Settings → Meals",
+      "is_interactive": true
     }
   ],
   "annotations": [
@@ -458,6 +512,15 @@
       "w": 240,
       "maxW": 3920,
       "text": "Healthcare: medicine schedule (proposal, for review): Android only",
+      "kind": "title1"
+    },
+    {
+      "id": "meals",
+      "x": 0,
+      "y": 15508,
+      "w": 240,
+      "maxW": 3920,
+      "text": "Meal plan: the week's meals (proposal, for review): Android only",
       "kind": "title1"
     }
   ],
