@@ -15,3 +15,9 @@ Colour per family member (proposal, for review): `People*.dc.html`. Each person 
 a colour from eight, and their initial. Events show a colour bar and initials on the wall, in the week view (where
 the names also filter) and on the big layouts. The family calendar stays as it is today. Set up on Android in
 Settings → Calendar or with one QR code; on Windows, one line per person in the calendar link file.
+
+Medicine schedule (proposal, for review, Android only): `Med*.dc.html`. The page is called Healthcare. Medicines are
+added on the tablet in four short steps (who, what, when, how long) ending on a plain-English summary, or from any
+phone as a repeating Google Calendar event whose title starts with 💊 ("💊 Sam: Cough syrup 5 ml"). At dose time the
+wall shows a reminder card with one chime, and the event strip leads with an amber "Due now" card. Ticks stay on
+the tablet: no account, no upload, not in backups.

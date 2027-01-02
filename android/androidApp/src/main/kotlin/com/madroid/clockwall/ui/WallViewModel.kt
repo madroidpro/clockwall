@@ -71,14 +71,23 @@ class WallViewModel(app: Application) : AndroidViewModel(app) {
         return srcValue
     }
 
-    private data class Inputs(val settings: WallSettings, val data: WallData, val hasUrl: Boolean, val personLinks: Set<String>)
+    private data class Inputs(
+        val settings: WallSettings, val data: WallData, val hasUrl: Boolean, val personLinks: Set<String>,
+        val health: com.madroid.clockwall.data.HealthData,
+    )
 
-    private val inputs = combine(graph.settings.settings, graph.data.data, graph.secrets.hasCalendarUrl, graph.secrets.personUrlIds) { s, d, u, p -> Inputs(s, d, u, p) }
+    private val inputs = combine(graph.settings.settings, graph.data.data, graph.secrets.hasCalendarUrl, graph.secrets.personUrlIds, graph.health.data) { s, d, u, p, h ->
+        Inputs(s, d, u, p, h)
+    }
 
-    val state: StateFlow<WallState?> = combine(inputs, graph.battery.state, ticker, preview, graph.lastSync) { inp, batt, now, prev, last ->
+    /** Healthcare's reminder: up at dose time and after "remind me in 10 minutes", until it's closed or all ticked. */
+    private val healthAlert = MutableStateFlow(false)
+    private val last = combine(graph.lastSync, healthAlert) { l, a -> l to a }
+
+    val state: StateFlow<WallState?> = combine(inputs, graph.battery.state, ticker, preview, last) { inp, batt, now, prev, (last, alert) ->
         val zone = TimeZoneContext.System.currentTimeZone()   // follows the tablet if its time zone changes
         val cal = calendarFor(inp.data, inp.settings, now, WallClock(zone))
-        WallStateFactory.build(now, zone, inp.settings, inp.data, cal, batt, prev, inp.hasUrl, last, inp.personLinks)
+        WallStateFactory.build(now, zone, inp.settings, inp.data, cal, batt, prev, inp.hasUrl, last, inp.personLinks, inp.health, alert)
             .copy(source = sourceFor(inp.data, inp.settings))
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -90,12 +99,46 @@ class WallViewModel(app: Application) : AndroidViewModel(app) {
                 delay(5 * MINUTE_MS)
             }
         }
+        // Healthcare: at each dose time, put the reminder up and chime once (both can be turned off in Settings).
+        viewModelScope.launch {
+            var seen = System.currentTimeMillis()      // doses before the app started don't ring now
+            state.collect { st ->
+                if (st == null) return@collect
+                val fresh = st.health.due.filter { it.dose.time > seen && it.dose.time <= st.now }
+                val snoozed = snoozeUntil?.let { st.now >= it && st.health.due.isNotEmpty() } == true
+                if (fresh.isNotEmpty() || snoozed) {
+                    seen = maxOf(seen, fresh.maxOfOrNull { it.dose.time } ?: seen)
+                    snoozeUntil = null
+                    if (st.settings.healthReminder) {
+                        healthAlert.value = true
+                        if (st.settings.healthChime) graph.healthChime.play()
+                    }
+                }
+                if (healthAlert.value && st.health.due.isEmpty()) healthAlert.value = false
+            }
+        }
         // Forget ticks for to-do items that were removed from the calendar, once the calendar has loaded.
         viewModelScope.launch {
             state.collect { st ->
                 if (st != null && st.todo.ticksChanged) graph.settings.update { it.copy(ticks = st.todo.ticks) }
             }
         }
+    }
+
+    private var snoozeUntil: Long? = null
+
+    fun tickDose(key: String, mark: com.madroid.clockwall.health.Mark?) = viewModelScope.launch {
+        graph.health.tick(key, mark, System.currentTimeMillis())
+    }
+
+    fun saveMedicine(m: com.madroid.clockwall.health.Medicine) = viewModelScope.launch { graph.health.saveMedicine(m) }
+
+    fun removeMedicine(id: String) = viewModelScope.launch { graph.health.removeMedicine(id) }
+
+    /** Closes the reminder; with [snooze], it comes back in 10 minutes if a dose is still due. */
+    fun closeHealthAlert(snooze: Boolean) {
+        healthAlert.value = false
+        snoozeUntil = if (snooze) System.currentTimeMillis() + 10 * MINUTE_MS else null
     }
 
     /** Update now / Sync: downloads everything straight away. */

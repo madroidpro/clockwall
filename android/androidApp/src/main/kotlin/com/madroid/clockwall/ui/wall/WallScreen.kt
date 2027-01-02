@@ -71,6 +71,14 @@ interface WallCallbacks {
     fun openSettings()
     fun syncNow()
     fun toggleTodo(key: String)
+    // Healthcare (Android only)
+    fun tickDose(key: String, mark: com.madroid.clockwall.health.Mark?) {}
+    fun saveMedicine(m: com.madroid.clockwall.health.Medicine) {}
+    fun removeMedicine(id: String) {}
+    /** Closes the dose reminder; with [snooze] it comes back in 10 minutes. */
+    fun closeHealthAlert(snooze: Boolean) {}
+    /** Runs [then] once changing medicines is allowed: at once, or after the PIN in kiosk. */
+    fun guardEdit(then: () -> Unit) { then() }
 }
 
 /**
@@ -99,6 +107,14 @@ fun WallScreen(
             override fun openWeek() { overlay = Overlay.WEEK }
             override fun openTodo() { overlay = Overlay.TODO }
             override fun openWeather() { overlay = Overlay.WEATHER }
+        }
+    }
+    val health = remember(callbacks) {
+        object : com.madroid.clockwall.ui.health.HealthActions {
+            override fun tick(key: String, mark: com.madroid.clockwall.health.Mark?) = callbacks.tickDose(key, mark)
+            override fun save(m: com.madroid.clockwall.health.Medicine) = callbacks.saveMedicine(m)
+            override fun remove(id: String) = callbacks.removeMedicine(id)
+            override fun guardEdit(then: () -> Unit) = callbacks.guardEdit(then)
         }
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(if (s.night) WallColors.night else WallColors.background)) {
@@ -149,12 +165,17 @@ fun WallScreen(
                 val (x, y) = timerSpot(s.layout)
                 TimerChip(timer, active.countdown, { s.labels.time(it) }, s.night, onOpen = { timerPanel = TimerPanel.FULL },
                     modifier = Modifier.offset(maxWidth * x, maxHeight * y))
+            } else if (s.settings.healthOnWall) {
+                // Healthcare's next or due dose uses the same free spot; a running timer has it first.
+                val (x, y) = timerSpot(s.layout)
+                com.madroid.clockwall.ui.health.HealthChip(s, onOpen = { overlay = Overlay.HEALTH }, modifier = Modifier.offset(maxWidth * x, maxHeight * y))
             }
             AnimatedVisibility(barVisible, Modifier.align(Alignment.TopEnd), enter = fadeIn(), exit = fadeOut()) {
                 Row(
                     Modifier.padding(top = wall.vw(if (s.batteryBadge != null && !s.layout.isBig) 4.6f else 1.5f), end = wall.vw(2.4f)),
                     horizontalArrangement = Arrangement.spacedBy(wall.vw(0.8f)),
                 ) {
+                    com.madroid.clockwall.ui.health.HealthButton { barVisible = false; overlay = Overlay.HEALTH }
                     if (timer != null) TimerButton {
                         barVisible = false
                         timerPanel = if (timer.state is TimerState.Active) TimerPanel.FULL else TimerPanel.PICKER
@@ -171,7 +192,12 @@ fun WallScreen(
                 Overlay.MONTH -> WeekOverlay(s, syncing, callbacks::syncNow, onClose = { overlay = null }, startInMonth = true)
                 Overlay.TODO -> TodoOverlay(s, callbacks::toggleTodo) { overlay = null }
                 Overlay.WEATHER -> WeatherOverlay(s) { overlay = null }
+                Overlay.HEALTH -> com.madroid.clockwall.ui.health.HealthPage(s, health) { overlay = null }
                 null -> Unit
+            }
+            // At dose time: the reminder card, over everything but the Healthcare page itself.
+            if (s.health.alert && overlay != Overlay.HEALTH) {
+                com.madroid.clockwall.ui.health.HealthReminder(s, health, onClose = callbacks::closeHealthAlert, onOpenPage = { overlay = Overlay.HEALTH })
             }
             if (timer != null) {
                 // The full view closes when the timer goes off or is cancelled elsewhere.

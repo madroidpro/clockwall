@@ -38,6 +38,10 @@ object Demo {
         ticks: Map<String, Long> = mapOf("water the plants" to now - 2 * HOUR_MS),
         /** Alex, Sam and Jamie, each with their own calendar (a colour per person). */
         people: Boolean = false,
+        /** Healthcare: the medicines and ticks, and extra calendar events (💊 ones). */
+        health: com.madroid.clockwall.data.HealthData = com.madroid.clockwall.data.HealthData(),
+        extraEvents: List<com.madroid.clockwall.model.Event> = emptyList(),
+        healthAlert: Boolean = false,
     ): WallState {
         val p = clock.parts(now)
         val isDay = if (p.hour in 7..18) 1 else 0
@@ -56,14 +60,49 @@ object Demo {
             val texts = PEOPLE.associate { it.first to res("demo-${it.first}.ics") }
             val pdata = data.copy(personIcs = texts, personUpdated = texts.mapValues { now - 6 * 60_000 })
             val s = settings.copy(ticks = ticks, people = who)
-            val cal = CalendarData.from(ics, who.map { texts[it.id] }, who.map { it.name }, s.matchNames, now, clock)
-            return WallStateFactory.build(now, zone, s, pdata, cal, battery, hasCalendarUrl = true, personLinks = texts.keys)
+            val cal = CalendarData.from(ics, who.map { texts[it.id] }, who.map { it.name }, s.matchNames, now, clock).let { it.copy(events = (it.events + extraEvents).sortedBy { e -> e.start }) }
+            return WallStateFactory.build(now, zone, s, pdata, cal, battery, hasCalendarUrl = true, personLinks = texts.keys, healthData = health, healthAlert = healthAlert)
                 .copy(source = com.madroid.clockwall.events.CalendarSource(ics, who.map { texts[it.id] }, who.map { it.name }, s.matchNames))
         }
         val s = settings.copy(ticks = ticks)
-        return WallStateFactory.build(now, zone, s, data, CalendarData.from(ics, now, clock), battery, hasCalendarUrl = true)
+        val cal = CalendarData.from(ics, now, clock).let { it.copy(events = (it.events + extraEvents).sortedBy { e -> e.start }) }
+        return WallStateFactory.build(now, zone, s, data, cal, battery, hasCalendarUrl = true, healthData = health, healthAlert = healthAlert)
             .copy(source = com.madroid.clockwall.events.CalendarSource(ics))
     }
+
+    /**
+     * A made-up household's medicines. Sam: cough syrup after food at 1 pm and 8 pm, day 3 of 5. Alex: vitamin D at
+     * 8 am (taken 8:04, nearly run out) and eye drops at night. Jamie: half an iron tablet at 8 am on Mon, Wed and
+     * Fri (not ticked, so missed by noon).
+     */
+    val MEDICINES = listOf(
+        com.madroid.clockwall.health.Medicine("syrup", "Cough syrup", "5 ml", "Sam", listOf(13 * 60, 20 * 60), com.madroid.clockwall.health.Food.AFTER,
+            start = kotlinx.datetime.LocalDate(2026, 3, 4), end = kotlinx.datetime.LocalDate(2026, 3, 8), note = "Shake well", supply = 80.0),
+        com.madroid.clockwall.health.Medicine("vitd", "Vitamin D", "1 tablet", "Alex", listOf(8 * 60), com.madroid.clockwall.health.Food.WITH,
+            start = kotlinx.datetime.LocalDate(2026, 1, 1), supply = 2.0),
+        com.madroid.clockwall.health.Medicine("iron", "Iron tablet", "½ tablet", "Jamie", listOf(8 * 60), rule = com.madroid.clockwall.health.DayRule.WEEKDAYS,
+            weekdays = setOf(1, 3, 5), start = kotlinx.datetime.LocalDate(2026, 2, 1)),
+        com.madroid.clockwall.health.Medicine("drops", "Eye drops", "1 drop", "Alex", listOf(21 * 60 + 30), start = kotlinx.datetime.LocalDate(2026, 2, 20)),
+    )
+
+    /** Ticks for this week: mostly taken, one skipped, Jamie's missed on Wednesday. */
+    fun healthData(): com.madroid.clockwall.data.HealthData {
+        val t = mutableMapOf<String, com.madroid.clockwall.health.Tick>()
+        val taken = com.madroid.clockwall.health.Mark.TAKEN
+        for (d in 0..5) {
+            val day = if (d == 0) "2026-02-28" else "2026-03-0$d"
+            val (mo, dd) = if (d == 0) 1 to 28 else 2 to d
+            t["med|vitd|$day|480"] = com.madroid.clockwall.health.Tick(taken, clock.ms(2026, mo, dd, 8, 10))
+            t["med|drops|$day|1290"] = com.madroid.clockwall.health.Tick(if (d == 3) com.madroid.clockwall.health.Mark.SKIPPED else taken, clock.ms(2026, mo, dd, 21, 40))
+        }
+        t["med|iron|2026-03-02|480"] = com.madroid.clockwall.health.Tick(taken, clock.ms(2026, 2, 2, 8, 20))
+        for (d in 4..5) for (m in listOf(780, 1200)) t["med|syrup|2026-03-0$d|$m"] = com.madroid.clockwall.health.Tick(taken, clock.ms(2026, 2, d, m / 60, 5))
+        t["med|vitd|2026-03-06|480"] = com.madroid.clockwall.health.Tick(taken, clock.ms(2026, 2, 6, 8, 4))
+        return com.madroid.clockwall.data.HealthData(MEDICINES, t)
+    }
+
+    /** A 💊 event from Sam's phone: Jamie's allergy syrup at 7:30 pm. */
+    val PILL_EVENT = com.madroid.clockwall.model.Event("💊 Jamie: Allergy syrup 2.5 ml", at(19, 30), at(19, 45), false, desc = "After food.")
 
     /** id, name and colour (coral, sky, violet). */
     val PEOPLE = listOf(Triple("alex", "Alex", 0), Triple("sam", "Sam", 4), Triple("jamie", "Jamie", 5))
