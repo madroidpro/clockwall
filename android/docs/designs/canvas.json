@@ -385,6 +385,159 @@
       "h": 800,
       "title": "Medicines · 10. Settings → Medicines",
       "is_interactive": true
+    },
+    {
+      "file": "MealWall.dc.html",
+      "x": 0,
+      "y": 15808,
+      "w": 1280,
+      "h": 800,
+      "title": "Meal plan · 1. The wall: what's for dinner",
+      "is_interactive": true
+    },
+    {
+      "file": "MealWeek.dc.html",
+      "x": 1360,
+      "y": 15808,
+      "w": 1280,
+      "h": 800,
+      "title": "Meal plan · 2. The week",
+      "is_interactive": true
+    },
+    {
+      "file": "MealPick.dc.html",
+      "x": 2720,
+      "y": 15808,
+      "w": 1280,
+      "h": 800,
+      "title": "Meal plan · 3. Adding a meal: one tap",
+      "is_interactive": true
+    },
+    {
+      "file": "MealFill.dc.html",
+      "x": 0,
+      "y": 16808,
+      "w": 1280,
+      "h": 800,
+      "title": "Meal plan · 4. Fill the gaps",
+      "is_interactive": true
+    },
+    {
+      "file": "MealCalendar.dc.html",
+      "x": 1360,
+      "y": 16808,
+      "w": 1280,
+      "h": 800,
+      "title": "Meal plan · 5. Planning from your phone",
+      "is_interactive": true
+    },
+    {
+      "file": "MealSettings.dc.html",
+      "x": 2720,
+      "y": 16808,
+      "w": 1280,
+      "h": 800,
+      "title": "Meal plan · 6. Settings → Meals",
+      "is_interactive": true
+    },
+    {
+      "file": "MealBalance.dc.html",
+      "x": 0,
+      "y": 17808,
+      "w": 1280,
+      "h": 800,
+      "title": "Meal plan · 7. The week's balance (South Indian)",
+      "is_interactive": true
+    },
+    {
+      "file": "MealPlate.dc.html",
+      "x": 1360,
+      "y": 17808,
+      "w": 1280,
+      "h": 800,
+      "title": "Meal plan · 8. Build the plate",
+      "is_interactive": true
+    },
+    {
+      "file": "MealDish.dc.html",
+      "x": 2720,
+      "y": 17808,
+      "w": 1280,
+      "h": 800,
+      "title": "Meal plan · 9. A new dish: its food groups",
+      "is_interactive": true
+    },
+    {
+      "file": "MealBalanceFill.dc.html",
+      "x": 0,
+      "y": 18808,
+      "w": 1280,
+      "h": 800,
+      "title": "Meal plan · 10. Fill the gaps, for balance",
+      "is_interactive": true
+    },
+    {
+      "file": "MealBalanceSettings.dc.html",
+      "x": 1360,
+      "y": 18808,
+      "w": 1280,
+      "h": 800,
+      "title": "Meal plan · 11. Settings → Meals, balance",
+      "is_interactive": true
+    },
+    {
+      "file": "ThemeSettings.dc.html",
+      "x": 0,
+      "y": 20108,
+      "w": 1280,
+      "h": 800,
+      "title": "Light & dark · 1. Settings → Clock & night → Appearance",
+      "is_interactive": true
+    },
+    {
+      "file": "ThemeSettingsLight.dc.html",
+      "x": 1360,
+      "y": 20108,
+      "w": 1280,
+      "h": 800,
+      "title": "Light & dark · 2. The same, in light",
+      "is_interactive": true
+    },
+    {
+      "file": "LightMealBalance.dc.html",
+      "x": 2720,
+      "y": 20108,
+      "w": 1280,
+      "h": 800,
+      "title": "Light & dark · 3. Meal plan, light",
+      "is_interactive": true
+    },
+    {
+      "file": "LightMealPlate.dc.html",
+      "x": 0,
+      "y": 21108,
+      "w": 1280,
+      "h": 800,
+      "title": "Light & dark · 4. Building a plate, light",
+      "is_interactive": true
+    },
+    {
+      "file": "LightMedToday.dc.html",
+      "x": 1360,
+      "y": 21108,
+      "w": 1280,
+      "h": 800,
+      "title": "Light & dark · 5. Healthcare, light",
+      "is_interactive": true
+    },
+    {
+      "file": "LightWeekView.dc.html",
+      "x": 2720,
+      "y": 21108,
+      "w": 1280,
+      "h": 800,
+      "title": "Light & dark · 6. The week, light",
+      "is_interactive": true
     }
   ],
   "annotations": [
@@ -458,6 +611,24 @@
       "w": 240,
       "maxW": 3920,
       "text": "Healthcare: medicine schedule (proposal, for review): Android only",
+      "kind": "title1"
+    },
+    {
+      "id": "meals",
+      "x": 0,
+      "y": 15508,
+      "w": 240,
+      "maxW": 3920,
+      "text": "Meal plan: the week's meals (proposal, for review): Android only",
+      "kind": "title1"
+    },
+    {
+      "id": "theme",
+      "x": 0,
+      "y": 19808,
+      "w": 240,
+      "maxW": 3920,
+      "text": "Light & dark pages (proposal, for review): Android only",
       "kind": "title1"
     }
   ],

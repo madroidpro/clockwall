@@ -165,7 +165,7 @@ fun BoxScope.LayoutF(s: WallState, a: WallActions) {
 }
 
 // ---------- G: rotating spotlight ----------
-private data class Spot(val icon: String, val kicker: String, val title: String, val todo: Boolean = false, val weather: Boolean = false, val color: Color = WallColors.mint, val ev: com.madroid.clockwall.model.Event? = null)
+private data class Spot(val icon: String, val kicker: String, val title: String, val todo: Boolean = false, val weather: Boolean = false, val color: Color = com.madroid.clockwall.ui.theme.Palettes.Dark.mint, val ev: com.madroid.clockwall.model.Event? = null)
 
 private fun spots(s: WallState): List<Spot> {
     val wk = s.week
@@ -194,7 +194,7 @@ private fun spots(s: WallState): List<Spot> {
     }
     s.rainShort?.let { r ->
         val pc = Regex("\\((\\d+%)\\)$").find(s.rain ?: "")?.groupValues?.get(1)
-        out += Spot("rain", "Rain alert" + (pc?.let { " · $it" } ?: ""), r, color = WallColors.blue)
+        out += Spot("rain", "Rain alert" + (pc?.let { " · $it" } ?: ""), r, color = com.madroid.clockwall.ui.theme.Palettes.Dark.blue)
     }
     if (wk.hasWeather && t != null) {
         val look = Weather.wmo(t.code, null)
@@ -331,7 +331,7 @@ fun BoxScope.LayoutH(s: WallState, a: WallActions) {
             ) {
                 Line(tl.label, w.text(2.2f, WallColors.mint))
                 FitText(tl.big, 5.7f, 4f, { v -> w.text(v, weight = FontWeight.Light, lineHeight = 1.05f) }, Modifier.padding(top = w.vw(0.4f)).fillMaxWidth())
-                val small: (Float) -> androidx.compose.ui.text.TextStyle = { v -> w.text(v, if (tl.blue) WallColors.blue else WallColors.text) }
+                val small: (Float) -> androidx.compose.ui.text.TextStyle = { v -> w.text(v, if (tl.blue) w.colors.blue else w.colors.text) }
                 if (tl.ev != null) FitEventText(tl.ev.copy(title = tl.small), s.people, 2.8f, 2.1f, small, Modifier.padding(top = w.vw(0.6f)).fillMaxWidth())
                 else FitText(tl.small, 2.8f, 2.1f, small, Modifier.padding(top = w.vw(0.6f)).fillMaxWidth())
             }

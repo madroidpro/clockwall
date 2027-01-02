@@ -28,6 +28,7 @@ class AppGraph(context: Context) {
     /** Healthcare: medicines and ticked doses, on this tablet only. */
     val health: com.madroid.clockwall.data.HealthStore = com.madroid.clockwall.data.DataStoreHealthStore(app)
     /** Healthcare's chime at dose time: the timer's sound, played once. */
+    val meals: com.madroid.clockwall.data.MealStore = com.madroid.clockwall.data.DataStoreMealStore(app)
     val healthChime: com.madroid.clockwall.tools.Chime = com.madroid.clockwall.tools.AudioChime()
     /** The kiosk PIN and state, in their own store. */
     val kiosk = com.madroid.clockwall.kiosk.KioskStore(app)

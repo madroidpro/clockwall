@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Meal plan · 11. Settings → Meals, balance</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.btn{font-family:inherit;font-size:20px;border-radius:12px;padding:14px 28px;cursor:pointer}
+.pri{border:0;background:#a8d8cc;color:#10201c;font-weight:500}
+.sec{border:1px solid #4b6577;background:transparent;color:#f2f6f7}
+.muted{color:#8fa7b0}
+.mint{color:#a8d8cc}
+.av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:#10201c;font-weight:600;flex:none;box-sizing:border-box}
+.stack .av+.av{margin-left:-7px}
+</style>
+</helmet>
+  <!-- Settings picks the dish list (South Indian by default when the wall's location is in Karnataka, Tamil Nadu, Kerala, Andhra Pradesh or Telangana; also North Indian and General), turns the food-group dots and the balance-aware Fill the gaps on or off, and offers Snacks for the evening tiffin. -->
+<div style="position:relative;width:1280px;height:800px;overflow:hidden;font-family:Inter,sans-serif;color:#f2f6f7;background:#0f1a22">
+  <div style="position:absolute;left:0;top:0;bottom:0;width:300px;background:#0b141a;box-sizing:border-box;padding:40px 24px">
+    <div style="display:flex;align-items:center;gap:14px;margin:0 0 24px 8px"><button class="btn sec" style="font-size:17px;padding:8px 16px">Back</button><span style="font-size:28px">Settings</span></div><div style="padding:11px 16px;border-radius:10px;font-size:18px;color:#c9d6db">Display mode</div><div style="padding:11px 16px;border-radius:10px;font-size:18px;color:#c9d6db">Layout</div><div style="padding:11px 16px;border-radius:10px;font-size:18px;color:#c9d6db">Clock & night</div><div style="padding:11px 16px;border-radius:10px;font-size:18px;color:#c9d6db">Calendar</div><div style="padding:11px 16px;border-radius:10px;font-size:18px;color:#c9d6db">To-dos</div><div style="padding:11px 16px;border-radius:10px;font-size:18px;color:#c9d6db">Medicines</div><div style="padding:11px 16px;border-radius:10px;font-size:18px;background:#1f3340;color:#f2f6f7">Meals</div><div style="padding:11px 16px;border-radius:10px;font-size:18px;color:#c9d6db">Weather</div><div style="padding:11px 16px;border-radius:10px;font-size:18px;color:#c9d6db">Photos</div><div style="padding:11px 16px;border-radius:10px;font-size:18px;color:#c9d6db">About</div></div>
+  <div style="position:absolute;left:300px;right:0;top:0;bottom:0;box-sizing:border-box;padding:40px 56px;overflow:hidden">
+    <div style="font-size:32px">Meals</div><div class="muted" style="font-size:17px;margin-top:4px">A week's meal plan, and what's next on the wall</div>
+    <div style="display:flex;gap:48px;margin-top:16px">
+      <div style="flex:1"><div style="display:flex;align-items:center;gap:20px;padding:14px 0;border-bottom:1px solid #22323d"><div style="flex:1"><div style="font-size:19px">Show the next meal on the wall</div><div class="muted" style="font-size:15px;margin-top:3px">A card in the event strip: breakfast, lunch or dinner</div></div><div style="width:56px;height:32px;border-radius:16px;background:#a8d8cc;position:relative;flex:none"><div style="position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:12px;background:#10201c"></div></div></div><div style="display:flex;align-items:center;gap:20px;padding:14px 0;border-bottom:1px solid #22323d"><div style="flex:1"><div style="font-size:19px">Dishes and food names</div>
+        <div class="muted" style="font-size:15px;margin-top:3px">South Indian, from your location (Bengaluru). Favourites start with idli, dosa, sambar, rasam, poriyal…</div></div><button class="btn sec" style="font-size:16px;padding:10px 18px;padding:7px 14px;font-size:15px">South Indian ▾</button></div><div style="display:flex;align-items:center;gap:20px;padding:14px 0;border-bottom:1px solid #22323d"><div style="flex:1"><div style="font-size:19px">Food groups on the plan</div><div class="muted" style="font-size:15px;margin-top:3px">Coloured dots on each meal and the week's balance on top</div></div><div style="width:56px;height:32px;border-radius:16px;background:#a8d8cc;position:relative;flex:none"><div style="position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:12px;background:#10201c"></div></div></div><div style="display:flex;align-items:center;gap:20px;padding:14px 0;border-bottom:1px solid #22323d"><div style="flex:1"><div style="font-size:19px">Fill the gaps leans towards balance</div><div class="muted" style="font-size:15px;margin-top:3px">Prefers favourites with what the week is short of</div></div><div style="width:56px;height:32px;border-radius:16px;background:#a8d8cc;position:relative;flex:none"><div style="position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:12px;background:#10201c"></div></div></div><div style="display:flex;align-items:center;gap:20px;padding:14px 0;border-bottom:1px solid #22323d"><div style="flex:1"><div style="font-size:19px">Snacks (evening tiffin)</div><div class="muted" style="font-size:15px;margin-top:3px">Sundal, bajji, fruit with the 4 pm coffee</div></div><div style="width:56px;height:32px;border-radius:16px;background:#2a3d4b;position:relative;flex:none"><div style="position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:12px;background:#8fa7b0"></div></div></div>
+      </div>
+      <div style="width:400px;flex:none"><div style="font-size:19px">Food groups</div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><div style="display:flex;align-items:center;gap:12px;font-size:16px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#d9b36c;flex:none"></span><span style="flex:1">Rice & grains</span></div><div style="display:flex;align-items:center;gap:12px;font-size:16px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#c98b3a;flex:none"></span><span style="flex:1">Millets</span></div><div style="display:flex;align-items:center;gap:12px;font-size:16px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#e08a5a;flex:none"></span><span style="flex:1">Dal & pulses</span></div><div style="display:flex;align-items:center;gap:12px;font-size:16px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#e6edf0;flex:none"></span><span style="flex:1">Curd & milk</span></div><div style="display:flex;align-items:center;gap:12px;font-size:16px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#9bd14b;flex:none"></span><span style="flex:1">Vegetables</span></div><div style="display:flex;align-items:center;gap:12px;font-size:16px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#3fae6a;flex:none"></span><span style="flex:1">Greens</span></div><div style="display:flex;align-items:center;gap:12px;font-size:16px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#ff8a7a;flex:none"></span><span style="flex:1">Fruit</span></div><div style="display:flex;align-items:center;gap:12px;font-size:16px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#b98a5e;flex:none"></span><span style="flex:1">Nuts & seeds</span></div><div style="display:flex;align-items:center;gap:12px;font-size:16px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#f4c15d;flex:none"></span><span style="flex:1">Egg, fish, meat</span></div></div>
+        <div class="muted" style="font-size:14px;margin-top:16px;line-height:1.5">Grouped as in ICMR-NIN's <i>My Plate for the Day</i> (Dietary Guidelines for Indians, 2024). ClockWall counts groups, not grams: it's a nudge for a varied week, not diet or medical advice.</div></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

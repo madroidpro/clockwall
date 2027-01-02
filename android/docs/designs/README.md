@@ -21,3 +21,23 @@ added on the tablet in four short steps (who, what, when, how long) ending on a 
 phone as a repeating Google Calendar event whose title starts with 💊 ("💊 Sam: Cough syrup 5 ml"). At dose time the
 wall shows a reminder card with one chime, and the event strip leads with an amber "Due now" card. Ticks stay on
 the tablet: no account, no upload, not in backups.
+
+Meal plan (built, Android only): `Meal*.dc.html`. The big layouts show the next meal in the chip spot rather than under Next up. A week of breakfast, lunch and dinner, with a
+"Dinner tonight" card leading the event strip. Adding is built around how families really cook: favourites first as
+big tiles (one tap), a Quick row for leftovers, takeaway, eating out or no meal, a repeat-every-week switch, Copy last
+week, and Fill the gaps, which proposes dishes for empty meals from the household's own favourites on the tablet (no
+AI service, nothing sent). Meals can also be planned from a phone as Google Calendar events whose title starts with 🍽
+("🍽 Dinner: Pizza night").
+
+Food balance for the meal plan (built, Android only; the picker's plates you've had are remembered by themselves rather than saved by name): `MealBalance*.dc.html`, `MealPlate`, `MealDish`.
+Made for a South Indian household: a meal is a plate (rice, sambar, rasam, poriyal, curd), built by tapping items
+grouped the way the meal is put together. Each dish has food groups after ICMR-NIN's My Plate for Indians (greens and
+millets called out), guessed from a South Indian word list and confirmed once. The week shows coloured dots per meal
+and a plain-words balance strip; Fill the gaps can lean towards what the week is short of. Groups, not grams: a
+nudge, not diet advice. The dish list follows the wall's location (South Indian for the southern states).
+
+Light and dark pages (built, Android only): `ThemeSettings*.dc.html`, `Light*.dc.html`. Settings →
+Clock & night gets an Appearance choice: light by day and dark at night (the default, using the night hours), the
+tablet's own setting, always light or always dark. It changes Settings and the pages over the wall (week, month, to-do,
+weather, Healthcare, Meals, the timer's screens); the wall's sky or photos and its dark-glass panels stay as they are.
+In light, the accent mint becomes a deeper green (#2f7d6b) and amber and coral darken, so text keeps its contrast.

@@ -33,6 +33,11 @@ enum class DisplayMode(val key: String) { APP("app"), HOME("home"), KIOSK("kiosk
 /** Morning 8 am, afternoon 1 pm, evening 8 pm, night 9:30 pm. */
 val DEFAULT_SLOTS = listOf(8 * 60, 13 * 60, 20 * 60, 21 * 60 + 30)
 
+val APPEARANCES = listOf("auto", "system", "light", "dark")
+
+/** The meal plan's meals until Settings changes them: Snacks is off. */
+val DEFAULT_MEAL_SLOTS = setOf(com.madroid.clockwall.meals.Slot.BREAKFAST, com.madroid.clockwall.meals.Slot.LUNCH, com.madroid.clockwall.meals.Slot.DINNER)
+
 /** Every setting, with the web version's defaults. */
 data class WallSettings(
     val layout: Layout = Layout.A,
@@ -76,6 +81,18 @@ data class WallSettings(
     val healthFromCalendar: Boolean = true,
     /** The quick-pick times for Morning, Afternoon, Evening and Night, in minutes after midnight. */
     val healthSlots: List<Int> = DEFAULT_SLOTS,
+    /** Meal plan (Android only): the next meal on the wall, which meals the plan has, Monday first, 🍽 events, Kiosk edits. */
+    val mealsOnWall: Boolean = true,
+    val mealSlots: Set<com.madroid.clockwall.meals.Slot> = DEFAULT_MEAL_SLOTS,
+    val mealsMondayFirst: Boolean = true,
+    val mealsFromCalendar: Boolean = true,
+    val mealsKioskEdit: Boolean = true,
+    /** Food balance: the dish list ("" follows the location), the groups on the plan, and Fill the gaps leaning. */
+    val mealCuisine: String = "",
+    /** How Settings and the pages look: "auto" (light by day, dark in the night hours), "system", "light" or "dark". */
+    val appearance: String = "auto",
+    val mealGroups: Boolean = true,
+    val mealLean: Boolean = true,
 ) {
     companion object {
         val INTERVALS = listOf(15_000L, 30_000L, 60_000L, 120_000L, 300_000L, 600_000L, 1_800_000L, 3_600_000L)
@@ -121,6 +138,15 @@ class SettingsStore(private val context: Context) {
         val healthHideNames = booleanPreferencesKey("healthHideNames")
         val healthFromCalendar = booleanPreferencesKey("healthFromCalendar")
         val healthSlots = stringPreferencesKey("healthSlots")
+        val mealsOnWall = booleanPreferencesKey("mealsOnWall")
+        val mealSlots = stringPreferencesKey("mealSlots")
+        val mealsMondayFirst = booleanPreferencesKey("mealsMondayFirst")
+        val mealsFromCalendar = booleanPreferencesKey("mealsFromCalendar")
+        val mealsKioskEdit = booleanPreferencesKey("mealsKioskEdit")
+        val mealCuisine = stringPreferencesKey("mealCuisine")
+        val appearance = stringPreferencesKey("appearance")
+        val mealGroups = booleanPreferencesKey("mealGroups")
+        val mealLean = booleanPreferencesKey("mealLean")
     }
 
     val settings: Flow<WallSettings> = context.settingsStore.data.map { readFrom(it) }
@@ -159,6 +185,15 @@ class SettingsStore(private val context: Context) {
             p[K.healthHideNames] = s.healthHideNames
             p[K.healthFromCalendar] = s.healthFromCalendar
             p[K.healthSlots] = s.healthSlots.joinToString(",")
+            p[K.mealsOnWall] = s.mealsOnWall
+            p[K.mealSlots] = s.mealSlots.joinToString(",") { it.key }
+            p[K.mealsMondayFirst] = s.mealsMondayFirst
+            p[K.mealsFromCalendar] = s.mealsFromCalendar
+            p[K.mealsKioskEdit] = s.mealsKioskEdit
+            p[K.mealCuisine] = s.mealCuisine
+            p[K.appearance] = s.appearance
+            p[K.mealGroups] = s.mealGroups
+            p[K.mealLean] = s.mealLean
         }
     }
 
@@ -195,6 +230,15 @@ class SettingsStore(private val context: Context) {
             healthHideNames = p[K.healthHideNames] ?: d.healthHideNames,
             healthFromCalendar = p[K.healthFromCalendar] ?: d.healthFromCalendar,
             healthSlots = p[K.healthSlots]?.let(::parseSlots) ?: d.healthSlots,
+            mealsOnWall = p[K.mealsOnWall] ?: d.mealsOnWall,
+            mealSlots = p[K.mealSlots]?.let(::parseMealSlots) ?: d.mealSlots,
+            mealsMondayFirst = p[K.mealsMondayFirst] ?: d.mealsMondayFirst,
+            mealsFromCalendar = p[K.mealsFromCalendar] ?: d.mealsFromCalendar,
+            mealsKioskEdit = p[K.mealsKioskEdit] ?: d.mealsKioskEdit,
+            mealCuisine = p[K.mealCuisine]?.takeIf { com.madroid.clockwall.meals.Cuisine.of(it) != null } ?: d.mealCuisine,
+            mealGroups = p[K.mealGroups] ?: d.mealGroups,
+            appearance = p[K.appearance]?.takeIf { it in APPEARANCES } ?: d.appearance,
+            mealLean = p[K.mealLean] ?: d.mealLean,
         )
     }
 
@@ -213,6 +257,10 @@ class SettingsStore(private val context: Context) {
         fun formatLocation(l: Location): String = "${l.latitude}, ${l.longitude}, ${l.place}"
 
         private val ID = Regex("[A-Za-z0-9]{1,32}")
+
+        /** "breakfast,lunch,dinner" as slots; at least one, else the default three. */
+        fun parseMealSlots(s: String): Set<com.madroid.clockwall.meals.Slot> =
+            s.split(",").mapNotNull { com.madroid.clockwall.meals.Slot.of(it.trim()) }.toSet().ifEmpty { DEFAULT_MEAL_SLOTS }
 
         fun parseSlots(s: String): List<Int>? =
             s.split(",").mapNotNull { it.trim().toIntOrNull()?.takeIf { m -> m in 0 until 24 * 60 } }.takeIf { it.size == 4 }

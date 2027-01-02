@@ -100,6 +100,8 @@ interface SettingsCallbacks {
     /** Healthcare: adds or changes a medicine, or removes one. */
     fun saveMedicine(m: com.madroid.clockwall.health.Medicine) {}
     fun removeMedicine(id: String) {}
+    /** Meal plan: adds, renames or hides a favourite dish ([old] is its name before). */
+    fun saveDish(old: String?, dish: com.madroid.clockwall.meals.Dish) {}
     /** Runs [then] once changing medicines is allowed: at once, or after the PIN in kiosk. */
     fun guardEdit(then: () -> Unit) { then() }
 }
@@ -107,10 +109,11 @@ interface SettingsCallbacks {
 enum class Section(val title: String, val sub: String) {
     MODE("Display mode", "How ClockWall runs on this tablet"),
     LAYOUT("Layout", "What the wall shows, and how big"),
-    CLOCK("Clock & night", "Time format, night dimming and the battery badge"),
+    CLOCK("Clock & night", "Time format, night dimming, the battery badge and how the pages look"),
     CALENDAR("Calendar", "Your Google Calendar's secret address, and countdowns"),
     TODOS("To-dos", "A to-do list from an event in your calendar"),
     MEDICINES("Medicines", "Healthcare: dose reminders, quick-pick times and the medicine list"),
+    MEALS("Meals", "The week's meal plan: the wall card, meals and favourites"),
     WEATHER("Weather", "Forecast, rain alert and air quality for your area"),
     PHOTOS("Photos", "Your pictures, or the built-in scenes"),
     ABOUT("About", "Version, data sources and privacy"),
@@ -154,6 +157,7 @@ fun SettingsScreen(s: WallState, syncing: Boolean, cb: SettingsCallbacks, initia
                         Section.CALENDAR -> CalendarSection(s, syncing, cb)
                         Section.TODOS -> TodoSection(s, cb)
                         Section.MEDICINES -> MedicineSection(s, cb) { m -> medWizard = true to m }
+                        Section.MEALS -> MealSection(s, cb)
                         Section.WEATHER -> WeatherSection(s, cb)
                         Section.PHOTOS -> PhotoSection(st, cb)
                         Section.ABOUT -> AboutSection(cb)
@@ -245,12 +249,13 @@ private fun LayoutSection(st: WallSettings, cb: SettingsCallbacks) {
     Note("Tap the events on the wall to see the whole week.")
 }
 
-private fun hourLabel(h: Int, h24: Boolean): String =
+internal fun hourLabel(h: Int, h24: Boolean): String =
     if (h24) (if (h < 10) "0$h" else "$h") + ":00" else "${if (h % 12 == 0) 12 else h % 12} ${if (h < 12) "am" else "pm"}"
 
 @Composable
 private fun ClockSection(s: WallState, cb: SettingsCallbacks) {
     val st = s.settings
+    AppearanceBlock(s, cb)
     ToggleRow("24-hour clock", null, st.h24) { v -> cb.update { it.copy(h24 = v) } }
     ToggleRow("Dim at night", "At night the photos fade out and everything on screen turns dim.", st.nightOn) { v -> cb.update { it.copy(nightOn = v) } }
     if (st.nightOn) {

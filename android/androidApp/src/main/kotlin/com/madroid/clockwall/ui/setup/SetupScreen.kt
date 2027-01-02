@@ -92,7 +92,7 @@ fun SetupScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(px.dp(8))) {
                     (1..total).forEach { i ->
                         Box(Modifier.width(px.dp(if (i == step) 28 else 10)).height(px.dp(10)).clip(RoundedCornerShape(50))
-                            .background(if (i == step) C.mint else Color(0xFF2F4452)))
+                            .background(if (i == step) C.mint else C.x.setupOff))
                     }
                 }
             }
@@ -150,14 +150,14 @@ private fun androidx.compose.foundation.layout.RowScope.ModeCard(
     val px = LocalPx.current
     val shape = RoundedCornerShape(px.dp(18))
     Column(
-        Modifier.weight(1f).fillMaxHeight().alpha(if (enabled) 1f else 0.6f).clip(shape).background(Color(0xFF152430))
-            .border(if (selected) 2.dp else 1.dp, if (selected) C.mint else Color(0xFF2F4452), shape)
+        Modifier.weight(1f).fillMaxHeight().alpha(if (enabled) 1f else 0.6f).clip(shape).background(C.x.setupCard)
+            .border(if (selected) 2.dp else 1.dp, if (selected) C.mint else C.x.setupOff, shape)
             .tap { if (enabled) onClick() }.padding(px.dp(28)),
         verticalArrangement = Arrangement.spacedBy(px.dp(14)),
     ) {
         BasicText(
             tag,
-            Modifier.clip(RoundedCornerShape(px.dp(8))).background(if (selected) C.mint else Color(0xFF22323D)).padding(horizontal = px.dp(10), vertical = px.dp(4)),
+            Modifier.clip(RoundedCornerShape(px.dp(8))).background(if (selected) C.mint else C.x.setupLine).padding(horizontal = px.dp(10), vertical = px.dp(4)),
             style(15, if (selected) C.onMint else C.navText),
         )
         BasicText(title, style = style(28, weight = FontWeight.Medium))

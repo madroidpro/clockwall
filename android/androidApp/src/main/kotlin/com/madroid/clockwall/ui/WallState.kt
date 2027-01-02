@@ -22,6 +22,8 @@ import com.madroid.clockwall.todo.TodoState
 import com.madroid.clockwall.weather.Weather
 import com.madroid.clockwall.weather.WeatherView
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.plus
 
 /** A person as the wall shows them: their colour and initial, and for Settings, whether their calendar works. */
 data class PersonUi(
@@ -43,6 +45,17 @@ fun personColor(i: Int): androidx.compose.ui.graphics.Color {
 
 /** A dose and where it stands. */
 data class DoseUi(val dose: com.madroid.clockwall.health.Dose, val status: com.madroid.clockwall.health.DoseStatus, val tick: com.madroid.clockwall.health.Tick?)
+
+/**
+ * Meal plan on the wall (Android only): the plan as saved, the 🍽 calendar events seen, and the meal the wall shows
+ * next ([next], null when nothing is planned or the wall card is off). The page works out any week from these.
+ */
+data class MealView(
+    val data: com.madroid.clockwall.data.MealData = com.madroid.clockwall.data.MealData(),
+    val events: List<com.madroid.clockwall.model.Event> = emptyList(),
+    val next: Pair<com.madroid.clockwall.meals.Slot, com.madroid.clockwall.meals.Meal>? = null,
+    val nextIsTomorrow: Boolean = false,
+)
 
 /** Healthcare on the wall (Android only): today's doses, the medicine list, and whether the reminder is showing. */
 data class HealthView(
@@ -97,6 +110,7 @@ data class WallState(
     /** The whole calendar files, so the month view can show any month. Null with no calendar. */
     val source: com.madroid.clockwall.events.CalendarSource? = null,
     val health: HealthView = HealthView(),
+    val meals: MealView = MealView(),
 ) {
     val layout: Layout get() = settings.layout
     val hasEvents: Boolean get() = settings.showEvents && week.upcoming.isNotEmpty()
@@ -139,9 +153,17 @@ object WallStateFactory {
         personLinks: Set<String>? = null,
         healthData: com.madroid.clockwall.data.HealthData = com.madroid.clockwall.data.HealthData(),
         healthAlert: Boolean = false,
+        mealData: com.madroid.clockwall.data.MealData = com.madroid.clockwall.data.MealData(),
     ): WallState {
-        val calendarIn = calendar
+        val calendarRaw = calendar
         val clock = WallClock(zone)
+        // 🍽 events are meals, not events: they leave the strip, the week view and the countdowns, like 💊 doses.
+        val M = com.madroid.clockwall.meals.Meals
+        val plates = if (settings.mealsFromCalendar) calendarRaw.events.filter { M.isMealTitle(it.title) } else emptyList()
+        val calendarIn = if (!settings.mealsFromCalendar) calendarRaw else calendarRaw.copy(
+            events = calendarRaw.events.filterNot { M.isMealTitle(it.title) },
+            countdownEvents = calendarRaw.countdownEvents.filterNot { M.isMealTitle(it.title) },
+        )
         // 💊 events are doses, not events: they leave the strip, the week view and the countdowns.
         val pills = if (settings.healthFromCalendar) calendarIn.events.filter { com.madroid.clockwall.health.Health.isMedicineTitle(it.title) } else emptyList()
         @Suppress("NAME_SHADOWING")
@@ -176,6 +198,7 @@ object WallStateFactory {
             weatherView = WeatherView.build(data.weather, airAny, now, clock, labels),
             calendarUpdated = data.calendarUpdated ?: data.personUpdated.values.maxOrNull(),
             health = health(now, clock, settings, healthData, pills, healthAlert),
+            meals = meals(now, clock, settings, mealData, plates),
             people = settings.people.mapIndexed { i, p ->
                 PersonUi(p.id, p.name, p.color, personLinks?.contains(p.id) ?: true, data.personUpdated[p.id], week.upcoming.count { i in it.who })
             },
@@ -191,6 +214,19 @@ object WallStateFactory {
                 hasCalendarUrl = hasCalendarUrl,
             ),
         )
+    }
+
+    private fun meals(now: Long, clock: WallClock, settings: WallSettings, d: com.madroid.clockwall.data.MealData, plates: List<com.madroid.clockwall.model.Event>): MealView {
+        if (!settings.mealsOnWall) return MealView(d, plates)
+        val M = com.madroid.clockwall.meals.Meals
+        val names = settings.people.map { it.name }
+        val today = clock.parts(now).date
+        val start = M.weekStart(today, settings.mealsMondayFirst)
+        val weeks = M.week(start, d.entries, plates, names, clock) + M.week(start.plus(kotlinx.datetime.DatePeriod(days = 7)), d.entries, plates, names, clock)
+        val i = start.daysUntil(today)
+        val p = clock.parts(now)
+        val next = M.next(p.hour * 60 + p.minute, weeks[i], weeks[i + 1], settings.mealSlots)
+        return MealView(d, plates, next, nextIsTomorrow = next != null && p.hour >= 21)
     }
 
     private fun health(

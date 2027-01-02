@@ -25,12 +25,12 @@ import org.robolectric.annotation.GraphicsMode
 /** The same thresholds as renderBattery() in clock-wall.html. */
 class BatteryColourTest {
     @Test fun greenAbove75YellowAbove20RedAt20OrLess() {
-        assertEquals(WallColors.batteryHigh, batteryColor(100))
-        assertEquals(WallColors.batteryHigh, batteryColor(76))
-        assertEquals(WallColors.batteryMid, batteryColor(75))
-        assertEquals(WallColors.batteryMid, batteryColor(21))
-        assertEquals(WallColors.batteryLow, batteryColor(20))
-        assertEquals(WallColors.batteryLow, batteryColor(0))
+        assertEquals(com.madroid.clockwall.ui.theme.Palettes.Dark.batteryHigh, batteryColor(100))
+        assertEquals(com.madroid.clockwall.ui.theme.Palettes.Dark.batteryHigh, batteryColor(76))
+        assertEquals(com.madroid.clockwall.ui.theme.Palettes.Dark.batteryMid, batteryColor(75))
+        assertEquals(com.madroid.clockwall.ui.theme.Palettes.Dark.batteryMid, batteryColor(21))
+        assertEquals(com.madroid.clockwall.ui.theme.Palettes.Dark.batteryLow, batteryColor(20))
+        assertEquals(com.madroid.clockwall.ui.theme.Palettes.Dark.batteryLow, batteryColor(0))
     }
 }
 

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Light & dark · 2. The same, in light</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.btn{font-family:inherit;font-size:20px;border-radius:12px;padding:14px 28px;cursor:pointer}
+.pri{border:0;background:#2f7d6b;color:#ffffff;font-weight:500}
+.sec{border:1px solid #b3c2c9;background:transparent;color:#15222b}
+.muted{color:#5f7781}
+.mint{color:#2f7d6b}
+.av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:#ffffff;font-weight:600;flex:none;box-sizing:border-box}
+.stack .av+.av{margin-left:-7px}
+</style>
+</helmet>
+  <!-- The same screen in light. Accent mint becomes a deeper green so text and switches stay readable on white; amber and coral darken the same way. -->
+<div style="position:relative;width:1280px;height:800px;overflow:hidden;font-family:Inter,sans-serif;color:#15222b;background:#f4f6f5">
+  <div style="position:absolute;left:0;top:0;bottom:0;width:300px;background:#e8edeb;box-sizing:border-box;padding:40px 24px">
+    <div style="display:flex;align-items:center;gap:14px;margin:0 0 24px 8px"><button class="btn sec" style="font-size:17px;padding:8px 16px">Back</button><span style="font-size:28px">Settings</span></div><div style="padding:11px 16px;border-radius:10px;font-size:18px;color:#3a4e57">Display mode</div><div style="padding:11px 16px;border-radius:10px;font-size:18px;color:#3a4e57">Layout</div><div style="padding:11px 16px;border-radius:10px;font-size:18px;background:#d5e4df;color:#15222b">Clock & night</div><div style="padding:11px 16px;border-radius:10px;font-size:18px;color:#3a4e57">Calendar</div><div style="padding:11px 16px;border-radius:10px;font-size:18px;color:#3a4e57">To-dos</div><div style="padding:11px 16px;border-radius:10px;font-size:18px;color:#3a4e57">Medicines</div><div style="padding:11px 16px;border-radius:10px;font-size:18px;color:#3a4e57">Meals</div><div style="padding:11px 16px;border-radius:10px;font-size:18px;color:#3a4e57">Weather</div><div style="padding:11px 16px;border-radius:10px;font-size:18px;color:#3a4e57">Photos</div><div style="padding:11px 16px;border-radius:10px;font-size:18px;color:#3a4e57">About</div></div>
+  <div style="position:absolute;left:300px;right:0;top:0;bottom:0;box-sizing:border-box;padding:40px 56px;overflow:hidden">
+    <div style="font-size:32px">Clock &amp; night</div><div class="muted" style="font-size:17px;margin-top:4px">Time format, night dimming, the battery badge and how the pages look</div>
+    <div style="font-size:22px;margin-top:26px">Appearance of pages and Settings</div>
+    <div class="muted" style="font-size:15px;margin-top:4px">The wall itself keeps its sky or photos; this is for Settings, the week, Meals, Healthcare and the other pages.</div>
+    <div style="display:flex;gap:40px;margin-top:16px">
+      <div style="width:470px;display:flex;flex-direction:column;gap:4px"><div style="display:flex;align-items:center;gap:16px;padding:12px 16px;border-radius:12px;background:#d5e4df"><span style="width:22px;height:22px;border-radius:50%;border:2px solid #2f7d6b;display:inline-flex;align-items:center;justify-content:center;flex:none"><span style="width:11px;height:11px;border-radius:50%;background:#2f7d6b"></span></span><div style="flex:1"><div style="font-size:18px">Light by day, dark at night</div><div class="muted" style="font-size:14px;margin-top:2px">Follows the night hours below: 10 pm – 6 am</div></div></div><div style="display:flex;align-items:center;gap:16px;padding:12px 16px;border-radius:12px;"><span style="width:22px;height:22px;border-radius:50%;border:2px solid #b3c2c9;display:inline-flex;align-items:center;justify-content:center;flex:none"></span><div style="flex:1"><div style="font-size:18px">Same as the tablet</div><div class="muted" style="font-size:14px;margin-top:2px">Android's dark theme setting</div></div></div><div style="display:flex;align-items:center;gap:16px;padding:12px 16px;border-radius:12px;"><span style="width:22px;height:22px;border-radius:50%;border:2px solid #b3c2c9;display:inline-flex;align-items:center;justify-content:center;flex:none"></span><div style="flex:1"><div style="font-size:18px">Always light</div><div class="muted" style="font-size:14px;margin-top:2px"></div></div></div><div style="display:flex;align-items:center;gap:16px;padding:12px 16px;border-radius:12px;"><span style="width:22px;height:22px;border-radius:50%;border:2px solid #b3c2c9;display:inline-flex;align-items:center;justify-content:center;flex:none"></span><div style="flex:1"><div style="font-size:18px">Always dark</div><div class="muted" style="font-size:14px;margin-top:2px">As it looks today</div></div></div></div>
+      <div style="display:flex;gap:14px;align-items:flex-start;margin-top:6px"><div style="width:150px;border-radius:14px;overflow:hidden;border:2px solid #2c4150"><div style="height:86px;background:#f4f6f5;padding:12px;box-sizing:border-box"><div style="height:10px;width:70px;border-radius:5px;background:#15222b"></div><div style="height:8px;width:96px;border-radius:4px;background:#15222b;opacity:.45;margin-top:8px"></div><div style="height:22px;width:60px;border-radius:11px;background:#2f7d6b;margin-top:12px"></div></div><div style="padding:8px 12px;font-size:14px;background:#1c2a33;color:#f2f6f7">Light</div></div><div style="width:150px;border-radius:14px;overflow:hidden;border:2px solid #2c4150"><div style="height:86px;background:#0f1a22;padding:12px;box-sizing:border-box"><div style="height:10px;width:70px;border-radius:5px;background:#f2f6f7"></div><div style="height:8px;width:96px;border-radius:4px;background:#f2f6f7;opacity:.45;margin-top:8px"></div><div style="height:22px;width:60px;border-radius:11px;background:#a8d8cc;margin-top:12px"></div></div><div style="padding:8px 12px;font-size:14px;background:#1c2a33;color:#f2f6f7">Dark</div></div></div>
+    </div>
+    <div style="margin-top:22px"><div style="display:flex;align-items:center;gap:20px;padding:14px 0;border-bottom:1px solid #dbe3e6"><div style="flex:1"><div style="font-size:19px">Dim at night</div><div class="muted" style="font-size:15px;margin-top:3px">10 pm – 6 am: the wall dims and the pages go dark</div></div><div style="width:56px;height:32px;border-radius:16px;background:#2f7d6b;position:relative;flex:none"><div style="position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:12px;background:#ffffff"></div></div></div><div style="display:flex;align-items:center;gap:20px;padding:14px 0;border-bottom:1px solid #dbe3e6"><div style="flex:1"><div style="font-size:19px">24-hour clock</div><div class="muted" style="font-size:15px;margin-top:3px">Off: 5:40 pm</div></div><div style="width:56px;height:32px;border-radius:16px;background:#cfd9dd;position:relative;flex:none"><div style="position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:12px;background:#5f7781"></div></div></div></div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

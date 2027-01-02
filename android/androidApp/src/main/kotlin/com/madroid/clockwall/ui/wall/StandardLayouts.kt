@@ -42,7 +42,7 @@ private val TODAY_COL = Color(0x24A8D8CC)   // rgba(168,216,204,.14)
 fun BoxScope.LayoutA(s: WallState, a: WallActions) {
     val w = LocalWall.current
     if (s.week.hasWeather) WeatherCard(s, a, Modifier.align(Alignment.TopStart).padding(start = w.vw(5f), top = w.vw(2.9f)))
-    val band = s.hasEvents || s.todo.show
+    val band = s.hasEvents || s.todo.show || s.meals.next != null
     Column(Modifier.align(Alignment.BottomStart).padding(start = w.vw(4.7f), bottom = w.vw(if (band) 13.3f else 4f))) {
         ClockText(s, 13.9f, 2.5f, 0.4f, 0.6f)
         CountdownChips(s, Modifier.padding(top = w.vw(1.3f), start = w.vw(0.6f)))
@@ -54,7 +54,8 @@ fun BoxScope.LayoutA(s: WallState, a: WallActions) {
 private fun Band(s: WallState, a: WallActions, modifier: Modifier) {
     val w = LocalWall.current
     val wk = s.week
-    val maxEv = if (s.todo.show) 3 else 4
+    // The meal card and the to-do card each take an event's place.
+    val maxEv = 4 - (if (s.todo.show) 1 else 0) - (if (s.meals.next != null) 1 else 0)
     Row(
         modifier.fillMaxWidth().height(w.vw(10.8f)).testTag(Tags.PANEL).panel(s.night).tap(a::openWeek)
             .padding(horizontal = w.vw(5f), vertical = w.vw(1.6f)),
@@ -64,6 +65,7 @@ private fun Band(s: WallState, a: WallActions, modifier: Modifier) {
             Line("${wk.upcoming.size} ${if (wk.upcoming.size == 1) "event" else "events"}", w.text(2.2f, weight = FontWeight.Light))
         }
         val card = Modifier.weight(1f).fillMaxHeight().padding(start = w.vw(1f))
+        com.madroid.clockwall.ui.meals.MealCard(s, a::openMeals, card)
         if (s.todo.show) {
             Column(
                 card.clip(RoundedCornerShape(w.vw(0.75f))).background(CARD)

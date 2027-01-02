@@ -49,7 +49,7 @@ import com.madroid.clockwall.ui.wall.hex
 import com.madroid.clockwall.ui.wall.tap
 import kotlinx.coroutines.delay
 
-enum class Overlay { WEEK, MONTH, TODO, WEATHER, HEALTH }
+enum class Overlay { WEEK, MONTH, TODO, WEATHER, HEALTH, MEALS }
 
 /**
  * A full-screen sheet over the wall. Any touch restarts the 30-second timer; when it runs out the
@@ -164,7 +164,7 @@ fun WeekOverlay(s: WallState, syncing: Boolean, onSync: () -> Unit, onClose: () 
                 wk.days.forEachIndexed { i, d ->
                     Column(
                         Modifier.weight(1f).fillMaxHeight().padding(start = if (i == 0) 0.dp else w.vw(0.7f))
-                            .clip(RoundedCornerShape(w.vw(0.8f))).background(if (i == 0) Color(0x24A8D8CC) else Color(0x0AFFFFFF))
+                            .clip(RoundedCornerShape(w.vw(0.8f))).background(if (i == 0) com.madroid.clockwall.ui.common.C.x.accentWash else com.madroid.clockwall.ui.common.C.x.tileFaint)
                             .verticalScroll(rememberScrollState()).padding(w.vw(0.9f)),
                     ) {
                         Line(if (i == 0) "Today" else Labels.DAYS[s.clock.weekday(d.start)].take(3) + " ${s.clock.parts(d.start).day}",
@@ -235,7 +235,7 @@ private fun TwoColumns(items: List<TodoItem>, row: @Composable (TodoItem) -> Uni
 private fun TodoRow(item: TodoItem, done: Boolean, onToggle: (String) -> Unit) {
     val w = LocalWall.current
     Row(
-        Modifier.fillMaxWidth().padding(vertical = w.vw(0.3f)).clip(RoundedCornerShape(w.vw(0.7f))).background(Color(0x0DFFFFFF))
+        Modifier.fillMaxWidth().padding(vertical = w.vw(0.3f)).clip(RoundedCornerShape(w.vw(0.7f))).background(com.madroid.clockwall.ui.common.C.x.tile)
             .tap { onToggle(item.key) }.padding(horizontal = w.vw(1.2f), vertical = w.vw(1f)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -282,7 +282,7 @@ fun WeatherOverlay(s: WallState, onClose: () -> Unit) = OverlaySheet(onClose) {
             v.tiles.forEachIndexed { i, t ->
                 Column(
                     Modifier.weight(1f).padding(start = if (i == 0) 0.dp else w.vw(0.8f)).clip(RoundedCornerShape(w.vw(0.8f)))
-                        .background(Color(0x0FFFFFFF)).padding(w.vw(1f)),
+                        .background(com.madroid.clockwall.ui.common.C.x.weekTile).padding(w.vw(1f)),
                 ) {
                     Line(t.label, w.text(1f, WallColors.muted))
                     Line(t.value, w.text(1.5f), Modifier.padding(top = w.vw(0.3f)))

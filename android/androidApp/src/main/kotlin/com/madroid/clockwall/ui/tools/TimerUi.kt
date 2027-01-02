@@ -27,6 +27,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import com.madroid.clockwall.ui.common.C
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -83,12 +85,12 @@ object TimerTags {
     const val CHIP = "timer-chip"
 }
 
-private val Amber = Color(0xFFF1C27D)
-private val Dim = Color(0xB8060A0E)
-private val Card = Color(0xFF0F1A22)
-private val Key = Color(0xFF1C2E3A)
-private val ChipBg = Color(0xDB0B141B)
-private val Track = Color(0x24FFFFFF)
+private val Amber: Color @Composable @ReadOnlyComposable get() = C.x.amber
+private val Dim: Color @Composable @ReadOnlyComposable get() = C.x.dim
+private val Card: Color @Composable @ReadOnlyComposable get() = C.x.bg
+private val Key: Color @Composable @ReadOnlyComposable get() = C.x.key
+private val ChipBg = Color(0xDB0B141B)   // the wall's timer chip (always dark)
+private val Track: Color @Composable @ReadOnlyComposable get() = C.x.track
 
 /** The last 10 seconds are shown in amber. */
 private const val LAST_SECONDS = 10_000L
@@ -124,10 +126,10 @@ fun timerSpot(layout: Layout): Pair<Float, Float> = when (layout) {
 
 // ---------- Drawing ----------
 
-private fun DrawScope.ring(fraction: Float, color: Color, width: Float) {
+private fun DrawScope.ring(fraction: Float, color: Color, width: Float, track: Color) {
     val inset = width / 2
     val arcSize = Size(size.width - width, size.height - width)
-    drawArc(Track, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(width))
+    drawArc(track, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(width))
     if (fraction > 0f) drawArc(color, -90f, 360f * fraction, false, Offset(inset, inset), arcSize, style = Stroke(width, cap = StrokeCap.Round))
 }
 
@@ -161,7 +163,7 @@ private fun Icon(size: Dp, modifier: Modifier = Modifier, draw: DrawScope.() -> 
 
 private val tabular = TextStyle(fontFeatureSettings = "tnum")
 
-private fun Wall.digits(sizeVw: Float, color: Color = WallColors.text) = text(sizeVw, color, FontWeight.Light, lineHeight = 1.05f).merge(tabular)
+private fun Wall.digits(sizeVw: Float, color: Color = colors.text) = text(sizeVw, color, FontWeight.Light, lineHeight = 1.05f).merge(tabular)
 
 // ---------- Tap-bar button ----------
 
@@ -173,7 +175,7 @@ fun TimerButton(onClick: () -> Unit) {
             .padding(horizontal = w.vw(1.4f), vertical = w.vw(0.8f)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(w.vw(1.6f)) { stopwatch(WallColors.mint) }
+        Icon(w.vw(1.6f)) { stopwatch(w.colors.mint) }
         Spacer(Modifier.width(w.vw(0.7f)))
         Line("Timer", w.text(1.3f, weight = FontWeight.Medium))
     }
@@ -197,7 +199,8 @@ fun TimerChip(ui: TimerUi, c: Countdown, labelTime: (Long) -> String, night: Boo
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(w.vw(5.6f)), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.fillMaxSize()) { ring(fraction, color, w.px(0.5f)) }
+            val track = Track
+            Canvas(Modifier.fillMaxSize()) { ring(fraction, color, w.px(0.5f), track) }
             Icon(w.vw(1.9f), Modifier.alpha(if (c.paused) 0.55f else breathe)) { stopwatch(color) }
         }
         Spacer(Modifier.width(w.vw(1.1f)))
@@ -251,7 +254,7 @@ fun TimerPicker(lastCustomMs: Long, onPreset: (Long) -> Unit, onCustom: (Long) -
     Scrim(onClose) {
         Column(Modifier.width(w.vw(78f)).clip(RoundedCornerShape(w.vw(1.9f))).background(Card).tap {}.padding(horizontal = w.vw(3.4f), vertical = w.vw(2.8f))) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(w.vw(2.3f)) { stopwatch(WallColors.mint) }
+                Icon(w.vw(2.3f)) { stopwatch(w.colors.mint) }
                 Spacer(Modifier.width(w.vw(0.9f)))
                 Line("Timer", w.text(2.2f, weight = FontWeight.Medium), Modifier.weight(1f))
                 Box(Modifier.size(w.vw(3.8f)).clip(CircleShape).background(Key).tap(onClose), contentAlignment = Alignment.Center) {
@@ -323,7 +326,8 @@ fun TimerFull(ui: TimerUi, c: Countdown, labelTime: (Long) -> String, onClose: (
     Scrim(onClose) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.size(w.vw(33.6f)).tap {}, contentAlignment = Alignment.Center) {
-                Canvas(Modifier.fillMaxSize()) { ring(fraction, color, w.px(1.25f)) }
+                val track = Track
+                Canvas(Modifier.fillMaxSize()) { ring(fraction, color, w.px(1.25f), track) }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Line("${Countdown.describe(c.totalMs)} timer", w.text(1.55f, WallColors.muted))
                     Line(Countdown.clock(left), w.digits(9.4f, if (last) Amber else WallColors.text), Modifier.alpha(if (c.paused) slow else 1f))
@@ -346,6 +350,7 @@ fun TimerFull(ui: TimerUi, c: Countdown, labelTime: (Long) -> String, onClose: (
 @Composable
 fun TimerDone(ui: TimerUi, up: TimerState.Up, labelTime: (Long) -> String) {
     val w = LocalWall.current
+    val amber = Amber
     val now = rememberNow(ui.elapsed, true)
     val chiming = up.chiming(now)
     val anim = rememberInfiniteTransition(label = "done")
@@ -373,12 +378,12 @@ fun TimerDone(ui: TimerUi, up: TimerState.Up, labelTime: (Long) -> String) {
             }
             Box(
                 Modifier.offset(cx - circle / 2, cy - circle / 2).size(circle)
-                    .drawBehind { if (chiming) drawCircle(Amber.copy(alpha = 0.22f * glow), radius = size.width / 2 + w.px(3.5f) * glow) }
-                    .clip(CircleShape).background(Color(0xFF1D2A33)),
+                    .drawBehind { if (chiming) drawCircle(amber.copy(alpha = 0.22f * glow), radius = size.width / 2 + w.px(3.5f) * glow) }
+                    .clip(CircleShape).background(C.x.keyAlt),
                 contentAlignment = Alignment.Center,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Canvas(Modifier.size(w.vw(7.5f))) { rotate(if (chiming) swing else 0f, Offset(size.width / 2, size.height * 0.08f)) { bell(Amber) } }
+                    Canvas(Modifier.size(w.vw(7.5f))) { rotate(if (chiming) swing else 0f, Offset(size.width / 2, size.height * 0.08f)) { bell(amber) } }
                     Line("Time's up", w.text(3.1f, weight = FontWeight.Medium), Modifier.padding(top = w.vw(0.8f)))
                     Line("${Countdown.describe(up.totalMs)} timer", w.text(1.4f, WallColors.muted), Modifier.padding(top = w.vw(0.3f)))
                 }

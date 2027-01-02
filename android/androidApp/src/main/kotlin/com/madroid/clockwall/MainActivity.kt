@@ -189,6 +189,19 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun App() {
         val state by vm.state.collectAsState()
+        // Settings and the pages take the look picked in Settings → Clock & night; the wall keeps its own.
+        val st = state
+        val page = if (st == null) com.madroid.clockwall.ui.theme.Palettes.Dark else com.madroid.clockwall.ui.theme.pagePalette(
+            st.settings.appearance, st.clock.parts(st.now).hour, st.settings.nightFrom, st.settings.nightTo,
+            st.night,   // also while night is being previewed
+            androidx.compose.foundation.isSystemInDarkTheme(),
+        )
+        com.madroid.clockwall.ui.theme.ProvidePageColors(page) { AppBody() }
+    }
+
+    @Composable
+    private fun AppBody() {
+        val state by vm.state.collectAsState()
         val syncing by vm.syncing.collectAsState()
         var screen by rememberSaveable { mutableStateOf(Screen.WALL) }
         var dialog by remember { mutableStateOf<KioskDialog?>(null) }
@@ -315,6 +328,11 @@ class MainActivity : ComponentActivity() {
                 override fun removeMedicine(id: String) { vm.removeMedicine(id) }
                 override fun closeHealthAlert(snooze: Boolean) = vm.closeHealthAlert(snooze)
                 override fun guardEdit(then: () -> Unit) = guard(s, onDialog, then)
+                override fun setMeal(slot: com.madroid.clockwall.meals.Slot, meal: com.madroid.clockwall.meals.Meal?, date: kotlinx.datetime.LocalDate?, weekday: Int?) {
+                    vm.setMeal(slot, meal, date, weekday)
+                }
+                override fun addMeals(entries: List<com.madroid.clockwall.meals.Entry>) { vm.addMeals(entries) }
+                override fun saveDish(old: String?, dish: com.madroid.clockwall.meals.Dish) { vm.saveDish(old, dish) }
             }, timer = timer)
             else -> OtherScreens(s, syncing, screen, system, mode, onScreen, onDialog)
         }
@@ -325,7 +343,7 @@ class MainActivity : ComponentActivity() {
     private fun ProvideWallFor(content: @Composable () -> Unit) {
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
             com.madroid.clockwall.ui.theme.ProvideWall(
-                com.madroid.clockwall.ui.theme.Wall(maxWidth.value, maxHeight.value, androidx.compose.ui.platform.LocalDensity.current), content,
+                com.madroid.clockwall.ui.theme.Wall(maxWidth.value, maxHeight.value, androidx.compose.ui.platform.LocalDensity.current, com.madroid.clockwall.ui.theme.LocalPageColors.current), content,
             )
         }
     }
@@ -361,6 +379,7 @@ class MainActivity : ComponentActivity() {
                 override fun removePerson(id: String) { vm.removePerson(id) }
                 override fun saveMedicine(m: com.madroid.clockwall.health.Medicine) { vm.saveMedicine(m) }
                 override fun removeMedicine(id: String) { vm.removeMedicine(id) }
+                override fun saveDish(old: String?, dish: com.madroid.clockwall.meals.Dish) { vm.saveDish(old, dish) }
                 override fun guardEdit(then: () -> Unit) = guard(s, onDialog, then)
                 override fun chooseMode(to: DisplayMode) {
                     when {
@@ -392,10 +411,11 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun Licences(onBack: () -> Unit) {
         val text = remember { runCatching { assets.open("licenses/inter-OFL.txt").bufferedReader().readText() }.getOrDefault("") }
-        Column(Modifier.fillMaxSize().background(Color(0xFF0F1A22)).verticalScroll(rememberScrollState()).padding(40.dp)) {
-            BasicText("Back", Modifier.tap(onBack).padding(bottom = 24.dp), TextStyle(color = Color(0xFFA8D8CC), fontSize = 20.sp))
+        val pal = com.madroid.clockwall.ui.theme.LocalWall.current.colors
+        Column(Modifier.fillMaxSize().background(pal.bg).verticalScroll(rememberScrollState()).padding(40.dp)) {
+            BasicText("Back", Modifier.tap(onBack).padding(bottom = 24.dp), TextStyle(color = pal.accent, fontSize = 20.sp))
             BasicText("The Inter typeface, bundled with ClockWall", Modifier.padding(bottom = 16.dp), TextStyle(color = Color.White, fontSize = 22.sp))
-            BasicText(text, style = TextStyle(color = Color(0xFFC9D6DB), fontSize = 14.sp, fontFamily = FontFamily.Monospace))
+            BasicText(text, style = TextStyle(color = pal.navText, fontSize = 14.sp, fontFamily = FontFamily.Monospace))
         }
     }
 }

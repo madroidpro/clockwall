@@ -32,6 +32,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,17 +70,20 @@ import com.madroid.clockwall.ui.wall.tap
 
 // Colours and sizes from the Android screens in docs/designs (drawn at 1280×800).
 internal object C {
-    val bg = Color(0xFF0F1A22)
-    val nav = Color(0xFF0B141A)
-    val navOn = Color(0xFF1F3340)
-    val text = Color(0xFFF2F6F7)
-    val navText = Color(0xFFC9D6DB)
-    val muted = Color(0xFF8FA7B0)
-    val mint = Color(0xFFA8D8CC)
-    val onMint = Color(0xFF10201C)
-    val line = Color(0xFF22323D)
-    val ring = Color(0xFF4B6577)
-    val error = Color(0xFFFFB4A3)
+    private val p: com.madroid.clockwall.ui.theme.Palette @Composable @ReadOnlyComposable get() = com.madroid.clockwall.ui.theme.LocalWall.current.colors
+    val bg: Color @Composable @ReadOnlyComposable get() = p.bg
+    val nav: Color @Composable @ReadOnlyComposable get() = p.nav
+    val navOn: Color @Composable @ReadOnlyComposable get() = p.navOn
+    val text: Color @Composable @ReadOnlyComposable get() = p.pageText
+    val navText: Color @Composable @ReadOnlyComposable get() = p.navText
+    val muted: Color @Composable @ReadOnlyComposable get() = p.pageMuted
+    val mint: Color @Composable @ReadOnlyComposable get() = p.accent
+    val onMint: Color @Composable @ReadOnlyComposable get() = p.onAccent
+    val line: Color @Composable @ReadOnlyComposable get() = p.pageLine
+    val ring: Color @Composable @ReadOnlyComposable get() = p.ring
+    val error: Color @Composable @ReadOnlyComposable get() = p.error
+    /** The rest of the palette, for the pages' own tiles and washes. */
+    val x: com.madroid.clockwall.ui.theme.Palette @Composable @ReadOnlyComposable get() = p
 }
 
 /** Design pixels at 1280 wide, scaled to this screen. */

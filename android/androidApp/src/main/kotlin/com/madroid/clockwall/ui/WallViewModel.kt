@@ -74,10 +74,11 @@ class WallViewModel(app: Application) : AndroidViewModel(app) {
     private data class Inputs(
         val settings: WallSettings, val data: WallData, val hasUrl: Boolean, val personLinks: Set<String>,
         val health: com.madroid.clockwall.data.HealthData,
+        val meals: com.madroid.clockwall.data.MealData,
     )
 
-    private val inputs = combine(graph.settings.settings, graph.data.data, graph.secrets.hasCalendarUrl, graph.secrets.personUrlIds, graph.health.data) { s, d, u, p, h ->
-        Inputs(s, d, u, p, h)
+    private val inputs = combine(graph.settings.settings, graph.data.data, graph.secrets.hasCalendarUrl, graph.secrets.personUrlIds, combine(graph.health.data, graph.meals.data) { h, m -> h to m }) { s, d, u, p, (h, m) ->
+        Inputs(s, d, u, p, h, m)
     }
 
     /** Healthcare's reminder: up at dose time and after "remind me in 10 minutes", until it's closed or all ticked. */
@@ -87,7 +88,7 @@ class WallViewModel(app: Application) : AndroidViewModel(app) {
     val state: StateFlow<WallState?> = combine(inputs, graph.battery.state, ticker, preview, last) { inp, batt, now, prev, (last, alert) ->
         val zone = TimeZoneContext.System.currentTimeZone()   // follows the tablet if its time zone changes
         val cal = calendarFor(inp.data, inp.settings, now, WallClock(zone))
-        WallStateFactory.build(now, zone, inp.settings, inp.data, cal, batt, prev, inp.hasUrl, last, inp.personLinks, inp.health, alert)
+        WallStateFactory.build(now, zone, inp.settings, inp.data, cal, batt, prev, inp.hasUrl, last, inp.personLinks, inp.health, alert, inp.meals)
             .copy(source = sourceFor(inp.data, inp.settings))
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -136,6 +137,17 @@ class WallViewModel(app: Application) : AndroidViewModel(app) {
     fun removeMedicine(id: String) = viewModelScope.launch { graph.health.removeMedicine(id) }
 
     /** Closes the reminder; with [snooze], it comes back in 10 minutes if a dose is still due. */
+    // ---------- Meal plan ----------
+    private fun today() = WallClock(TimeZoneContext.System.currentTimeZone()).parts(System.currentTimeMillis()).date
+
+    /** Sets (or with [meal] null clears) one meal: for [date], or every week on [weekday]. */
+    fun setMeal(slot: com.madroid.clockwall.meals.Slot, meal: com.madroid.clockwall.meals.Meal?, date: kotlinx.datetime.LocalDate?, weekday: Int?) =
+        viewModelScope.launch { graph.meals.set(slot, meal, date, weekday, today()) }
+
+    fun addMeals(entries: List<com.madroid.clockwall.meals.Entry>) = viewModelScope.launch { graph.meals.addAll(entries, today()) }
+
+    fun saveDish(old: String?, dish: com.madroid.clockwall.meals.Dish) = viewModelScope.launch { graph.meals.saveDish(old, dish) }
+
     fun closeHealthAlert(snooze: Boolean) {
         healthAlert.value = false
         snoozeUntil = if (snooze) System.currentTimeMillis() + 10 * MINUTE_MS else null

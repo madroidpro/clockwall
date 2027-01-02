@@ -24,6 +24,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -156,15 +157,15 @@ private val DOSES = listOf("1 tablet", "2 tablets", "½ tablet", "5 ml", "10 ml"
 private val SLOTS = listOf("Morning", "Afternoon", "Evening", "Night")
 
 // Colours from docs/designs/MedStep*.dc.html
-private val Dim = Color(0xB8060A0E)
-private val TileOff = Color(0x0DFFFFFF)
-private val TileLine = Color(0xFF2C4150)
-private val Ring = Color(0xFF4B6577)
-private val Step = Color(0xFF2A3D4B)
-private val HintOff = Color(0xFF6F8793)
-private val HintOn = Color(0xFF2C5A4E)
-private val Dashed = Color(0xFF4B6577)
-private val Grey = Color(0xFF9FB3BD)
+private val Dim: Color @Composable @ReadOnlyComposable get() = C.x.dim
+private val TileOff: Color @Composable @ReadOnlyComposable get() = C.x.tile
+private val TileLine: Color @Composable @ReadOnlyComposable get() = C.x.tileLine
+private val Ring: Color @Composable @ReadOnlyComposable get() = C.x.ring
+private val Step: Color @Composable @ReadOnlyComposable get() = C.x.step
+private val HintOff: Color @Composable @ReadOnlyComposable get() = C.x.hint
+private val HintOn: Color @Composable @ReadOnlyComposable get() = C.x.accentLine
+private val Dashed: Color @Composable @ReadOnlyComposable get() = C.x.ring
+private val Grey: Color @Composable @ReadOnlyComposable get() = C.x.grey
 
 private fun newId(): String {
     val a = "abcdefghijklmnopqrstuvwxyz0123456789"
@@ -252,7 +253,8 @@ private fun Steps(step: Int, onPick: (Int) -> Unit) {
             if (i > 0) Box(Modifier.width(px.dp(34)).height(1.dp).background(Ring))
             Row(Modifier.tap { if (i < step) onPick(i) }, verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(px.dp(30)).clip(CircleShape).background(if (i <= step) C.mint else Step), contentAlignment = Alignment.Center) {
-                    if (i < step) Canvas(Modifier.size(px.dp(18))) { tick(C.onMint) }
+                    val on = C.onMint
+                    if (i < step) Canvas(Modifier.size(px.dp(18))) { tick(on) }
                     else BasicText("${i + 1}", style = style(15, if (i == step) C.onMint else C.muted, FontWeight.SemiBold))
                 }
                 BasicText(name, Modifier.padding(start = px.dp(10)),
@@ -289,7 +291,8 @@ fun MedicineWizard(s: WallState, editing: Medicine?, onSave: (Medicine) -> Unit,
         dose = if (other) otherField.text.toString() else d.dose,
     )
     val start = editing?.start ?: today
-    fun colorOf(who: String) = s.people.firstOrNull { it.name == who }?.let { com.madroid.clockwall.ui.personColor(it.colorIndex) } ?: Grey
+    val grey = Grey
+    fun colorOf(who: String) = s.people.firstOrNull { it.name == who }?.let { com.madroid.clockwall.ui.personColor(it.colorIndex) } ?: grey
 
     DesignScreen(
         Modifier.testTag(WizardTags.ROOT)
@@ -405,8 +408,9 @@ fun MedicineWizard(s: WallState, editing: Medicine?, onSave: (Medicine) -> Unit,
                                 ) {
                                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                         BasicText(SLOTS[i], Modifier.weight(1f), style(23, if (on) C.onMint else C.text, if (on) FontWeight.SemiBold else FontWeight.Normal))
+                                        val mint = C.mint
                                         if (on) Box(Modifier.size(px.dp(30)).clip(CircleShape).background(C.onMint), contentAlignment = Alignment.Center) {
-                                            Canvas(Modifier.size(px.dp(18))) { tick(C.mint) }
+                                            Canvas(Modifier.size(px.dp(18))) { tick(mint) }
                                         } else Box(Modifier.size(px.dp(28)).border(2.dp, Ring, CircleShape))
                                     }
                                     // The time is its own target: tapping it changes the time (and picks the slot).

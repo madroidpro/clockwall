@@ -62,6 +62,7 @@ interface WallActions {
     fun openWeek()
     fun openTodo()
     fun openWeather()
+    fun openMeals() {}
 }
 
 fun Rgb.toColor(): Color = Color(r, g, b)
@@ -216,10 +217,10 @@ private fun Chip(c: Countdown, w: Wall, modifier: Modifier, people: List<com.mad
 }
 
 /** The badge's colour says how much charge is left: green above 75%, yellow above 20%, red at 20% or less. */
-fun batteryColor(percent: Int): Color = when {
-    percent > 75 -> WallColors.batteryHigh
-    percent > 20 -> WallColors.batteryMid
-    else -> WallColors.batteryLow
+fun batteryColor(percent: Int, p: com.madroid.clockwall.ui.theme.Palette = com.madroid.clockwall.ui.theme.Palettes.Dark): Color = when {
+    percent > 75 -> p.batteryHigh
+    percent > 20 -> p.batteryMid
+    else -> p.batteryLow
 }
 
 /** The battery badge: top right, or top centre on the big layouts (shown there only when unplugged). */
@@ -255,6 +256,8 @@ fun TodoLine(text: String, sizeVw: Float, color: Color = WallColors.text) {
     }
 }
 
-/** A panel with the web version's dark glass background. */
-fun Modifier.panel(night: Boolean, radius: Dp = 0.dp): Modifier =
-    if (radius == 0.dp) background(WallColors.panel(night)) else clip(RoundedCornerShape(radius)).background(WallColors.panel(night))
+/** A panel with the web version's dark glass background (the wall is always dark). */
+fun Modifier.panel(night: Boolean, radius: Dp = 0.dp): Modifier {
+    val c = com.madroid.clockwall.ui.theme.Palettes.Dark.let { if (night) it.panelNight else it.panel }
+    return if (radius == 0.dp) background(c) else clip(RoundedCornerShape(radius)).background(c)
+}
