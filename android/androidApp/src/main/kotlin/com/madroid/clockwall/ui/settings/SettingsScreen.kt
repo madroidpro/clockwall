@@ -109,7 +109,7 @@ interface SettingsCallbacks {
 enum class Section(val title: String, val sub: String) {
     MODE("Display mode", "How ClockWall runs on this tablet"),
     LAYOUT("Layout", "What the wall shows, and how big"),
-    CLOCK("Clock & night", "Time format, night dimming and the battery badge"),
+    CLOCK("Clock & night", "Time format, night dimming, the battery badge and how the pages look"),
     CALENDAR("Calendar", "Your Google Calendar's secret address, and countdowns"),
     TODOS("To-dos", "A to-do list from an event in your calendar"),
     MEDICINES("Medicines", "Healthcare: dose reminders, quick-pick times and the medicine list"),
@@ -249,12 +249,13 @@ private fun LayoutSection(st: WallSettings, cb: SettingsCallbacks) {
     Note("Tap the events on the wall to see the whole week.")
 }
 
-private fun hourLabel(h: Int, h24: Boolean): String =
+internal fun hourLabel(h: Int, h24: Boolean): String =
     if (h24) (if (h < 10) "0$h" else "$h") + ":00" else "${if (h % 12 == 0) 12 else h % 12} ${if (h < 12) "am" else "pm"}"
 
 @Composable
 private fun ClockSection(s: WallState, cb: SettingsCallbacks) {
     val st = s.settings
+    AppearanceBlock(s, cb)
     ToggleRow("24-hour clock", null, st.h24) { v -> cb.update { it.copy(h24 = v) } }
     ToggleRow("Dim at night", "At night the photos fade out and everything on screen turns dim.", st.nightOn) { v -> cb.update { it.copy(nightOn = v) } }
     if (st.nightOn) {

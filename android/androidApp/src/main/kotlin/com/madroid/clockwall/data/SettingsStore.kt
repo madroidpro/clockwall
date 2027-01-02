@@ -33,6 +33,8 @@ enum class DisplayMode(val key: String) { APP("app"), HOME("home"), KIOSK("kiosk
 /** Morning 8 am, afternoon 1 pm, evening 8 pm, night 9:30 pm. */
 val DEFAULT_SLOTS = listOf(8 * 60, 13 * 60, 20 * 60, 21 * 60 + 30)
 
+val APPEARANCES = listOf("auto", "system", "light", "dark")
+
 /** The meal plan's meals until Settings changes them: Snacks is off. */
 val DEFAULT_MEAL_SLOTS = setOf(com.madroid.clockwall.meals.Slot.BREAKFAST, com.madroid.clockwall.meals.Slot.LUNCH, com.madroid.clockwall.meals.Slot.DINNER)
 
@@ -87,6 +89,8 @@ data class WallSettings(
     val mealsKioskEdit: Boolean = true,
     /** Food balance: the dish list ("" follows the location), the groups on the plan, and Fill the gaps leaning. */
     val mealCuisine: String = "",
+    /** How Settings and the pages look: "auto" (light by day, dark in the night hours), "system", "light" or "dark". */
+    val appearance: String = "auto",
     val mealGroups: Boolean = true,
     val mealLean: Boolean = true,
 ) {
@@ -140,6 +144,7 @@ class SettingsStore(private val context: Context) {
         val mealsFromCalendar = booleanPreferencesKey("mealsFromCalendar")
         val mealsKioskEdit = booleanPreferencesKey("mealsKioskEdit")
         val mealCuisine = stringPreferencesKey("mealCuisine")
+        val appearance = stringPreferencesKey("appearance")
         val mealGroups = booleanPreferencesKey("mealGroups")
         val mealLean = booleanPreferencesKey("mealLean")
     }
@@ -186,6 +191,7 @@ class SettingsStore(private val context: Context) {
             p[K.mealsFromCalendar] = s.mealsFromCalendar
             p[K.mealsKioskEdit] = s.mealsKioskEdit
             p[K.mealCuisine] = s.mealCuisine
+            p[K.appearance] = s.appearance
             p[K.mealGroups] = s.mealGroups
             p[K.mealLean] = s.mealLean
         }
@@ -231,6 +237,7 @@ class SettingsStore(private val context: Context) {
             mealsKioskEdit = p[K.mealsKioskEdit] ?: d.mealsKioskEdit,
             mealCuisine = p[K.mealCuisine]?.takeIf { com.madroid.clockwall.meals.Cuisine.of(it) != null } ?: d.mealCuisine,
             mealGroups = p[K.mealGroups] ?: d.mealGroups,
+            appearance = p[K.appearance]?.takeIf { it in APPEARANCES } ?: d.appearance,
             mealLean = p[K.mealLean] ?: d.mealLean,
         )
     }

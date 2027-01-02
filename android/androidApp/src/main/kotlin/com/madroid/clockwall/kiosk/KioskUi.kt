@@ -104,7 +104,7 @@ private fun Keys(enabled: Boolean, onDigit: (Char) -> Unit, onDelete: () -> Unit
                     val m = Modifier.width(px.dp(96)).height(px.dp(if (compact) 58 else 76))
                     if (k == ' ') Spacer(m)
                     else Box(
-                        m.clip(RoundedCornerShape(px.dp(16))).background(Color(0xFF1C2E3A))
+                        m.clip(RoundedCornerShape(px.dp(16))).background(C.x.key)
                             .semantics { contentDescription = if (k == '<') "Delete" else k.toString() }
                             .tap { if (enabled) { if (k == '<') onDelete() else onDigit(k) } },
                         contentAlignment = Alignment.Center,
@@ -117,21 +117,22 @@ private fun Keys(enabled: Boolean, onDigit: (Char) -> Unit, onDelete: () -> Unit
 
 @Composable
 private fun Lock(px: com.madroid.clockwall.ui.common.Px) {
+    val mint = C.mint
     androidx.compose.foundation.Canvas(Modifier.size(px.dp(36))) {
         val u = size.width / 24f
         val stroke = androidx.compose.ui.graphics.drawscope.Stroke(1.7f * u, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-        drawRoundRect(C.mint, Offset(5 * u, 11 * u), androidx.compose.ui.geometry.Size(14 * u, 10 * u),
+        drawRoundRect(mint, Offset(5 * u, 11 * u), androidx.compose.ui.geometry.Size(14 * u, 10 * u),
             androidx.compose.ui.geometry.CornerRadius(2 * u), style = stroke)
-        drawArc(C.mint, 180f, 180f, false, Offset(8 * u, 4 * u), androidx.compose.ui.geometry.Size(8 * u, 8 * u), style = stroke)
-        drawLine(C.mint, Offset(8 * u, 8 * u), Offset(8 * u, 11 * u), 1.7f * u, androidx.compose.ui.graphics.StrokeCap.Round)
-        drawLine(C.mint, Offset(16 * u, 8 * u), Offset(16 * u, 11 * u), 1.7f * u, androidx.compose.ui.graphics.StrokeCap.Round)
+        drawArc(mint, 180f, 180f, false, Offset(8 * u, 4 * u), androidx.compose.ui.geometry.Size(8 * u, 8 * u), style = stroke)
+        drawLine(mint, Offset(8 * u, 8 * u), Offset(8 * u, 11 * u), 1.7f * u, androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(mint, Offset(16 * u, 8 * u), Offset(16 * u, 11 * u), 1.7f * u, androidx.compose.ui.graphics.StrokeCap.Round)
     }
 }
 
 /** The dimmed backdrop and the centred card shared by every kiosk dialog. Taps outside the card do nothing. */
 @Composable
 internal fun KioskCard(content: @Composable () -> Unit) {
-    DesignScreen(Modifier.tap {}, background = Color(0xB8060A0E)) {
+    DesignScreen(Modifier.tap {}, background = C.x.dim) {
         val px = LocalPx.current
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(

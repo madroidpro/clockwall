@@ -76,7 +76,7 @@ private fun DayCell(s: WallState, d: MonthDay, picked: Boolean, per: Int, mine: 
     val fit = if (list.size > per) per - 1 else list.size
     val shape = RoundedCornerShape(w.vw(0.6f))
     Column(
-        modifier.padding(w.vw(0.18f)).alpha(if (d.inMonth) 1f else 0.38f).clip(shape).background(Color(0x0BFFFFFF))
+        modifier.padding(w.vw(0.18f)).alpha(if (d.inMonth) 1f else 0.38f).clip(shape).background(com.madroid.clockwall.ui.common.C.x.dayCell)
             .then(if (picked) Modifier.border(w.vw(0.16f), WallColors.mint, shape) else Modifier)
             .tap(onTap).testTag("day-${s.clock.parts(d.start).day}-${if (d.inMonth) "in" else "out"}")
             .padding(horizontal = w.vw(0.5f), vertical = w.vw(0.4f)),
@@ -92,7 +92,7 @@ private fun DayCell(s: WallState, d: MonthDay, picked: Boolean, per: Int, mine: 
             EventLine(
                 e, s.people, w.text(0.92f, if (e.allDay) WallColors.darkMint else WallColors.text),
                 Modifier.padding(top = w.vw(0.12f)).fillMaxWidth().alpha(if (mine(e)) 1f else 0.4f).clip(RoundedCornerShape(w.vw(0.3f)))
-                    .then(if (e.allDay) Modifier.background(Color(0xD9A8D8CC)) else Modifier).padding(horizontal = w.vw(0.3f)),
+                    .then(if (e.allDay) Modifier.background(com.madroid.clockwall.ui.common.C.x.accentChip) else Modifier).padding(horizontal = w.vw(0.3f)),
                 lead = time, leadColor = WallColors.mint,
             )
         }
@@ -105,7 +105,7 @@ private fun DayPanel(s: WallState, d: MonthDay, mine: (Event) -> Boolean, modifi
     val w = LocalWall.current
     val p = s.clock.parts(d.start)
     val diff = s.clock.dayDiff(d.start, s.today)
-    Column(modifier.clip(RoundedCornerShape(w.vw(0.9f))).background(Color(0x0DFFFFFF)).verticalScroll(rememberScrollState()).padding(w.vw(1.1f))) {
+    Column(modifier.clip(RoundedCornerShape(w.vw(0.9f))).background(com.madroid.clockwall.ui.common.C.x.tile).verticalScroll(rememberScrollState()).padding(w.vw(1.1f))) {
         Line((if (diff == 0) "Today · " else if (diff == 1) "Tomorrow · " else "") + Labels.DAYS[s.clock.weekday(d.start)] + " ${p.day} " + Labels.MONTHS[p.month.ordinal],
             w.text(1.3f, weight = FontWeight.SemiBold), Modifier.padding(bottom = w.vw(0.9f)))
         val list = d.events.filter { mine(it) || it.who.isEmpty() }
@@ -120,7 +120,7 @@ internal fun EventCard(s: WallState, e: Event, isMine: Boolean) {
     val w = LocalWall.current
     Column(
         Modifier.padding(bottom = w.vw(0.6f)).fillMaxWidth().alpha(if (isMine) 1f else 0.35f).clip(RoundedCornerShape(w.vw(0.6f)))
-            .background(if (e.allDay) Color(0x33A8D8CC) else Color(0x12FFFFFF))
+            .background(if (e.allDay) com.madroid.clockwall.ui.common.C.x.accentChipSoft else com.madroid.clockwall.ui.common.C.x.eventChip)
             .whoBar(e, s.people).padding(w.vw(0.7f)),
     ) {
         Line(if (e.allDay) "All day" else s.labels.range(e), w.text(0.95f, WallColors.mint))

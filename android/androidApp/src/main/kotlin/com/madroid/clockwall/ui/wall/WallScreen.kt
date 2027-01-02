@@ -207,6 +207,8 @@ fun WallScreen(
                     ) { Line("Settings", wall.text(1.3f, weight = FontWeight.Medium)) }
                 }
             }
+            // Everything over the wall takes the pages' look (light or dark); the wall itself stays dark glass.
+            com.madroid.clockwall.ui.theme.PageColors {
             when (overlay) {
                 Overlay.WEEK -> WeekOverlay(s, syncing, callbacks::syncNow, onClose = { overlay = null })
                 Overlay.MONTH -> WeekOverlay(s, syncing, callbacks::syncNow, onClose = { overlay = null }, startInMonth = true)
@@ -235,6 +237,7 @@ fun WallScreen(
                 }
                 // Time's up shows over everything on the wall, overlays included.
                 (timer.state as? TimerState.Up)?.let { TimerDone(timer, it) { t -> s.labels.time(t) } }
+            }
             }
         }
     }

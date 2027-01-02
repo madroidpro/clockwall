@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -85,8 +86,9 @@ object HealthTags {
     const val BUTTON = "health-button"
 }
 
-internal val Amber = Color(0xFFF1C27D)
-internal val Coral = Color(0xFFFF9B85)
+/** Amber and coral: as in force here (the wall's, or the page's, darker in light). */
+internal val Amber: Color @Composable @ReadOnlyComposable get() = C.x.amber
+internal val Coral: Color @Composable @ReadOnlyComposable get() = C.x.coral
 private val ChipBg = Color(0xDB0B141B)
 
 /** The page closes by itself after 2 minutes without a touch; the add wizard waits longer, for typing. */
@@ -95,7 +97,7 @@ const val HEALTH_CLOSE_MS = 120_000L
 // ---------- Pieces ----------
 
 /** A capsule, half amber, drawn in code. */
-internal fun DrawScope.pill(color: Color = Amber) {
+internal fun DrawScope.pill(color: Color = com.madroid.clockwall.ui.theme.Palettes.Dark.amber) {
     rotate(-40f) {
         val w = size.width * 0.92f
         val h = size.height * 0.40f
@@ -111,7 +113,7 @@ internal fun PillIcon(size: Dp, color: Color = Amber, modifier: Modifier = Modif
 
 /** Whose medicine: the colour of their place in People, or grey for anyone else. */
 internal fun whoColor(s: WallState, who: String): Color {
-    val p = s.people.firstOrNull { it.name.equals(who, ignoreCase = true) } ?: return Color(0xFF9FB3BD)
+    val p = s.people.firstOrNull { it.name.equals(who, ignoreCase = true) } ?: return com.madroid.clockwall.ui.theme.Palettes.Dark.grey
     return personColor(p.colorIndex)
 }
 
@@ -165,17 +167,17 @@ internal fun chipText(s: WallState): ChipText? {
         return (if (names.isEmpty()) "" else names.joinToString(", ") + " · ") + "${list.size} medicines"
     }
     h.due.takeIf { it.isNotEmpty() }?.let { due ->
-        return ChipText("Due now · ${s.labels.time(due.first().dose.time)}", sub(due.map { it.dose }), Amber)
+        return ChipText("Due now · ${s.labels.time(due.first().dose.time)}", sub(due.map { it.dose }), com.madroid.clockwall.ui.theme.Palettes.Dark.amber)
     }
     h.missed.takeIf { it.isNotEmpty() }?.let { m ->
-        return ChipText("Missed · ${s.labels.time(m.first().dose.time)}", sub(m.map { it.dose }), Coral)
+        return ChipText("Missed · ${s.labels.time(m.first().dose.time)}", sub(m.map { it.dose }), com.madroid.clockwall.ui.theme.Palettes.Dark.coral)
     }
     h.next.takeIf { it.isNotEmpty() }?.let { n ->
-        return ChipText("Next dose · ${s.labels.time(n.first().dose.time)}", sub(n.map { it.dose }), WallColors.mint)
+        return ChipText("Next dose · ${s.labels.time(n.first().dose.time)}", sub(n.map { it.dose }), com.madroid.clockwall.ui.theme.Palettes.Dark.mint)
     }
     h.later?.let { t ->
         val head = if (daysAway(s, t.time) == 1) "Tomorrow · ${s.labels.time(t.time)}" else "Next dose · ${Labels.DAYS[s.clock.weekday(t.time)].take(3)} ${s.labels.time(t.time)}"
-        return ChipText(head, sub(listOf(t)), WallColors.mint)
+        return ChipText(head, sub(listOf(t)), com.madroid.clockwall.ui.theme.Palettes.Dark.mint)
     }
     return null
 }
@@ -199,7 +201,7 @@ fun HealthChip(s: WallState, onOpen: () -> Unit, modifier: Modifier = Modifier) 
         // Long names and "Next dose · 10:30 pm" shrink to fit the chip's fixed width before they're cut off.
         Column(Modifier.weight(1f)) {
             com.madroid.clockwall.ui.wall.FitText(t.head, 1.35f, 0.9f, { v -> w.text(v, t.color, FontWeight.Medium) }, Modifier.fillMaxWidth())
-            com.madroid.clockwall.ui.wall.FitText(t.sub, 1.15f, 0.9f, { v -> w.text(v, WallColors.text) }, Modifier.fillMaxWidth().padding(top = w.vw(0.35f)))
+            com.madroid.clockwall.ui.wall.FitText(t.sub, 1.15f, 0.9f, { v -> w.text(v, w.colors.text) }, Modifier.fillMaxWidth().padding(top = w.vw(0.35f)))
         }
     }
 }
@@ -214,7 +216,7 @@ fun HealthChip(s: WallState, onOpen: () -> Unit, modifier: Modifier = Modifier) 
 fun HealthReminder(s: WallState, actions: HealthActions, onClose: (snooze: Boolean) -> Unit, onOpenPage: () -> Unit) {
     val due = s.health.due
     LaunchedEffect(Unit) { delay(HEALTH_CLOSE_MS); onClose(false) }
-    DesignScreen(Modifier.testTag(HealthTags.REMINDER).tap { onClose(false) }, background = Color(0xB8060A0E)) {
+    DesignScreen(Modifier.testTag(HealthTags.REMINDER).tap { onClose(false) }, background = C.x.dim) {
         val px = LocalPx.current
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(
@@ -491,7 +493,7 @@ private fun WeekTab(s: WallState, who: String?, actions: HealthActions) {
                 }
                 days.forEach { (day, list) ->
                     val mine = list.filter { it.dose.who == w && it.dose.name == name }
-                    val (label, color) = cell(mine)
+                    val (label, color) = cell(mine, C.x)
                     val on = picked == key to day
                     BasicText(
                         label,
@@ -521,16 +523,16 @@ private fun WeekTab(s: WallState, who: String?, actions: HealthActions) {
 }
 
 /** One cell of the week grid: ✓, 1/2, Missed, Skipped, Due or Later. */
-internal fun cell(list: List<DoseUi>): Pair<String, Color> {
-    if (list.isEmpty()) return "" to C.muted
+internal fun cell(list: List<DoseUi>, p: com.madroid.clockwall.ui.theme.Palette = com.madroid.clockwall.ui.theme.Palettes.Dark): Pair<String, Color> {
+    if (list.isEmpty()) return "" to p.pageMuted
     val taken = list.count { it.status == DoseStatus.TAKEN }
     return when {
-        taken == list.size -> "✓" to C.mint
-        list.any { it.status == DoseStatus.DUE } -> "Due" to Amber
-        list.all { it.status == DoseStatus.LATER } -> "Later" to C.muted
-        list.all { it.status == DoseStatus.SKIPPED } -> "Skipped" to C.muted
-        taken == 0 && list.any { it.status == DoseStatus.MISSED } -> "Missed" to Coral
-        else -> "$taken/${list.size}" to (if (list.any { it.status == DoseStatus.MISSED }) Coral else C.navText)
+        taken == list.size -> "✓" to p.accent
+        list.any { it.status == DoseStatus.DUE } -> "Due" to p.amber
+        list.all { it.status == DoseStatus.LATER } -> "Later" to p.pageMuted
+        list.all { it.status == DoseStatus.SKIPPED } -> "Skipped" to p.pageMuted
+        taken == 0 && list.any { it.status == DoseStatus.MISSED } -> "Missed" to p.coral
+        else -> "$taken/${list.size}" to (if (list.any { it.status == DoseStatus.MISSED }) p.coral else p.navText)
     }
 }
 

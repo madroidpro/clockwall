@@ -28,6 +28,7 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -128,15 +129,15 @@ interface MealActions {
     fun guardEdit(then: () -> Unit) { then() }
 }
 
-private val Dash = Color(0xFF36505F)
-private val Tile = Color(0x0DFFFFFF)
-private val TileLine = Color(0xFF2C4150)
-private val TodayTile = Color(0x21A8D8CC)
-private val Ghost = Color(0x12A8D8CC)
-private val HintOff = Color(0xFF6F8793)
-private val CardBg = Color(0xFF183029)
-private val CardLine = Color(0xFF2C5A4E)
-private val Dim = Color(0xB8060A0E)
+private val Dash: Color @Composable @ReadOnlyComposable get() = C.x.dash
+private val Tile: Color @Composable @ReadOnlyComposable get() = C.x.tile
+private val TileLine: Color @Composable @ReadOnlyComposable get() = C.x.tileLine
+private val TodayTile: Color @Composable @ReadOnlyComposable get() = C.x.mealToday
+private val Ghost: Color @Composable @ReadOnlyComposable get() = C.x.accentFaint
+private val HintOff: Color @Composable @ReadOnlyComposable get() = C.x.hint
+private val CardBg = Color(0xFF183029)   // the wall's meal card (always dark)
+private val CardLine: Color @Composable @ReadOnlyComposable get() = C.x.accentLine
+private val Dim: Color @Composable @ReadOnlyComposable get() = C.x.dim
 
 /** A fork and knife, drawn (the 🍽 emoji differs by tablet). */
 @Composable
@@ -219,7 +220,7 @@ fun MealChip(s: WallState, onOpen: () -> Unit, modifier: Modifier = Modifier) {
         }
         Spacer(Modifier.width(w.vw(0.9f)))
         Column(Modifier.weight(1f)) {
-            com.madroid.clockwall.ui.wall.FitText(head, 1.35f, 0.9f, { v -> w.text(v, WallColors.mint, FontWeight.Medium) }, Modifier.fillMaxWidth())
+            com.madroid.clockwall.ui.wall.FitText(head, 1.35f, 0.9f, { v -> w.text(v, w.colors.mint, FontWeight.Medium) }, Modifier.fillMaxWidth())
             com.madroid.clockwall.ui.wall.FitText(mealLine(meal), 1.15f, 0.9f, { v -> w.text(v) }, Modifier.fillMaxWidth().padding(top = w.vw(0.35f)))
         }
     }
@@ -259,7 +260,7 @@ internal fun groupColor(g: FoodGroup): Color = when (g) {
 @Composable
 internal fun Dot(g: FoodGroup, size: Int) {
     val px = LocalPx.current
-    Box(Modifier.size(px.dp(size)).clip(CircleShape).background(groupColor(g)))
+    Box(Modifier.size(px.dp(size)).clip(CircleShape).background(if (g == FoodGroup.MILK) C.x.milkDot else groupColor(g)))
 }
 
 @Composable
@@ -375,7 +376,7 @@ fun MealPage(s: WallState, actions: MealActions, onClose: () -> Unit) {
                 if (sg != null) {
                     val leaning = lean.filter { g -> sg.values.any { g in Food.groupsOf(Meal(it.name), dishes) } }
                     Row(
-                        Modifier.padding(top = px.dp(14)).fillMaxWidth().clip(RoundedCornerShape(px.dp(12))).background(Color(0x1AA8D8CC))
+                        Modifier.padding(top = px.dp(14)).fillMaxWidth().clip(RoundedCornerShape(px.dp(12))).background(C.x.mealBanner)
                             .border(1.dp, CardLine, RoundedCornerShape(px.dp(12))).padding(horizontal = px.dp(18), vertical = px.dp(12)),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -444,7 +445,7 @@ private fun FlowRowStrip(b: Balance) {
     FlowRow(Modifier.padding(top = px.dp(14)).testTag(MealTags.BALANCE), horizontalArrangement = Arrangement.spacedBy(px.dp(8)), verticalArrangement = Arrangement.spacedBy(px.dp(8))) {
         balanceLines(b).forEach { (g, text, light) ->
             Row(
-                Modifier.clip(RoundedCornerShape(px.dp(10))).background(if (light) Color(0x1FF4C15D) else Tile).padding(horizontal = px.dp(14), vertical = px.dp(8)),
+                Modifier.clip(RoundedCornerShape(px.dp(10))).background(if (light) C.x.amberWash else Tile).padding(horizontal = px.dp(14), vertical = px.dp(8)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Dot(g, 11)
@@ -454,7 +455,7 @@ private fun FlowRowStrip(b: Balance) {
     }
 }
 
-private val Amber = Color(0xFFF4C15D)
+private val Amber: Color @Composable @ReadOnlyComposable get() = C.x.mealAmber
 
 private fun fill(s: WallState, start: LocalDate, today: LocalDate, week: List<Map<Slot, Meal>>, plates: List<Dish>, slots: List<Slot>, seed: Int, lean: Set<FoodGroup>) =
     Meals.fillGaps(
@@ -584,7 +585,7 @@ private fun Cell(meal: Meal?, ghost: Dish?, groups: Set<FoodGroup>?, why: FoodGr
 @Composable
 internal fun DishGroups(name: String, onSave: (Set<FoodGroup>) -> Unit) {
     var groups by remember(name) { mutableStateOf(Food.guess(name).first) }
-    DesignScreen(Modifier.testTag(MealTags.DISH).tap {}, background = Color(0xCC060A0E)) {
+    DesignScreen(Modifier.testTag(MealTags.DISH).tap {}, background = C.x.dimDeep) {
         val px = LocalPx.current
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(
@@ -616,7 +617,7 @@ internal fun GroupChip(g: FoodGroup, on: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(px.dp(18))
     Row(
         Modifier.testTag("meal-group-${g.key}").height(px.dp(36)).clip(shape)
-            .then(if (on) Modifier.background(Color(0x14FFFFFF)) else Modifier.dashed(C.ring, px.dp(18), 1.dp))
+            .then(if (on) Modifier.background(C.x.tileHi) else Modifier.dashed(C.ring, px.dp(18), 1.dp))
             .tap(onClick).padding(horizontal = px.dp(14)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -742,7 +743,7 @@ internal fun MealPicker(s: WallState, p: Picking, yesterday: String?, onSave: (M
                     }
                     Box(Modifier.padding(top = px.dp(10))) { Box2(field, "Something else, e.g. Vendakkai fry", "🎤 the keyboard's mic works too", MealTags.FIELD, small = true) }
                 }
-                Column(Modifier.width(px.dp(290)).fillMaxHeight().clip(RoundedCornerShape(px.dp(14))).background(Color(0x0AFFFFFF)).padding(px.dp(16))) {
+                Column(Modifier.width(px.dp(290)).fillMaxHeight().clip(RoundedCornerShape(px.dp(14))).background(C.x.tileFaint).padding(px.dp(16))) {
                     BasicText("On the plate", style = style(18, weight = FontWeight.Medium))
                     BasicText(
                         meal?.let { if (plate.isNotEmpty()) plate.joinToString(" · ") else it.title } ?: "Nothing yet",
@@ -752,7 +753,7 @@ internal fun MealPicker(s: WallState, p: Picking, yesterday: String?, onSave: (M
                         val gs = plate.flatMap { Food.groupsOf(it, dishes) }.toSet()
                         FlowRow(Modifier.padding(top = px.dp(12)), horizontalArrangement = Arrangement.spacedBy(px.dp(6)), verticalArrangement = Arrangement.spacedBy(px.dp(6))) {
                             FoodGroup.entries.filter { it in gs }.forEach { g ->
-                                Row(Modifier.clip(RoundedCornerShape(px.dp(14))).background(Color(0x14FFFFFF)).padding(horizontal = px.dp(10), vertical = px.dp(5)),
+                                Row(Modifier.clip(RoundedCornerShape(px.dp(14))).background(C.x.tileHi).padding(horizontal = px.dp(10), vertical = px.dp(5)),
                                     verticalAlignment = Alignment.CenterVertically) { Dot(g, 9); BasicText(g.label, Modifier.padding(start = px.dp(6)), style(13)) }
                             }
                         }
@@ -789,7 +790,8 @@ internal fun MealPicker(s: WallState, p: Picking, yesterday: String?, onSave: (M
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(top = px.dp(12)).drawBehind { drawLine(C.line, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }.padding(top = px.dp(12)),
+            val rule = C.line
+            Row(Modifier.fillMaxWidth().padding(top = px.dp(12)).drawBehind { drawLine(rule, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }.padding(top = px.dp(12)),
                 verticalAlignment = Alignment.CenterVertically) {
                 BasicText("$title: ", style = style(16, C.muted))
                 val eating = s.people.map { it.name }.filterNot { meal != null && it in meal.out }
