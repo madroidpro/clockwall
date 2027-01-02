@@ -78,11 +78,11 @@ private fun Band(s: WallState, a: WallActions, modifier: Modifier) {
         }
         for (ev in wk.upcoming.take(maxEv)) {
             Column(
-                card.clip(RoundedCornerShape(w.vw(0.75f))).background(CARD).padding(horizontal = w.vw(1.3f), vertical = w.vw(1f)),
+                card.clip(RoundedCornerShape(w.vw(0.75f))).background(CARD).whoBar(ev, s.people).padding(horizontal = w.vw(1.3f), vertical = w.vw(1f)),
                 verticalArrangement = Arrangement.Center,
             ) {
                 Line(s.labels.shortDay(maxOf(ev.start, wk.today), wk.today) + " · " + s.labels.whenText(ev, wk.now), w.text(1.1f, WallColors.mint))
-                Line(ev.title, w.text(1.7f), Modifier.padding(top = w.vw(0.3f)))
+                EventLine(ev, s.people, w.text(1.7f), Modifier.padding(top = w.vw(0.3f)))
             }
         }
         Column(
@@ -135,7 +135,7 @@ private fun NextCard(s: WallState, a: WallActions) {
                 "Next up · " + s.labels.day(day, wk.today) + (if (nx.allDay) ", all day" else ", " + s.labels.time(nx.start))
             } else if (nx.allDay) "Today, all day" else "Now · until " + s.labels.time(nx.end)
             Line(kick, w.text(1.1f, WallColors.mint))
-            Line(nx.title, w.text(1.9f), Modifier.widthIn(max = w.vw(if (s.todo.show) 22f else 34f)))
+            EventLine(nx, s.people, w.text(1.9f), Modifier.widthIn(max = w.vw(if (s.todo.show) 22f else 34f)))
         }
         val rest = wk.upcoming.size - 1
         Box(Modifier.padding(start = w.vw(1.5f)).width(1.dp).height(w.vw(3.2f)).background(WallColors.line2))
@@ -227,7 +227,7 @@ private fun Strip(s: WallState, a: WallActions, modifier: Modifier) {
                     d.events.take(2).forEach { e ->
                         Column(Modifier.padding(top = w.vw(0.5f))) {
                             Line(s.labels.whenText(e, wk.now), w.text(0.95f, WallColors.mint))
-                            Line(e.title, w.text(1.2f))
+                            EventLine(e, s.people, w.text(1.2f))
                         }
                     }
                     if (d.events.size > 2) Line("+${d.events.size - 2} more", w.text(0.95f, WallColors.muted), Modifier.padding(top = w.vw(0.4f)))
@@ -297,7 +297,7 @@ private fun Agenda(s: WallState, a: WallActions) {
             }
             Row(Modifier.fillMaxWidth().padding(vertical = w.vw(0.45f)), verticalAlignment = Alignment.Bottom) {
                 Line(s.labels.whenText(ev, wk.now), w.text(1f, WallColors.muted), Modifier.width(w.vw(5.1f)))
-                Line(ev.title, w.text(1.45f), Modifier.weight(1f))
+                EventLine(ev, s.people, w.text(1.45f), Modifier.weight(1f))
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(WallColors.line))
             shown++

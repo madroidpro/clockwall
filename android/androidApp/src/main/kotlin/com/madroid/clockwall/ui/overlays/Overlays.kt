@@ -1,5 +1,9 @@
 package com.madroid.clockwall.ui.overlays
 
+import androidx.compose.runtime.mutableStateOf
+import com.madroid.clockwall.ui.wall.whoBar
+import androidx.compose.ui.draw.alpha
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -45,16 +49,16 @@ import com.madroid.clockwall.ui.wall.hex
 import com.madroid.clockwall.ui.wall.tap
 import kotlinx.coroutines.delay
 
-enum class Overlay { WEEK, TODO, WEATHER }
+enum class Overlay { WEEK, MONTH, TODO, WEATHER }
 
 /**
  * A full-screen sheet over the wall. Any touch restarts the 30-second timer; when it runs out the
  * wall comes back by itself, as in the web version.
  */
 @Composable
-fun OverlaySheet(onClose: () -> Unit, content: @Composable () -> Unit) {
+fun OverlaySheet(onClose: () -> Unit, closeAfterMs: Long = 30_000, content: @Composable () -> Unit) {
     var touched by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(touched) { delay(30_000); onClose() }
+    LaunchedEffect(touched, closeAfterMs) { delay(closeAfterMs); onClose() }
     Box(
         Modifier.fillMaxSize().background(WallColors.sheet).pointerInput(Unit) {
             awaitPointerEventScope { while (true) { awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial); touched++ } }
@@ -63,11 +67,11 @@ fun OverlaySheet(onClose: () -> Unit, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Header(title: String, sub: String, right: @Composable () -> Unit) {
+private fun Header(title: String, sub: String, titleExtra: @Composable () -> Unit = {}, right: @Composable () -> Unit) {
     val w = LocalWall.current
     Row(Modifier.fillMaxWidth().padding(bottom = w.vw(1.6f)), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Line(title, w.text(2.6f, weight = FontWeight.Light))
+            Row(verticalAlignment = Alignment.CenterVertically) { Line(title, w.text(2.6f, weight = FontWeight.Light)); titleExtra() }
             Line(sub, w.text(1.2f, WallColors.muted), Modifier.padding(top = w.vw(0.3f)))
         }
         right()
@@ -91,45 +95,105 @@ private fun updatedLine(s: WallState): String {
     return "Updated $day${s.labels.time(u)}"
 }
 
-// ---------- Week ----------
+// ---------- Week and month ----------
 @Composable
-fun WeekOverlay(s: WallState, syncing: Boolean, onSync: () -> Unit, onClose: () -> Unit) = OverlaySheet(onClose) {
-    val w = LocalWall.current
-    val wk = s.week
-    Column(Modifier.fillMaxSize().padding(horizontal = w.vw(4f), vertical = w.vw(2.6f))) {
-        val a = s.clock.parts(wk.days[0].start)
-        val b = s.clock.parts(wk.days[6].start)
-        val range = if (a.month == b.month) "${a.day} – ${b.day} ${Labels.MONTHS[b.month.ordinal]}"
-        else "${a.day} ${Labels.MONTHS[a.month.ordinal].take(3)} – ${b.day} ${Labels.MONTHS[b.month.ordinal].take(3)}"
-        val n = wk.upcoming.size
-        Header("This week", "$range · $n ${if (n == 1) "event" else "events"} · ${updatedLine(s)}") {
-            SheetButton(if (syncing) "Syncing…" else "Sync", onClick = onSync)
-            SheetButton("Close", primary = true, onClick = onClose)
-        }
-        Row(Modifier.weight(1f).fillMaxWidth()) {
-            wk.days.forEachIndexed { i, d ->
-                Column(
-                    Modifier.weight(1f).fillMaxHeight().padding(start = if (i == 0) 0.dp else w.vw(0.7f))
-                        .clip(RoundedCornerShape(w.vw(0.8f))).background(if (i == 0) Color(0x24A8D8CC) else Color(0x0AFFFFFF))
-                        .verticalScroll(rememberScrollState()).padding(w.vw(0.9f)),
-                ) {
-                    Line(if (i == 0) "Today" else Labels.DAYS[s.clock.weekday(d.start)].take(3) + " ${s.clock.parts(d.start).day}",
-                        w.text(1.3f, weight = FontWeight.SemiBold), Modifier.padding(bottom = w.vw(0.6f)))
-                    if (d.events.isEmpty()) Line("Nothing planned", w.text(1.05f, WallColors.muted))
-                    d.events.forEach { e ->
-                        val allDay = e.allDay
-                        Column(
-                            Modifier.padding(bottom = w.vw(0.6f)).fillMaxWidth().clip(RoundedCornerShape(w.vw(0.6f)))
-                                .background(if (allDay) Color(0x33A8D8CC) else Color(0x12FFFFFF)).padding(w.vw(0.7f)),
+fun WeekOverlay(s: WallState, syncing: Boolean, onSync: () -> Unit, onClose: () -> Unit, startInMonth: Boolean = false) {
+    val now = s.clock.parts(s.today)
+    val thisMonth = now.year * 12 + now.month.ordinal
+    var month by remember { mutableStateOf(startInMonth) }
+    var ym by remember { mutableIntStateOf(thisMonth) }
+    var picked by remember { mutableLongStateOf(s.today) }
+    // The name chips filter to one person: their events, plus the family ones, faded. Resets when the view closes.
+    var who by remember { mutableIntStateOf(-1) }
+    if (who >= s.people.size) who = -1
+    fun mine(e: com.madroid.clockwall.model.Event) = who < 0 || who in e.who
+    fun go(to: Int) { ym = to; picked = if (to == thisMonth) s.today else s.clock.ms(to / 12, to % 12, 1) }
+
+    OverlaySheet(onClose, closeAfterMs = if (month) 120_000 else 30_000) {
+        val w = LocalWall.current
+        val wk = s.week
+        Column(Modifier.fillMaxSize().padding(horizontal = w.vw(4f), vertical = w.vw(2.6f))) {
+            val mo = if (month) rememberMonth(s, ym) else null
+            val whose = if (who >= 0) s.people[who].name + " · " else ""
+            val title: String
+            val sub: String
+            if (mo == null) {
+                val a = s.clock.parts(wk.days[0].start)
+                val b = s.clock.parts(wk.days[6].start)
+                val range = if (a.month == b.month) "${a.day} – ${b.day} ${Labels.MONTHS[b.month.ordinal]}"
+                else "${a.day} ${Labels.MONTHS[a.month.ordinal].take(3)} – ${b.day} ${Labels.MONTHS[b.month.ordinal].take(3)}"
+                val n = wk.upcoming.count(::mine)
+                title = "This week"
+                sub = "$range · $whose$n ${if (n == 1) "event" else "events"} · ${updatedLine(s)}"
+            } else {
+                val n = mo.eventsInMonth(::mine).size
+                title = "${Labels.MONTHS[mo.month0]} ${mo.year}"
+                sub = "$whose$n ${if (n == 1) "event" else "events"} · ${updatedLine(s)}"
+            }
+            Header(title, sub, titleExtra = {
+                Tabs(month) { m -> month = m; if (m) go(thisMonth) }
+            }) {
+                if (month) {
+                    SheetButton("‹") { go(ym - 1) }
+                    SheetButton("Today") { go(thisMonth) }
+                    SheetButton("›") { go(ym + 1) }
+                    Spacer(Modifier.width(w.vw(1.2f)))
+                }
+                SheetButton(if (syncing) "Syncing…" else "Sync", onClick = onSync)
+                SheetButton("Close", primary = true, onClick = onClose)
+            }
+            if (s.people.isNotEmpty()) {
+                Row(Modifier.padding(top = w.vw(0.2f), bottom = w.vw(1f))) {
+                    for (i in -1 until s.people.size) {
+                        val on = i == who
+                        val p = s.people.getOrNull(i)
+                        Row(
+                            Modifier.padding(end = w.vw(0.7f)).clip(RoundedCornerShape(w.vw(2f)))
+                                .then(if (on) Modifier.background(p?.color ?: WallColors.mint) else Modifier.border(1.dp, WallColors.border, RoundedCornerShape(w.vw(2f))))
+                                .tap { who = i }.padding(start = w.vw(if (p == null) 1f else 0.4f), end = w.vw(1f), top = w.vw(0.35f), bottom = w.vw(0.35f)),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Line(if (allDay) "All day" else s.labels.range(e), w.text(0.95f, WallColors.mint))
-                            Line(e.title, w.text(1.15f), maxLines = 3)
+                            if (p != null) com.madroid.clockwall.ui.wall.Initials(listOf(p), w.vw(1.8f), Modifier.padding(end = w.vw(0.5f)))
+                            Line(p?.name ?: "Everyone", w.text(1.1f, if (on) WallColors.darkMint else WallColors.text, if (on) FontWeight.Medium else FontWeight.Normal))
                         }
                     }
                 }
             }
+            if (mo != null) MonthBody(s, mo, picked, ::mine) { picked = it }
+            else Row(Modifier.weight(1f).fillMaxWidth()) {
+                wk.days.forEachIndexed { i, d ->
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight().padding(start = if (i == 0) 0.dp else w.vw(0.7f))
+                            .clip(RoundedCornerShape(w.vw(0.8f))).background(if (i == 0) Color(0x24A8D8CC) else Color(0x0AFFFFFF))
+                            .verticalScroll(rememberScrollState()).padding(w.vw(0.9f)),
+                    ) {
+                        Line(if (i == 0) "Today" else Labels.DAYS[s.clock.weekday(d.start)].take(3) + " ${s.clock.parts(d.start).day}",
+                            w.text(1.3f, weight = FontWeight.SemiBold), Modifier.padding(bottom = w.vw(0.6f)))
+                        if (d.events.isEmpty()) Line("Nothing planned", w.text(1.05f, WallColors.muted))
+                        d.events.forEach { e ->
+                            if (!mine(e) && e.who.isNotEmpty()) return@forEach      // someone else's: hidden while filtered
+                            EventCard(s, e, mine(e))
+                        }
+                    }
+                }
+            }
+            Line("Goes back to the photo wall by itself after ${if (month) "2 minutes" else "30 seconds"}.", w.text(1f, WallColors.muted), Modifier.padding(top = w.vw(1.2f)))
         }
-        Line("Goes back to the photo wall by itself after 30 seconds.", w.text(1f, WallColors.muted), Modifier.padding(top = w.vw(1.2f)))
+    }
+}
+
+/** Week | Month, next to the title. */
+@Composable
+private fun Tabs(month: Boolean, onPick: (Boolean) -> Unit) {
+    val w = LocalWall.current
+    val shape = RoundedCornerShape(w.vw(0.75f))
+    Row(Modifier.padding(start = w.vw(1.4f)).clip(shape).border(1.dp, WallColors.border, shape)) {
+        for ((label, m) in listOf("Week" to false, "Month" to true)) {
+            val on = m == month
+            Box(Modifier.then(if (on) Modifier.background(WallColors.mint) else Modifier).tap { onPick(m) }.padding(horizontal = w.vw(1.3f), vertical = w.vw(0.45f))) {
+                Line(label, w.text(1.1f, if (on) WallColors.darkMint else WallColors.text, if (on) FontWeight.Medium else FontWeight.Normal))
+            }
+        }
     }
 }
 

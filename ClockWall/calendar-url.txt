@@ -1,1 +1,6 @@
 PASTE YOUR SECRET ICAL ADDRESS HERE, replacing this whole line
+# Optional: a colour per person. Add a line for each, up to 6, like
+#   Alex: https://calendar.google.com/calendar/ical/.../basic.ics
+#   Sam (teal): https://calendar.google.com/calendar/ical/.../basic.ics
+# Their events show with their colour and initial. Colours: coral, amber,
+# lime, teal, sky, violet, pink, sand. Treat every address like a password.

@@ -91,6 +91,12 @@ interface SettingsCallbacks {
     fun lockNow()
     /** Opens the camera to read a code from android/setup-qr/index.html. */
     fun scanQr()
+    /** Adds ([id] null) or changes a person. [url]: null keeps their calendar link, "" unlinks it. */
+    fun savePerson(id: String?, name: String, color: Int, url: String?) {}
+    /** Removes a person, their link and their downloaded calendar. */
+    fun removePerson(id: String) {}
+    /** Opens the camera for a person's calendar link; saves them with [name] and [color] once it's read. */
+    fun scanPersonQr(id: String?, name: String, color: Int) {}
 }
 
 enum class Section(val title: String, val sub: String) {
@@ -246,6 +252,11 @@ private fun CalendarSection(s: WallState, syncing: Boolean, cb: SettingsCallback
     val px = LocalPx.current
     val st = s.settings
     ToggleRow("Show this week's events", null, st.showEvents) { v -> cb.update { it.copy(showEvents = v) } }
+    ToggleRow(
+        "Swipe right to open the calendar",
+        "Swipe from left to right anywhere on the wall to see this month. If the tablet uses gesture navigation, start a little away from the screen's left edge.",
+        st.swipeCalendar,
+    ) { v -> cb.update { it.copy(swipeCalendar = v) } }
     Status(s.status.calendar)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Button(if (syncing) "Updating…" else "Update now", enabled = !syncing, onClick = cb::syncNow)
@@ -272,8 +283,10 @@ private fun CalendarSection(s: WallState, syncing: Boolean, cb: SettingsCallback
     }
     Note("The address is a secret: anyone with it can read your calendar. It stays on this tablet, is never shown again, and is used only to download the calendar from calendar.google.com.")
 
+    PeopleBlock(s, cb)
+
     BasicText("Countdowns", Modifier.padding(top = px.dp(28)), style(22))
-    ChoiceRow("Events marked with *", "Start a title with * in Google Calendar, like *Amma's birthday. The * isn't shown on the wall.", st.countdownMode == CountdownMode.MARK, onClick = { cb.update { it.copy(countdownMode = CountdownMode.MARK) } })
+    ChoiceRow("Events marked with *", "Start a title with * in Google Calendar, like *Gran's birthday. The * isn't shown on the wall.", st.countdownMode == CountdownMode.MARK, onClick = { cb.update { it.copy(countdownMode = CountdownMode.MARK) } })
     ChoiceRow("All all-day events", null, st.countdownMode == CountdownMode.ALL_DAY, onClick = { cb.update { it.copy(countdownMode = CountdownMode.ALL_DAY) } })
     ChoiceRow("Nothing (off)", null, st.countdownMode == CountdownMode.OFF, onClick = { cb.update { it.copy(countdownMode = CountdownMode.OFF) } })
     Note("Countdowns look up to 90 days ahead.")

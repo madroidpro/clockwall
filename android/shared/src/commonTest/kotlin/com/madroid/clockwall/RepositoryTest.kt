@@ -166,4 +166,26 @@ class RepositoryTest {
         )
         assertTrue(Endpoints.weatherUrl(Location(51.5, -0.12, "London")).contains("latitude=51.5&longitude=-0.12&"))
     }
+
+    @Test
+    fun downloadsEachPersonsCalendarIntoItsOwnFile() = runTest {
+        val fake = Fake { ok(it) }
+        val cache = InMemoryCache()
+        val people = listOf(
+            com.madroid.clockwall.repo.PersonCalendar("a1", "Alex", ical),
+            com.madroid.clockwall.repo.PersonCalendar("s2", "Sam", null),
+            com.madroid.clockwall.repo.PersonCalendar("j3", "Jamie", "https://example.com/not-a-calendar.ics"),
+        )
+        val r = WallRepository(WallRepository.httpClient(fake.engine), cache, { 1_000_000_000_000L }, { null }, { null }, { people })
+        val report = r.sync()
+        assertNotNull(cache.read(WallRepository.personFile("a1")))
+        assertNull(cache.read(WallRepository.personFile("s2")))
+        assertNull(cache.read(WallRepository.personFile("j3")))
+        assertTrue(report.lines.any { it.startsWith("Alex's calendar: updated, 2 events") }, report.lines.toString())
+        assertTrue(report.lines.any { it.startsWith("Sam's calendar: add their secret") }, report.lines.toString())
+        assertTrue(report.lines.any { it.startsWith("Jamie's calendar: that isn't") }, report.lines.toString())
+        assertFalse(report.lines.any { it.startsWith("Calendar:") }, "no family calendar is fine when there are people")
+        assertFalse(report.lines.any { it.contains("private-") }, "the report never holds a link")
+        assertEquals(1, fake.seen.count { it.contains("calendar.google.com") })
+    }
 }

@@ -40,6 +40,10 @@ canvas{background:#fff;border-radius:8px;max-width:100%;height:auto}
 #qrhint{color:#8fa7b0;margin-top:16px}
 a{color:#a8d8cc}
 details{margin-top:10px;color:#8fa7b0;font-size:15px}
+.person{margin-top:12px;padding:12px 14px;border:1px solid #22323d;border-radius:12px}
+.person .row{margin-top:8px}
+.person .row > .sec{flex:0 0 auto;padding:9px 14px;font-size:15px}
+#addPerson{margin-top:12px}
 summary{cursor:pointer;color:#c9d6db}
 </style>
 </head>
@@ -59,6 +63,13 @@ summary{cursor:pointer;color:#c9d6db}
       <p>In Google Calendar on a computer: Settings → pick the calendar under "Settings for my calendars" → Integrate calendar → <b>Secret address in iCal format</b>. Copy it and paste it here.</p>
       <p>Anyone with this address can read the calendar, so treat it like a password. A separate calendar just for the wall is a good idea.</p>
     </details>
+
+    <h2>People <span class="muted">(optional)</span></h2>
+    <p class="muted">Each person's own calendar shows on the wall in their colour, with their initial. Colours are picked on the tablet. People without a calendar of their own can be added there too.</p>
+    <p class="muted">To add one person from their own phone or computer, fill in just their row and scan it from their Edit card on the tablet (Settings → Calendar → People → Scan QR code).</p>
+    <div id="people"></div>
+    <button class="sec" id="addPerson" type="button">+ Add a person</button>
+    <div class="err" id="pplErr"></div>
 
     <h2>Your location</h2>
     <p class="muted">For the weather, and for sunrise and sunset in the scenes.</p>
@@ -88,7 +99,7 @@ summary{cursor:pointer;color:#c9d6db}
       <canvas id="qr" width="1" height="1" hidden></canvas>
       <div id="qrhint">Your QR code appears here.</div>
     </div>
-    <div class="note warn" id="warn" hidden>This code contains your secret calendar address. Scan it, then press Clear or close this tab. Don't photograph it or share it.</div>
+    <div class="note warn" id="warn" hidden>This code contains secret calendar addresses. Scan it, then press Clear or close this tab. Don't photograph it or share it.</div>
     <div class="note">On the tablet: during ClockWall's first-run setup, or later in Settings → Calendar → Scan a QR code. Hold the tablet's camera up to this screen.</div>
   </div>
 </main>
@@ -526,13 +537,18 @@ var Setup = (function () {
   }
   function round4(v) { return Math.round(v * 10000) / 10000; }
   // The payload, in the order the app writes it.
-  function payload(ical, loc) {
+  // people: [{name, ical}], already checked.
+  function payload(ical, loc, people) {
     var o = { v: 1 };
     if (ical) { o.ical = ical; }
     if (loc) {
       o.lat = round4(loc.lat);
       o.lon = round4(loc.lon);
       if (loc.place) { o.place = loc.place; }
+    }
+    if (people && people.length) {
+      o.people = [];
+      for (var i = 0; i < people.length; i++) { o.people.push({ name: people[i].name, ical: people[i].ical }); }
     }
     return JSON.stringify(o);
   }
@@ -612,29 +628,74 @@ if (typeof document !== "undefined") {
       canvas.hidden = false;
     }
 
+    var MAX_PEOPLE = 6;
+    function addPerson() {
+      var box = $("people");
+      if (box.children.length >= MAX_PEOPLE) { return; }
+      var d = document.createElement("div");
+      d.className = "person";
+      d.innerHTML = '<label>Name</label><input class="pname" type="text" maxlength="30" autocomplete="off" placeholder="Alex">' +
+        '<label>Their secret address in iCal format</label>' +
+        '<div class="row"><input class="pical" type="password" autocomplete="off" spellcheck="false" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics">' +
+        '<button class="sec premove" type="button">Remove</button></div>';
+      d.querySelector(".premove").onclick = function () { box.removeChild(d); $("addPerson").hidden = false; };
+      box.appendChild(d);
+      $("addPerson").hidden = box.children.length >= MAX_PEOPLE;
+      d.querySelector(".pname").focus();
+    }
+    $("addPerson").onclick = addPerson;
+    $("show").addEventListener("change", function () {
+      var all = $("people").querySelectorAll(".pical");
+      for (var i = 0; i < all.length; i++) { all[i].type = $("show").checked ? "text" : "password"; }
+    });
+    // The people rows, checked: {people} or {error}. Empty rows are skipped.
+    function people() {
+      var rows = $("people").children, out = [], seen = {};
+      for (var i = 0; i < rows.length; i++) {
+        var name = rows[i].querySelector(".pname").value.replace(/^\s+|\s+$/g, "");
+        var ical = rows[i].querySelector(".pical").value.replace(/^\s+|\s+$/g, "");
+        if (!name && !ical) { continue; }
+        if (!name) { return { error: "Give every calendar a name." }; }
+        if (!ical) { return { error: name + " needs their calendar address. People without one can be added on the tablet." }; }
+        if (!Setup.isCalendarUrl(ical)) { return { error: name + "'s address isn't a Google Calendar secret address." }; }
+        if (seen[name.toLowerCase()]) { return { error: "Two people are called " + name + "." }; }
+        seen[name.toLowerCase()] = true;
+        out.push({ name: name, ical: ical });
+      }
+      return { people: out };
+    }
+
     $("make").onclick = function () {
-      var ical = $("ical").value.replace(/^\s+|\s+$/g, ""), loc = location(), ok = true;
-      $("icalErr").textContent = ""; $("locErr").textContent = "";
+      var ical = $("ical").value.replace(/^\s+|\s+$/g, ""), loc = location(), ok = true, ppl = people();
+      $("icalErr").textContent = ""; $("locErr").textContent = ""; $("pplErr").textContent = "";
+      if (ppl.error) { $("pplErr").textContent = ppl.error; ok = false; }
+      var who = ppl.people || [];
       if (ical && !Setup.isCalendarUrl(ical)) {
         $("icalErr").textContent = "That isn't a Google Calendar secret address. It starts with https://calendar.google.com/calendar/ical/ and ends with .ics.";
         ok = false;
       }
       if (loc && loc.error) { $("locErr").textContent = loc.error; ok = false; }
-      if (ok && !ical && !loc) { $("icalErr").textContent = "Add your calendar address, your location, or both."; ok = false; }
+      if (ok && !ical && !loc && !who.length) { $("icalErr").textContent = "Add your calendar address, your location, or both."; ok = false; }
       if (!ok) { return; }
       try {
-        draw(Setup.payload(ical, loc));
+        draw(Setup.payload(ical, loc, who));
       } catch (err) {
         $("icalErr").textContent = "That's too long to fit in a QR code.";
         return;
       }
-      $("qrhint").textContent = ical && loc ? "Calendar and location" : ical ? "Calendar only" : "Location only";
-      $("warn").hidden = !ical;
+      var parts = [];
+      if (ical) { parts.push("Calendar"); }
+      if (who.length) { parts.push(who.length === 1 ? who[0].name + "'s calendar" : who.length + " people's calendars"); }
+      if (loc) { parts.push("location"); }
+      var hint = parts.length > 1 ? parts.slice(0, -1).join(", ") + " and " + parts[parts.length - 1] : parts[0];
+      $("qrhint").textContent = hint.charAt(0).toUpperCase() + hint.slice(1);
+      $("warn").hidden = !ical && !who.length;
     };
 
     $("clear").onclick = function () {
       $("ical").value = ""; $("city").value = ""; $("lat").value = ""; $("lon").value = ""; $("place").value = "";
       $("results").innerHTML = ""; $("chosen").textContent = ""; $("icalErr").textContent = ""; $("locErr").textContent = "";
+      $("people").innerHTML = ""; $("pplErr").textContent = ""; $("addPerson").hidden = false;
       chosen = null;
       var c = $("qr");
       c.width = c.height = 1;

@@ -27,12 +27,14 @@ data class CachedFile(val text: String, val savedAt: Long)
 interface DataCache {
     suspend fun read(name: String): CachedFile?
     suspend fun write(name: String, text: String, savedAt: Long)
+    suspend fun delete(name: String) {}
 }
 
 class InMemoryCache : DataCache {
     private val files = HashMap<String, CachedFile>()
     override suspend fun read(name: String) = files[name]
     override suspend fun write(name: String, text: String, savedAt: Long) { files[name] = CachedFile(text, savedAt) }
+    override suspend fun delete(name: String) { files.remove(name) }
 }
 
 /** How often each source is downloaded, matching update-calendar.ps1. */
@@ -43,6 +45,11 @@ object Staleness {
 
     fun isDue(saved: CachedFile?, now: Long, minutes: Int, force: Boolean): Boolean =
         force || saved == null || now - saved.savedAt >= minutes * MINUTE_MS
+}
+
+/** A person's calendar to download: [id] names its cached copy, [name] is for the report, [url] is the secret. */
+class PersonCalendar(val id: String, val name: String, val url: String?) {
+    override fun toString() = "PersonCalendar($id, $name, link ${if (url != null) "set" else "none"})"
 }
 
 /** What a sync did, one line per source, in the same words as update-log.txt. Never holds the iCal address. */
@@ -59,6 +66,8 @@ class WallRepository(
     private val now: () -> Long,
     private val calendarUrl: suspend () -> String?,
     private val location: suspend () -> Location?,
+    /** Each person's own calendar, for a colour per person. */
+    private val people: suspend () -> List<PersonCalendar> = { emptyList() },
 ) {
     private val lock = Mutex()
 
@@ -67,26 +76,22 @@ class WallRepository(
         val changed = mutableSetOf<String>()
         val t = now()
 
-        // ---------- Calendar ----------
+        // ---------- Calendars: the family one, then each person's ----------
+        val ppl = people()
         if (Staleness.isDue(cache.read(CALENDAR), t, Staleness.CALENDAR_MIN, force)) {
             val url = calendarUrl()?.trim().orEmpty()
             if (url.isEmpty()) {
-                lines += "Calendar: add your secret iCal address in Settings."
-            } else if (!Endpoints.isCalendarUrl(url)) {
-                lines += "Calendar: that isn't a Google Calendar secret iCal address."
+                if (ppl.isEmpty()) lines += "Calendar: add your secret iCal address in Settings."
             } else {
-                when (val r = getText(url)) {
-                    is Fetch.Ok -> if (r.text.trimStart().startsWith("BEGIN:VCALENDAR")) {
-                        cache.write(CALENDAR, r.text, now())
-                        changed += CALENDAR
-                        lines += "Calendar: updated, ${r.text.split("BEGIN:VEVENT").size - 1} events in the file."
-                    } else {
-                        lines += "Calendar: download failed, kept the previous one. The address didn't return a calendar."
-                    }
-                    // The reason never includes the address, which is a secret
-                    is Fetch.Failed -> lines += "Calendar: download failed, kept the previous one. ${r.reason}"
-                }
+                fetchCalendar(url, CALENDAR, "Calendar", lines, changed)
             }
+        }
+        for (p in ppl) {
+            val file = personFile(p.id)
+            if (!Staleness.isDue(cache.read(file), t, Staleness.CALENDAR_MIN, force)) continue
+            val url = p.url?.trim().orEmpty()
+            if (url.isEmpty()) lines += "${p.name}'s calendar: add their secret iCal address in Settings."
+            else fetchCalendar(url, file, "${p.name}'s calendar", lines, changed)
         }
 
         // ---------- Weather and air quality, for the same location ----------
@@ -119,6 +124,24 @@ class WallRepository(
             }
         }
         SyncReport(lines, changed)
+    }
+
+    private suspend fun fetchCalendar(url: String, file: String, label: String, lines: MutableList<String>, changed: MutableSet<String>) {
+        if (!Endpoints.isCalendarUrl(url)) {
+            lines += "$label: that isn't a Google Calendar secret iCal address."
+            return
+        }
+        when (val r = getText(url)) {
+            is Fetch.Ok -> if (r.text.trimStart().startsWith("BEGIN:VCALENDAR")) {
+                cache.write(file, r.text, now())
+                changed += file
+                lines += "$label: updated, ${r.text.split("BEGIN:VEVENT").size - 1} events in the file."
+            } else {
+                lines += "$label: download failed, kept the previous one. The address didn't return a calendar."
+            }
+            // The reason never includes the address, which is a secret
+            is Fetch.Failed -> lines += "$label: download failed, kept the previous one. ${r.reason}"
+        }
     }
 
     private sealed interface Fetch {
@@ -159,6 +182,8 @@ class WallRepository(
 
     companion object {
         const val CALENDAR = "calendar.ics"
+        /** A person's calendar in the cache; [id] is made of letters and digits only. */
+        fun personFile(id: String) = "person-$id.ics"
         const val WEATHER = "weather.json"
         const val AIR = "air.json"
         private const val MAX_REDIRECTS = 5

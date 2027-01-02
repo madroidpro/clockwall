@@ -14,7 +14,12 @@ import com.madroid.clockwall.model.Location
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.longOrNull
@@ -52,12 +57,21 @@ data class WallSettings(
     val ticks: Map<String, Long> = emptyMap(),
     /** First-run setup has been finished (or skipped through). */
     val setupDone: Boolean = false,
+    /** A colour per person: each has their own calendar (its secret link is in [SecretStore]). */
+    val people: List<PersonEntry> = emptyList(),
+    /** "Alex: haircut" in the family calendar shows as Alex's. */
+    val matchNames: Boolean = true,
+    /** Android only: a left-to-right swipe on the wall opens the month calendar. */
+    val swipeCalendar: Boolean = true,
 ) {
     companion object {
         val INTERVALS = listOf(15_000L, 30_000L, 60_000L, 120_000L, 300_000L, 600_000L, 1_800_000L, 3_600_000L)
         val SCENE_PICKS = listOf("daily", "0", "1", "3", "4", "5")
     }
 }
+
+/** A person on the wall: [id] is letters and digits, [color] a place in People.COLORS. */
+data class PersonEntry(val id: String, val name: String, val color: Int)
 
 private val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
@@ -85,6 +99,9 @@ class SettingsStore(private val context: Context) {
         val displayMode = stringPreferencesKey("displayMode")
         val ticks = stringPreferencesKey("todoTicks")
         val setupDone = booleanPreferencesKey("setupDone")
+        val people = stringPreferencesKey("people")
+        val matchNames = booleanPreferencesKey("matchNames")
+        val swipeCalendar = booleanPreferencesKey("swipeCalendar")
     }
 
     val settings: Flow<WallSettings> = context.settingsStore.data.map { readFrom(it) }
@@ -114,6 +131,9 @@ class SettingsStore(private val context: Context) {
             p[K.displayMode] = s.displayMode.key
             p[K.ticks] = JsonObject(s.ticks.mapValues { JsonPrimitive(it.value) }).toString()
             p[K.setupDone] = s.setupDone
+            p[K.people] = formatPeople(s.people)
+            p[K.matchNames] = s.matchNames
+            p[K.swipeCalendar] = s.swipeCalendar
         }
     }
 
@@ -141,6 +161,9 @@ class SettingsStore(private val context: Context) {
             displayMode = DisplayMode.entries.firstOrNull { it.key == p[K.displayMode] } ?: d.displayMode,
             ticks = p[K.ticks]?.let(::parseTicks) ?: emptyMap(),
             setupDone = p[K.setupDone] ?: false,
+            people = p[K.people]?.let(::parsePeople) ?: emptyList(),
+            matchNames = p[K.matchNames] ?: d.matchNames,
+            swipeCalendar = p[K.swipeCalendar] ?: d.swipeCalendar,
         )
     }
 
@@ -157,6 +180,39 @@ class SettingsStore(private val context: Context) {
         }
 
         fun formatLocation(l: Location): String = "${l.latitude}, ${l.longitude}, ${l.place}"
+
+        private val ID = Regex("[A-Za-z0-9]{1,32}")
+
+        fun formatPeople(people: List<PersonEntry>): String = JsonArray(people.map {
+            JsonObject(mapOf("id" to JsonPrimitive(it.id), "name" to JsonPrimitive(it.name), "color" to JsonPrimitive(it.color)))
+        }).toString()
+
+        /**
+         * The people a setup code brings, in its order, replacing [before]. Someone already here (same name, any case)
+         * keeps their id and colour; newcomers get the first colour nobody has.
+         */
+        fun peopleFromSetup(before: List<PersonEntry>, names: List<String>, newId: () -> String): List<PersonEntry> {
+            val out = mutableListOf<PersonEntry>()
+            for (n in names.take(com.madroid.clockwall.people.People.MAX)) {
+                val old = before.firstOrNull { b -> b.name.equals(n, ignoreCase = true) && out.none { it.id == b.id } }
+                val color = old?.color ?: run {
+                    val used = out.map { it.color }.toSet() + before.filter { b -> names.any { it.equals(b.name, ignoreCase = true) } }.map { it.color }
+                    com.madroid.clockwall.people.People.COLORS.indices.firstOrNull { it !in used } ?: 0
+                }
+                out += PersonEntry(old?.id ?: newId(), n, color)
+            }
+            return out
+        }
+
+        fun parsePeople(s: String): List<PersonEntry> = runCatching {
+            Json.parseToJsonElement(s).jsonArray.mapNotNull { e ->
+                val o = e.jsonObject
+                val id = o["id"]?.jsonPrimitive?.contentOrNull?.takeIf { ID.matches(it) } ?: return@mapNotNull null
+                val name = o["name"]?.jsonPrimitive?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+                val color = o["color"]?.jsonPrimitive?.intOrNull?.takeIf { it in com.madroid.clockwall.people.People.COLORS.indices } ?: 0
+                PersonEntry(id, name, color)
+            }.distinctBy { it.id }.take(com.madroid.clockwall.people.People.MAX)
+        }.getOrDefault(emptyList())
 
         private fun parseTicks(s: String): Map<String, Long> = runCatching {
             Json.parseToJsonElement(s).jsonObject.mapNotNull { (k, v) -> (v as? JsonPrimitive)?.longOrNull?.let { k to it } }.toMap()

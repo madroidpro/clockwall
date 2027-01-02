@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>People · 5. Settings → Calendar (Android)</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.btn{font-family:inherit;font-size:20px;border-radius:12px;padding:14px 28px;cursor:pointer}
+.pri{border:0;background:#a8d8cc;color:#10201c;font-weight:500}
+.sec{border:1px solid #4b6577;background:transparent;color:#f2f6f7}
+.muted{color:#8fa7b0}
+.mint{color:#a8d8cc}
+.av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:#10201c;font-weight:600;flex:none;box-sizing:border-box}
+.stack .av+.av{margin-left:-7px}
+</style>
+</helmet>
+  <!-- The family calendar is today's single link, so nothing changes for anyone who doesn't add people. A person whose link stops working is flagged here, and their old events stay on the wall. -->
+<div style="position:relative;width:1280px;height:800px;overflow:hidden;font-family:Inter,sans-serif;color:#f2f6f7;background:#0f1a22">
+  <div style="position:absolute;left:0;top:0;bottom:0;width:300px;background:#0b141b;padding:28px 18px;box-sizing:border-box">
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:22px"><button type="button" class="btn sec" style="font-size:15px;padding:8px 14px">Back</button><span style="font-size:24px">Settings</span></div><div style="padding:11px 16px;border-radius:10px;font-size:16px;">Display mode</div><div style="padding:11px 16px;border-radius:10px;font-size:16px;">Layout</div><div style="padding:11px 16px;border-radius:10px;font-size:16px;">Clock & night</div><div style="padding:11px 16px;border-radius:10px;font-size:16px;background:#1c2e3a">Calendar</div><div style="padding:11px 16px;border-radius:10px;font-size:16px;">To-dos</div><div style="padding:11px 16px;border-radius:10px;font-size:16px;">Weather</div><div style="padding:11px 16px;border-radius:10px;font-size:16px;">Photos</div><div style="padding:11px 16px;border-radius:10px;font-size:16px;">About</div></div>
+  <div style="position:absolute;left:300px;right:0;top:0;bottom:0;padding:34px 56px;box-sizing:border-box">
+    <div style="font-size:30px">Calendar</div>
+    <div class="muted" style="font-size:15px;margin-top:6px">Give each person their own calendar and colour. Their events show with their initial on the wall.</div>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:22px">
+      <div style="display:flex;align-items:center;gap:18px;padding:14px 18px;border-radius:14px;background:#15232d"><span class="av" style="width:40px;height:40px;font-size:20px;background:#a8d8cc;border:2px solid #15232d">★</span><div style="flex:1"><div style="font-size:19px">Family (shared calendar)</div><div style="font-size:14px;margin-top:3px;color:#8fa7b0">Everyone's events · no colour on the wall</div></div><button type="button" class="btn sec" style="font-size:15px;padding:8px 16px">Edit</button></div>
+      <div style="display:flex;align-items:center;gap:18px;padding:14px 18px;border-radius:14px;background:#15232d"><span class="av" style="width:40px;height:40px;font-size:20px;background:#ff8a7a;border:2px solid #15232d">A</span><div style="flex:1"><div style="font-size:19px">Alex</div><div style="font-size:14px;margin-top:3px;color:#8fa7b0">Coral · secret link set · 6 events this week</div></div><button type="button" class="btn sec" style="font-size:15px;padding:8px 16px">Edit</button></div>
+      <div style="display:flex;align-items:center;gap:18px;padding:14px 18px;border-radius:14px;background:#15232d"><span class="av" style="width:40px;height:40px;font-size:20px;background:#6cb8ff;border:2px solid #15232d">S</span><div style="flex:1"><div style="font-size:19px">Sam</div><div style="font-size:14px;margin-top:3px;color:#8fa7b0">Sky · secret link set · 4 events this week</div></div><button type="button" class="btn sec" style="font-size:15px;padding:8px 16px">Edit</button></div>
+      <div style="display:flex;align-items:center;gap:18px;padding:14px 18px;border-radius:14px;background:#15232d"><span class="av" style="width:40px;height:40px;font-size:20px;background:#b39dff;border:2px solid #15232d">J</span><div style="flex:1"><div style="font-size:19px">Jamie</div><div style="font-size:14px;margin-top:3px;color:#8fa7b0">Violet · secret link set · 5 events this week</div></div><button type="button" class="btn sec" style="font-size:15px;padding:8px 16px">Edit</button></div>
+      <div style="display:flex;align-items:center;gap:18px;padding:14px 18px;border-radius:14px;background:#15232d"><span class="av" style="width:40px;height:40px;font-size:20px;background:#f4c15d;border:2px solid #15232d">R</span><div style="flex:1"><div style="font-size:19px">Robin</div><div style="font-size:14px;margin-top:3px;color:#f4c15d">Amber · link not working: last update failed 2 h ago</div></div><button type="button" class="btn sec" style="font-size:15px;padding:8px 16px">Edit</button></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:16px;margin-top:16px"><button type="button" class="btn sec" style="font-size:17px;padding:10px 20px">+ Add a person</button><span class="muted" style="font-size:14px">Up to 6 people</span></div>
+    <div style="display:flex;align-items:center;gap:18px;margin-top:26px;padding:16px 18px;border-radius:14px;background:#15232d">
+      <div style="flex:1"><div style="font-size:18px">Match names in event titles</div><div class="muted" style="font-size:14px;margin-top:3px">In the family calendar, "Alex: dentist" gets Alex's colour. Handy if you keep one calendar for everyone.</div></div>
+      <div style="width:52px;height:30px;border-radius:15px;background:#a8d8cc;position:relative"><div style="position:absolute;right:3px;top:3px;width:24px;height:24px;border-radius:12px;background:#10201c"></div></div>
+    </div>
+</div>
+</div>
+</x-dc>
+</body>
+</html>

@@ -1,19 +1,29 @@
 # ClockWall
 
-**Give that old Windows tablet in your drawer a second life as a beautiful wall clock, photo frame and family calendar. It's tiny, free and private, and it takes about ten minutes to set up.**
+**Give that old Windows or Android tablet in your drawer a second life as a beautiful wall clock, photo frame and family calendar. It's free, private and open source, and it takes about ten minutes to set up.**
 
-ClockWall started as a way to rescue a 2012 Surface RT: a tablet with a slow processor, an outdated browser and no more Windows updates. If it runs well there, it runs well almost anywhere. Any Windows 10 or 11 device will do, from a decade-old tablet to a current laptop.
+ClockWall started as a way to rescue a 2012 Surface RT: a tablet with a slow processor, an outdated browser and no more Windows updates. If it runs well there, it runs well almost anywhere. It now comes in two versions that show exactly the same wall:
 
-Have an old Android tablet instead? There's an [Android version](#android-version) too, with the same layouts, scenes and rules.
+| | **Windows** | **Android** |
+|---|---|---|
+| **Runs on** | Any Windows 10 or 11 device, even a 2012 Surface RT | Any tablet with Android 7.0 or later |
+| **What it is** | One web page and one small script, about 100 KB | An app, about 4 MB |
+| **Install** | Copy a folder, run one script | Install the APK, then scan a QR code |
+| **Extras** | Runs from a plain folder, nothing to install | Kiosk mode with a PIN, home-screen mode, screen saver while charging, kitchen timer |
+| **Get started** | [Set it up on Windows](#set-it-up) | [Set it up on Android](#android-version) |
+
+Both have no server, no account, no ads and no tracking.
 
 ### Why ClockWall
 
-- **Featherweight.** The whole app is about 100 KB: one web page and one small script. There's nothing to install, no app store, no runtime and no build step. Copy a folder and open a file.
-- **Made for old hardware.** It runs smoothly on a 1.3 GHz Tegra 3 with 2 GB of RAM. The background updater wakes for a few seconds every 5 minutes and then sleeps.
+- **Works on the tablet you already have.** Windows 10 or 11, or Android 7.0 and later, which covers most tablets made since 2017. No new hardware, no subscription.
+- **Featherweight.** On Windows, the whole thing is about 100 KB: one web page and one small script, with no install and no build step. It runs smoothly on a 1.3 GHz Tegra 3 with 2 GB of RAM.
+- **A real appliance on Android.** Lock the tablet to the wall with Kiosk mode and a PIN, or make ClockWall the home screen so it comes back after every restart. Set it up by scanning a QR code, so you never type a long calendar address on a tablet keyboard.
 - **No server, no account, no subscription.** Everything runs on the device itself. Weather and air quality come from Open-Meteo, which is free and needs no API key.
 - **Private and security-minded.** No tracking, no analytics, no cloud, no open ports. Nothing signs into your Google account, and there's [clear guidance](#security) for running an unpatched device safely.
 - **Beautiful without any setup.** Six illustrated scenes follow the real sun through the day, from dawn colours through golden evenings to the moon and stars at night. Add your own photos if you like.
 - **Readable from across the room.** Four big-text layouts are made for a wall or a shelf.
+- **Handy in the kitchen.** On Android, start a timer with one tap. A ring on the wall counts down, and a soft chime tells you when time's up.
 - **Easy to change.** It's plain HTML, CSS and JavaScript that you can read in Notepad, and [`AGENTS.md`](AGENTS.md) lets an AI coding agent set it up or customise it for you.
 
 ![Layout A in the morning](docs/images/layout-a-morning.png)
@@ -22,20 +32,32 @@ Have an old Android tablet instead? There's an [Android version](#android-versio
 |---|---|---|
 | ![Layout E](docs/images/layout-e-midday.png) | ![Layout G](docs/images/layout-g-evening.png) | ![Layout B](docs/images/layout-b-night.png) |
 
+**On an Android tablet**
+
+| A kitchen timer on the wall | Time's up | App, home screen or kiosk |
+|---|---|---|
+| ![Android: the wall with a kitchen timer running](docs/images/android-kitchen-timer.png) | ![Android: the time's up alert](docs/images/android-times-up.png) | ![Android: choosing a display mode](docs/images/android-display-modes.png) |
+
 ## What it shows
 
 - **A large clock and the date**, in 12 or 24-hour time.
 - **Built-in scenes that follow the sun.** Six illustrated scenes (hills, lake, seaside, pine forest, dunes, starry night) change with the time of day: dawn colours, a sun that rises and sets at your real local times, golden evenings, and the moon and stars at night. You don't need any photos.
 - **Your own photos instead**, if you prefer. They crossfade at an interval you choose.
 - **Your Google Calendar for the coming week.** Today's events, what's on now and what's next. Tap to open the full week, with a Sync button.
+- **A month calendar.** In the week view, switch to *Month* for the whole month at a glance, and step back or ahead to any month in your calendar. Tap a day to see everything on it. It stays open for 2 minutes, so there's time to look around.
 - **Weather** for the week, a **rain alert**, and **air quality** (Indian national AQI scale).
+- **A colour per person.** Give each family member their own Google Calendar and colour, and their events show with their initial in that colour, everywhere on the wall. An event in two people's calendars shows once, with both. In the week view, tap a name to see just their week. Events in the family calendar can be marked too, by starting the title with a name: "Alex: haircut". [Set it up](#a-colour-per-person).
 - **Countdowns.** Put a `*` in an event's title to get "3 days to …".
 - **The tablet's battery level** and whether it's charging, coloured by what's left: green above 75%, yellow above 20%, red at 20% or less. On battery it also says roughly how long it will last ("about 5 h left"), so you know when to charge. The Android app works this out from how fast the level is falling, so the estimate appears after 10 minutes or so off the charger; on Windows it comes from Windows itself.
+- **A to-do list** from a Google Calendar event, which you tick off on the wall.
 - **Eight layouts.** A to D are standard, and E to H use big text you can read from across the room. Choose one in Settings.
+- **On Android, also:** swipe from left to right on the wall to open the month calendar (turn it off in Settings → *Calendar*), a kitchen timer, Kiosk and home-screen modes, a screen saver while charging, and setup by QR code. [More below](#android-version).
 
 ![The scenes through the day](docs/images/scenes-through-the-day.png)
 
-## What you need
+## What you need (Windows)
+
+For an Android tablet, skip to the [Android version](#android-version).
 
 - A Windows 10 or 11 device with a browser and PowerShell 5.1, which both versions include. That covers:
   - ordinary PCs, laptops and tablets (x86, x64 or ARM);
@@ -45,6 +67,8 @@ Have an old Android tablet instead? There's an [Android version](#android-versio
 - Optionally, a Google account for the calendar. A separate "wall" calendar works best.
 
 ## Set it up
+
+These steps are for Windows. For Android, see [Android version](#android-version).
 
 > **Before you start:** connect the device to your **guest Wi-Fi**, not your main home network. It's the single most effective way to keep an old, unpatched device away from everything else you own. [Why this matters](#security).
 
@@ -69,6 +93,20 @@ Tap anywhere to show the **Settings** button. In Settings you can:
 - switch 12 or 24-hour time;
 - turn the calendar, weather, rain alert, AQI, countdowns and battery on or off;
 - update right away.
+
+### A colour per person
+
+Each person needs a Google Calendar of their own (their personal one, or one made for them), and its secret iCal address. Then add a line for each person to `calendar-url.txt`, under the family calendar's address, up to 6:
+
+```
+https://calendar.google.com/calendar/ical/…family…/basic.ics
+Alex: https://calendar.google.com/calendar/ical/…alex…/basic.ics
+Sam (teal): https://calendar.google.com/calendar/ical/…sam…/basic.ics
+```
+
+Colours are picked in turn, or name one in brackets: coral, amber, lime, teal, sky, violet, pink, sand. The family line is optional. The next update downloads each calendar into its own file next to the clock. Events in the family calendar whose title starts with a person's name and a colon, like "Alex: haircut", count as theirs too; turn that off in Settings → *Calendar* → *Match names in event titles*.
+
+On Android, add people in Settings → *Calendar* → *People*, or put them on the setup QR page, which makes one code for everyone's calendars. To add one person's calendar without typing it, press *Scan QR code* on their card: on their own phone or computer they open the setup page, fill in just their row, and hold it up to the tablet (a QR code of just their secret address works too). On the tablet a person doesn't need a calendar of their own: without one, their events come from the family calendar by name.
 
 ### Using your own photos
 
@@ -105,12 +143,12 @@ The page loads data with `<script>` tags rather than `fetch`, so it works from a
 | `clock-wall.html` | The whole wall: clock, scenes, layouts, settings, week view |
 | `update-calendar.ps1` | Downloads calendar, weather, air quality and battery data |
 | `install-schedule.bat` | Creates the scheduled task, startup shortcut and *Update now* handler |
-| `calendar-url.txt` | Your secret iCal address. **Never share or commit it.** |
+| `calendar-url.txt` | Your secret iCal address, and one line per person if you use a colour per person. **Never share or commit it.** |
 | `weather-location.txt` | Latitude, longitude and place name |
 | `lock-down.bat` / `undo-lock-down.bat` | Hardening for an unpatched device (see [Security](#security)) |
 | `README.txt` | Short offline copy of these steps |
 
-These files are created by the updater: `calendar.js`, `weather.js`, `air.js`, `battery.js`, `update-log.txt`, `last-run.txt`.
+These files are created by the updater: `calendar.js`, `weather.js`, `air.js`, `battery.js`, `update-log.txt`, `last-run.txt`, and with people, `calendar-family.ics` and `calendar-person-*.ics` (cached copies, used when a download fails; they hold calendar data, so keep them private too).
 
 ## Troubleshooting
 
@@ -126,7 +164,14 @@ To remove the scheduled task, run this as administrator:
 
 ## Android version
 
-The same wall clock as an Android app, for tablets running **Android 7.0 or later** in landscape. It shows the same eight layouts, scenes, calendar, weather, air quality, countdowns and battery as the web version, and follows the same rules. Like the web version it has no server, no account, no ads and no analytics.
+The same wall clock as an Android app, for tablets running **Android 7.0 or later** in landscape. That covers most tablets made since 2017, including cheap ones and ones that no longer get updates. It shows the same eight layouts, scenes, calendar, weather, air quality, countdowns and battery as the web version, and follows the same rules. Like the web version it has no server, no account, no ads and no analytics.
+
+What the Android version adds:
+- **Three ways to run:** as an ordinary app, as the tablet's home screen, or locked in Kiosk mode with a PIN. [Modes](#modes).
+- **Setup by QR code.** Make a code on your computer and hold the tablet up to it. The secret calendar address is never typed on the tablet.
+- **A kitchen timer** with a soft chime, usable in every mode.
+- **A screen saver** while the tablet charges.
+- **Stays fresh by itself:** it updates in the background and starts again after a restart.
 
 ### Install it
 
@@ -142,7 +187,7 @@ The first time it opens, ClockWall walks you through a few steps:
 1. **Choose a mode** (below). You can change it later in Settings → *Display mode*.
 2. **Calendar and location.** The easy way is a QR code, so you never type the secret iCal address on the tablet:
    1. On a computer, download [`android/setup-qr/index.html`](android/setup-qr/index.html) and open it in a browser. It works offline and sends nothing anywhere.
-   2. Paste your calendar's secret address (see [Set it up](#set-it-up) above for where to find it) and pick your city.
+   2. Paste your calendar's secret address (see [Set it up](#set-it-up) above for where to find it) and pick your city. To give family members [their own colour](#a-colour-per-person), add each one's name and calendar address too.
    3. Hold the tablet up to the QR code the page shows.
 
    A QR code of just the secret address, made any other way, works too (for the calendar only). You can also *Type it in instead*, or *Skip for now*. The camera is only used to read the code.

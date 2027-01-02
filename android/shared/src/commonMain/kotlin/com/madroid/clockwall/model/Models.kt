@@ -3,7 +3,8 @@ package com.madroid.clockwall.model
 /**
  * One calendar event, or one occurrence of a repeating event. Times are epoch ms.
  * [marked] is set when the title started or ended with a * or star (a countdown event);
- * the marks are already removed from [title] by then.
+ * the marks are already removed from [title] by then. [who] lists the people it belongs to, by their
+ * place in the people list; empty means the shared family calendar.
  */
 data class Event(
     val title: String,
@@ -12,6 +13,7 @@ data class Event(
     val allDay: Boolean,
     val desc: String = "",
     val marked: Boolean = false,
+    val who: List<Int> = emptyList(),
 )
 
 /** Which events get a countdown chip: titles marked with a * or star, every all-day event, or none. */

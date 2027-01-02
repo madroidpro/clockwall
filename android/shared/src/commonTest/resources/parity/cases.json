@@ -74,5 +74,6 @@
     { "id": "new-moon-ish", "now": "2026-03-19T01:00", "weather": null }
   ],
   "night": [[22, 6], [0, 7], [6, 22], [9, 9], [23, 0]],
-  "battLeft": [-5, 0, 1, 14, 15, 22, 37, 55, 57, 58, 74, 75, 89, 90, 240, 255, 585, 599, 600, 630, 1439, 2879, 2880, 5000]
+  "battLeft": [-5, 0, 1, 14, 15, 22, 37, 55, 57, 58, 74, 75, 89, 90, 240, 255, 585, 599, 600, 630, 1439, 2879, 2880, 5000],
+  "people": {"calendars": [{"id": "all-match", "now": "2026-03-06T08:00", "family": "people-family.ics", "match": true, "people": [{"name": "Alex", "ics": "people-alex.ics"}, {"name": "Sam", "ics": "people-sam.ics"}]}, {"id": "all-no-match", "now": "2026-03-06T08:00", "family": "people-family.ics", "match": false, "people": [{"name": "Alex", "ics": "people-alex.ics"}, {"name": "Sam", "ics": "people-sam.ics"}]}, {"id": "people-only", "now": "2026-03-07T09:00", "family": null, "match": true, "people": [{"name": "Sam", "ics": "people-sam.ics"}, {"name": "Alex", "ics": "people-alex.ics"}, {"name": "Jamie", "ics": null}]}, {"id": "family-only", "now": "2026-03-06T08:00", "family": "people-family.ics", "match": true, "people": []}], "colors": [[], ["", "", ""], ["teal", "", "teal"], ["Coral ", " SKY", "nope", null, "lime"], ["", "", "", "", "", "", "", "", "", ""]], "initials": ["alex", " sam ", "", "éva", "1st", null], "prefix": [["Alex: haircut", "Alex"], ["alex :  Bus pass", "Alex"], ["Alexander visits", "Alex"], ["Sam:", "Sam"], ["Sam: ", "Sam"], ["Alex", "Alex"], ["Alex:x", " Alex "], ["Al: x", ""]]}
 }

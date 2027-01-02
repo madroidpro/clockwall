@@ -36,6 +36,8 @@ object Demo {
         settings: WallSettings = WallSettings(layout = layout, location = Location(12.9716, 77.5946, "Bengaluru")),
         battery: BatteryState? = BatteryState(100, pluggedIn = true, charging = false),
         ticks: Map<String, Long> = mapOf("water the plants" to now - 2 * HOUR_MS),
+        /** Alex, Sam and Jamie, each with their own calendar (a colour per person). */
+        people: Boolean = false,
     ): WallState {
         val p = clock.parts(now)
         val isDay = if (p.hour in 7..18) 1 else 0
@@ -49,9 +51,22 @@ object Demo {
             weather = WeatherData(f, now - 10 * 60_000, "Bengaluru"),
             air = air, airUpdated = now - 20 * 60_000,
         )
+        if (people) {
+            val who = PEOPLE.map { (id, name, color) -> com.madroid.clockwall.data.PersonEntry(id, name, color) }
+            val texts = PEOPLE.associate { it.first to res("demo-${it.first}.ics") }
+            val pdata = data.copy(personIcs = texts, personUpdated = texts.mapValues { now - 6 * 60_000 })
+            val s = settings.copy(ticks = ticks, people = who)
+            val cal = CalendarData.from(ics, who.map { texts[it.id] }, who.map { it.name }, s.matchNames, now, clock)
+            return WallStateFactory.build(now, zone, s, pdata, cal, battery, hasCalendarUrl = true, personLinks = texts.keys)
+                .copy(source = com.madroid.clockwall.events.CalendarSource(ics, who.map { texts[it.id] }, who.map { it.name }, s.matchNames))
+        }
         val s = settings.copy(ticks = ticks)
         return WallStateFactory.build(now, zone, s, data, CalendarData.from(ics, now, clock), battery, hasCalendarUrl = true)
+            .copy(source = com.madroid.clockwall.events.CalendarSource(ics))
     }
+
+    /** id, name and colour (coral, sky, violet). */
+    val PEOPLE = listOf(Triple("alex", "Alex", 0), Triple("sam", "Sam", 4), Triple("jamie", "Jamie", 5))
 
     private fun WallClock.isoLocalString(t: Long): String {
         val p = parts(t)

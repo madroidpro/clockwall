@@ -7,6 +7,7 @@ import com.madroid.clockwall.model.Event
 import com.madroid.clockwall.model.JS_WS
 import com.madroid.clockwall.model.WallClock
 import com.madroid.clockwall.model.jsRound
+import com.madroid.clockwall.people.People
 import com.madroid.clockwall.todo.Todo
 import com.madroid.clockwall.weather.Weather
 import com.madroid.clockwall.weather.WeatherData
@@ -33,13 +34,20 @@ data class CalendarData(
             e.copy(title = clean.ifEmpty { "(No title)" }, marked = clean != e.title)
         }
 
-        /** The same steps as `useCalendar()` in the web version. */
-        fun from(ics: String, now: Long, clock: WallClock): CalendarData {
-            val ical = Ical(clock)
+        /** The same steps as `useCalendar()` in the web version, with just the family calendar. */
+        fun from(ics: String, now: Long, clock: WallClock): CalendarData = from(ics, emptyList(), emptyList(), true, now, clock)
+
+        /**
+         * The same steps as `useCalendar()` in the web version: the family calendar ([family], may be null) and
+         * each person's ([people], in the same order as [names]; null if not downloaded yet), merged by [People.merge].
+         */
+        fun from(family: String?, people: List<String?>, names: List<String>, matchNames: Boolean, now: Long, clock: WallClock): CalendarData {
             val from = clock.midnight(now)
-            val all = cleanTitles(ical.expand(ics, from, now + WEEK_MS))
+            val source = CalendarSource(family, people, names, matchNames)
+            fun window(to: Long): List<Event> = source.expand(from, to, clock)
+            val all = window(now + WEEK_MS)
             val (todos, events) = all.partition { Todo.isTodoTitle(it.title) }
-            val ahead = cleanTitles(ical.expand(ics, from, from + COUNTDOWN_AHEAD_MS)).filterNot { Todo.isTodoTitle(it.title) }
+            val ahead = window(from + COUNTDOWN_AHEAD_MS).filterNot { Todo.isTodoTitle(it.title) }
             return CalendarData(events, todos, ahead)
         }
     }
