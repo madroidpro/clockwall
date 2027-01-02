@@ -1,5 +1,6 @@
 package com.madroid.clockwall
 
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -10,6 +11,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.madroid.clockwall.data.HealthData
@@ -194,6 +197,23 @@ class HealthScreens {
         assertTrue("not cut off with …", !layout[0].isLineEllipsized(0))
     }
 
+    /** On the wall it's called Healthcare; the button opens the page. */
+    @Test fun tapBarSaysHealthcare() {
+        show(healthState(13, 5))
+        // A tap on the sky, as TimerTest does: the tap lands on waitForIdle, then the clock moves (the bar stays 5 s).
+        compose.onRoot().performTouchInput { click(androidx.compose.ui.geometry.Offset(width * 0.6f, height * 0.33f)) }
+        compose.waitForIdle()
+        repeat(5) { compose.mainClock.advanceTimeBy(100) }
+        shoot("wall-tap-bar")
+        compose.onNodeWithTag(HealthTags.BUTTON).assertTextEquals("Healthcare")
+        assertEquals(0, compose.onAllNodesWithText("Medicines").fetchSemanticsNodes().size)
+        shoot("wall-tap-bar")
+        compose.onNodeWithTag(HealthTags.BUTTON).performClick()
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(500)
+        compose.onNodeWithTag(HealthTags.PAGE, useUnmergedTree = true).assertExists()
+    }
+
     @Test fun offInSettingsMeansNoChip() {
         show(healthState(13, 5) { it.copy(healthOnWall = false) })
         assertEquals(0, compose.onAllNodesWithTag(HealthTags.CHIP).fetchSemanticsNodes().size)
@@ -203,11 +223,9 @@ class HealthScreens {
 
     @Test fun chipOpensThePageAndDosesTick() {
         show(healthState(13, 5))
-        // With the test clock held, the page's first frame after another test's wall may not come; let it run for the tap.
-        compose.mainClock.autoAdvance = true
         compose.onNodeWithTag(HealthTags.CHIP).performClick()
-        compose.waitForIdle()
-        compose.mainClock.autoAdvance = false
+        compose.waitForIdle()                                   // the tap lands, then the clock moves
+        compose.mainClock.advanceTimeBy(500)
         compose.onNodeWithText("Healthcare").assertExists()
         compose.onNodeWithText("Mark taken").performClick()
         compose.onNodeWithText("Taken late").performClick()

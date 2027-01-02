@@ -127,7 +127,7 @@ internal fun slotTime(s: WallState, minute: Int): String = s.labels.time(s.today
 
 // ---------- On the wall ----------
 
-/** The Medicines button in the tap bar. */
+/** The Healthcare button in the tap bar (the wall says Healthcare; Settings keeps "Medicines"). */
 @Composable
 fun HealthButton(onClick: () -> Unit) {
     val w = LocalWall.current
@@ -138,7 +138,7 @@ fun HealthButton(onClick: () -> Unit) {
     ) {
         PillIcon(w.vw(1.6f))
         Spacer(Modifier.width(w.vw(0.7f)))
-        Line("Medicines", w.text(1.3f, weight = FontWeight.Medium))
+        Line("Healthcare", w.text(1.3f, weight = FontWeight.Medium))
     }
 }
 
@@ -233,7 +233,7 @@ fun HealthReminder(s: WallState, actions: HealthActions, onClose: (snooze: Boole
                     KitButton("Skip this time", primary = false, small = true) {
                         due.forEach { actions.tick(it.dose.key, Mark.SKIPPED) }; onClose(false)
                     }
-                    KitButton("Open medicines", primary = false, small = true) { onClose(false); onOpenPage() }
+                    KitButton("Open Healthcare", primary = false, small = true) { onClose(false); onOpenPage() }
                 }
                 BasicText("Chimes once · closes by itself after 2 minutes", Modifier.padding(top = px.dp(16)), style(15, C.muted))
             }
