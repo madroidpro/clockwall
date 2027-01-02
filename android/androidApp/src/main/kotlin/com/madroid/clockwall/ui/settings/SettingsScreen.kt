@@ -121,15 +121,7 @@ fun SettingsScreen(s: WallState, syncing: Boolean, cb: SettingsCallbacks, initia
     var section by rememberSaveable { mutableStateOf(initial) }
     // Healthcare's wizard takes the whole screen while it's open; Medicine(null) = adding.
     var medWizard by remember { mutableStateOf<Pair<Boolean, com.madroid.clockwall.health.Medicine?>?>(null) }
-    medWizard?.let { (_, m) ->
-        com.madroid.clockwall.ui.health.MedicineWizard(
-            s, m,
-            onSave = { cb.saveMedicine(it); medWizard = null },
-            onDelete = m?.let { med -> { cb.removeMedicine(med.id); medWizard = null } },
-            onClose = { medWizard = null },
-        )
-        return
-    }
+    Box(Modifier.fillMaxSize()) {
     BoxWithConstraints(Modifier.fillMaxSize().background(C.bg)) {
         val px = Px(maxWidth.value / 1280f, LocalDensity.current)
         CompositionLocalProvider(LocalPx provides px) {
@@ -169,6 +161,16 @@ fun SettingsScreen(s: WallState, syncing: Boolean, cb: SettingsCallbacks, initia
                 }
             }
         }
+    }
+    // Healthcare's wizard: a card over Settings, as over the wall.
+    medWizard?.let { (_, m) ->
+        com.madroid.clockwall.ui.health.MedicineWizard(
+            s, m,
+            onSave = { cb.saveMedicine(it); medWizard = null },
+            onDelete = m?.let { med -> { cb.removeMedicine(med.id); medWizard = null } },
+            onClose = { medWizard = null },
+        )
+    }
     }
 }
 

@@ -250,6 +250,7 @@ class HealthScreens {
 
     // ---- Adding a medicine ----
 
+    /** The design's own example (docs/designs/MedStep1–4), step by step. */
     @Test fun addInFourSteps() {
         show(healthState(9, 0), Overlay.HEALTH)
         compose.onNodeWithTag("health-tab-All medicines").performClick()
@@ -258,33 +259,75 @@ class HealthScreens {
         compose.mainClock.advanceTimeBy(500)
         assertEquals(1, guarded)
         shoot("add-1-who")
-        compose.onNodeWithText("Jamie").performClick()
+        compose.onNodeWithText("Sam").performClick()                    // a person goes straight on
         compose.mainClock.advanceTimeBy(300)
-        compose.onNodeWithTag(WizardTags.NEXT, useUnmergedTree = true).performClick()
-        compose.mainClock.advanceTimeBy(500)
-        compose.onAllNodes(androidx.compose.ui.test.hasSetTextAction())[0].performTextInput("Probiotic")
-        compose.onNodeWithText("Other…").performClick()
-        compose.mainClock.advanceTimeBy(500)
-        compose.onAllNodes(androidx.compose.ui.test.hasSetTextAction())[1].performTextInput("1 sachet")
+        compose.onAllNodes(androidx.compose.ui.test.hasSetTextAction())[0].performTextInput("Cough syrup")
+        compose.onNodeWithText("5 ml").performClick()
         compose.mainClock.advanceTimeBy(500)
         shoot("add-2-what")
         compose.onNodeWithTag(WizardTags.NEXT, useUnmergedTree = true).performClick()
         compose.mainClock.advanceTimeBy(300)
-        compose.onNodeWithText("Morning").performClick()
+        compose.onNodeWithText("Afternoon").performClick()
         compose.mainClock.advanceTimeBy(300)
-        compose.onNodeWithText("With food").performClick()
+        compose.onNodeWithText("Evening").performClick()
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithText("After food").performClick()
         compose.mainClock.advanceTimeBy(500)
         shoot("add-3-when")
         compose.onNodeWithTag(WizardTags.NEXT, useUnmergedTree = true).performClick()
         compose.mainClock.advanceTimeBy(300)
-        compose.onNodeWithText("7 days").performClick()
+        compose.onNodeWithText("5 days").performClick()
         compose.mainClock.advanceTimeBy(500)
         shoot("add-4-how-long")
         compose.onNodeWithTag(WizardTags.SAVE, useUnmergedTree = true).performClick()
         compose.mainClock.advanceTimeBy(300)
         val m = saved.single()
-        assertEquals(listOf("Jamie", "Probiotic", "1 sachet", "[480]", "WITH", "2026-03-12"),
+        assertEquals(listOf("Sam", "Cough syrup", "5 ml", "[780, 1200]", "AFTER", "2026-03-10"),
             listOf(m.who, m.name, m.dose, m.times.toString(), m.food.name, m.end.toString()))
+    }
+
+    @Test fun changeATime() {
+        show(healthState(9, 0), Overlay.HEALTH)
+        compose.onNodeWithTag("health-tab-All medicines").performClick()
+        compose.mainClock.advanceTimeBy(500)
+        compose.onAllNodesWithText("Edit")[0].performClick()                  // Sam's cough syrup, 1 pm and 8 pm
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithTag(WizardTags.NEXT, useUnmergedTree = true).performClick()
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithTag(WizardTags.NEXT, useUnmergedTree = true).performClick()
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithText("1:00 pm").performClick()
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithText("+ 15 min").performClick()
+        compose.mainClock.advanceTimeBy(500)
+        shoot("add-3-change-time")
+        compose.onNodeWithTag(WizardTags.NEXT, useUnmergedTree = true).performClick()
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithText("Who").performClick()                          // a finished step can be tapped
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithTag(WizardTags.NEXT, useUnmergedTree = true).performClick()
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithTag(WizardTags.NEXT, useUnmergedTree = true).performClick()
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithTag(WizardTags.NEXT, useUnmergedTree = true).performClick()
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithTag(WizardTags.SAVE, useUnmergedTree = true).performClick()
+        compose.mainClock.advanceTimeBy(300)
+        assertEquals(listOf(795, 1200), saved.single().times)
+        assertEquals("syrup", saved.single().id)
+    }
+
+    @Test fun someoneElse() {
+        show(healthState(9, 0), Overlay.HEALTH)
+        compose.onNodeWithTag("health-tab-All medicines").performClick()
+        compose.mainClock.advanceTimeBy(500)
+        compose.onNodeWithText("Add a medicine").performClick()
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithText("Someone else").performClick()
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextInput("Robin")
+        compose.mainClock.advanceTimeBy(500)
+        shoot("add-1-someone-else")
     }
 
     @Test fun settingsMedicines() {

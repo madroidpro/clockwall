@@ -91,7 +91,6 @@ private val ChipBg = Color(0xDB0B141B)
 
 /** The page closes by itself after 2 minutes without a touch; the add wizard waits longer, for typing. */
 const val HEALTH_CLOSE_MS = 120_000L
-private const val WIZARD_CLOSE_MS = 600_000L
 
 // ---------- Pieces ----------
 
@@ -284,17 +283,17 @@ fun HealthPage(s: WallState, actions: HealthActions, onClose: () -> Unit) {
     var who by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf<Medicine?>(null) }
     var adding by remember { mutableIntStateOf(0) }
-    val wizard = editing != null || adding > 0
-    OverlaySheet(onClose, closeAfterMs = if (wizard) WIZARD_CLOSE_MS else HEALTH_CLOSE_MS) {
-        if (wizard) {
-            MedicineWizard(
-                s, editing,
-                onSave = { actions.save(it); editing = null; adding = 0; tab = Tab.ALL },
-                onDelete = editing?.let { m -> { actions.remove(m.id); editing = null } },
-                onClose = { editing = null; adding = 0 },
-            )
-            return@OverlaySheet
-        }
+    // The wizard is a card over the dimmed wall (docs/designs/MedStep*), in place of the page; it keeps its own idle time.
+    if (editing != null || adding > 0) {
+        MedicineWizard(
+            s, editing,
+            onSave = { actions.save(it); editing = null; adding = 0; tab = Tab.ALL },
+            onDelete = editing?.let { m -> { actions.remove(m.id); editing = null } },
+            onClose = { editing = null; adding = 0 },
+        )
+        return
+    }
+    OverlaySheet(onClose, closeAfterMs = HEALTH_CLOSE_MS) {
         DesignScreen(Modifier.testTag(HealthTags.PAGE)) {
             val px = LocalPx.current
             Column(Modifier.fillMaxSize().padding(horizontal = px.dp(48), vertical = px.dp(32))) {
