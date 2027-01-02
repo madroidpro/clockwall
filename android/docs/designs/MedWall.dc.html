@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Medicines · 1. The wall, a dose is due (layout A)</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.btn{font-family:inherit;font-size:20px;border-radius:12px;padding:14px 28px;cursor:pointer}
+.pri{border:0;background:#a8d8cc;color:#10201c;font-weight:500}
+.sec{border:1px solid #4b6577;background:transparent;color:#f2f6f7}
+.muted{color:#8fa7b0}
+.mint{color:#a8d8cc}
+.av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:#10201c;font-weight:600;flex:none;box-sizing:border-box}
+.stack .av+.av{margin-left:-7px}
+</style>
+</helmet>
+  <!-- When a dose is due, a medicine card leads the event strip, in amber, with whose it is. Tapping it opens Today's doses. Between doses it shows the next one ('Next dose · 8 pm · Sam'), in the usual colours. A Medicines button joins Timer and Settings in the tap bar. Every layout gets a spot like this (the big layouts use their Next-up panel). -->
+<div style="position:relative;width:1280px;height:800px;overflow:hidden;font-family:Inter,sans-serif;color:#f2f6f7;background:#0f1a22">
+  <svg aria-hidden="true" viewBox="0 0 1280 800" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
+    <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b9fcf"/><stop offset=".6" stop-color="#9fb4c2"/></linearGradient></defs>
+    <rect width="1280" height="480" fill="url(#sky)"/>
+    <circle cx="940" cy="80" r="114" fill="#ffffff" opacity=".25"/><circle cx="940" cy="80" r="58" fill="#fff5d8"/>
+    <rect y="480" width="1280" height="320" fill="#3b6e8c"/><rect y="560" width="1280" height="240" fill="#2a5673"/>
+    <path d="M0 515 Q160 500 320 515 T640 515 T960 515 T1280 515" stroke="#8fb0c2" stroke-width="2" fill="none" opacity=".5"/>
+  </svg>
+  <div style="position:absolute;left:64px;top:37px;width:379px;height:123px;background:#1e2c38;box-sizing:border-box;padding:22px 20px">
+    <div style="display:flex;align-items:center;gap:16px"><span style="font-size:52px;font-weight:300">31°</span><span><div style="font-size:19px">Partly cloudy</div><div class="mint" style="font-size:16px">High 32°&nbsp; Low 21°</div></span></div>
+    <div style="font-size:14px;margin-top:10px"><span style="color:#9bd14b">●</span> AQI 78 · Satisfactory &nbsp;&nbsp;<span style="color:#8cc8ea">Rain likely 3 – 6 pm (75%)</span></div>
+  </div>
+  <div style="position:absolute;left:58px;top:296px;font-size:170px;font-weight:300;letter-spacing:-4px;color:#eef2f3;text-shadow:0 6px 30px rgba(0,0,0,.25)">1:06</div>
+  <div class="mint" style="position:absolute;left:68px;top:497px;font-size:33px">Friday, 6 March</div>
+  <div style="position:absolute;right:40px;top:36px;display:flex;gap:10px">
+    <div style="display:flex;align-items:center;gap:8px;height:46px;padding:0 18px;border-radius:9px;background:rgba(42,61,75,.92);font-size:17px;font-weight:500">⏱ Timer</div>
+    <div style="display:flex;align-items:center;gap:8px;height:46px;padding:0 18px;border-radius:9px;background:rgba(42,61,75,.92);font-size:17px;font-weight:500"><svg viewBox="0 0 24 24" width="20" height="20" style="flex:none"><g transform="rotate(-40 12 12)"><rect x="3" y="8" width="18" height="8" rx="4" fill="none" stroke="#f2f6f7" stroke-width="1.8"/><path d="M12 8v8" stroke="#f2f6f7" stroke-width="1.8"/><path d="M12 8h5a4 4 0 0 1 0 8h-5z" fill="#f2f6f7" opacity=".55"/></g></svg> Medicines</div>
+    <div style="display:flex;align-items:center;height:46px;padding:0 18px;border-radius:9px;background:rgba(42,61,75,.92);font-size:17px;font-weight:500">Settings</div>
+  </div>
+  <div style="position:absolute;left:0;right:0;bottom:0;height:138px;background:#0b141b"></div>
+  <div style="position:absolute;left:64px;bottom:30px"><div class="muted" style="font-size:14px">This week</div><div style="font-size:30px;font-weight:300;line-height:1.15">11 events</div></div>
+  <div style="position:absolute;left:214px;bottom:20px;display:flex;gap:13px">
+    <div style="position:relative;width:300px;height:96px;border-radius:10px;box-sizing:border-box;padding:16px 16px 0 18px;background:#2e2714;border:1px solid #f4c15d">
+      <div style="display:flex;align-items:center;gap:8px;color:#f4c15d;font-size:14px;font-weight:500"><svg viewBox="0 0 24 24" width="18" height="18" style="flex:none"><g transform="rotate(-40 12 12)"><rect x="3" y="8" width="18" height="8" rx="4" fill="none" stroke="#f4c15d" stroke-width="1.8"/><path d="M12 8v8" stroke="#f4c15d" stroke-width="1.8"/><path d="M12 8h5a4 4 0 0 1 0 8h-5z" fill="#f4c15d" opacity=".55"/></g></svg> Due now · 1 pm · 2 medicines</div>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:8px"><span class="stack" style="display:inline-flex"><span class="av" style="width:26px;height:26px;font-size:13px;background:#6cb8ff;border:2px solid #2e2714">S</span><span class="av" style="width:26px;height:26px;font-size:13px;background:#f4c15d;border:2px solid #2e2714">R</span></span><span style="font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Cough syrup, Omega-3</span></div>
+    </div>
+    <div style="width:186px;height:96px;border:1px solid #4b6577;border-radius:10px;box-sizing:border-box;padding:24px 16px;background:#1a2630"><div class="mint" style="font-size:14px">To-do · 4 left</div><div style="font-size:21px;margin-top:4px">○ Buy milk</div></div>
+    <div style="position:relative;width:196px;height:96px;border-radius:10px;box-sizing:border-box;padding:24px 16px 0 18px;background:#1d2830"><div style="position:absolute;left:0;top:10px;bottom:10px;width:5px;border-radius:3px;background:#ff8a7a"></div><div style="position:absolute;right:12px;top:12px"><span class="stack" style="display:inline-flex"><span class="av" style="width:22px;height:22px;font-size:11px;background:#ff8a7a;border:2px solid #1d2830">A</span></span></div><div class="mint" style="font-size:14px">Today · 4:30 pm</div><div style="font-size:21px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:0px">Piano lesson</div></div>
+    <div style="position:relative;width:196px;height:96px;border-radius:10px;box-sizing:border-box;padding:24px 16px 0 18px;background:#1d2830"><div style="position:absolute;left:0;top:10px;bottom:10px;width:5px;border-radius:3px;background:#6cb8ff"></div><div style="position:absolute;right:12px;top:12px"><span class="stack" style="display:inline-flex"><span class="av" style="width:22px;height:22px;font-size:11px;background:#6cb8ff;border:2px solid #1d2830">S</span></span></div><div class="mint" style="font-size:14px">Today · 6:00 pm</div><div style="font-size:21px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:0px">Cricket practice</div></div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

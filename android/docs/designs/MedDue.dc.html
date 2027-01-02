@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Medicines · 4. The reminder at dose time</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.btn{font-family:inherit;font-size:20px;border-radius:12px;padding:14px 28px;cursor:pointer}
+.pri{border:0;background:#a8d8cc;color:#10201c;font-weight:500}
+.sec{border:1px solid #4b6577;background:transparent;color:#f2f6f7}
+.muted{color:#8fa7b0}
+.mint{color:#a8d8cc}
+.av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:#10201c;font-weight:600;flex:none;box-sizing:border-box}
+.stack .av+.av{margin-left:-7px}
+</style>
+</helmet>
+  <!-- At dose time the wall shows who needs what, big enough to read from across the room, with one chime (can be off, or repeat every 5 minutes, in Settings). Taken ticks each person's dose; the reminder closes when all are done. It never covers the wall for more than 2 minutes: after that the amber card in the strip carries on. -->
+<div style="position:relative;width:1280px;height:800px;overflow:hidden;font-family:Inter,sans-serif;color:#f2f6f7;background:#0f1a22">
+  <svg aria-hidden="true" viewBox="0 0 1280 800" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
+    <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b9fcf"/><stop offset=".6" stop-color="#9fb4c2"/></linearGradient></defs>
+    <rect width="1280" height="480" fill="url(#sky)"/>
+    <circle cx="940" cy="80" r="114" fill="#ffffff" opacity=".25"/><circle cx="940" cy="80" r="58" fill="#fff5d8"/>
+    <rect y="480" width="1280" height="320" fill="#3b6e8c"/><rect y="560" width="1280" height="240" fill="#2a5673"/>
+    <path d="M0 515 Q160 500 320 515 T640 515 T960 515 T1280 515" stroke="#8fb0c2" stroke-width="2" fill="none" opacity=".5"/>
+  </svg>
+  <div style="position:absolute;inset:0;background:rgba(6,10,14,.55)"></div>
+  <div style="position:absolute;left:290px;top:150px;width:700px;border-radius:20px;background:#0f1a22;box-sizing:border-box;padding:30px 34px;border:2px solid #f4c15d">
+    <div style="display:flex;align-items:center;gap:12px;color:#f4c15d;font-size:18px;font-weight:500"><svg viewBox="0 0 24 24" width="26" height="26" style="flex:none"><g transform="rotate(-40 12 12)"><rect x="3" y="8" width="18" height="8" rx="4" fill="none" stroke="#f4c15d" stroke-width="1.8"/><path d="M12 8v8" stroke="#f4c15d" stroke-width="1.8"/><path d="M12 8h5a4 4 0 0 1 0 8h-5z" fill="#f4c15d" opacity=".55"/></g></svg> Medicine time · 1:00 pm</div>
+    <div style="margin-top:20px;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;align-items:center;gap:18px"><span class="av" style="width:56px;height:56px;font-size:29px;background:#6cb8ff;border:2px solid #0f1a22">S</span><div style="flex:1"><div style="font-size:30px">Sam · Cough syrup</div><div class="muted" style="font-size:18px">5 ml · after lunch · shake well</div></div>
+        <div style="display:flex;align-items:center;height:52px;padding:0 24px;border-radius:26px;background:#f4c15d;color:#1d1605;font-size:18px;font-weight:600">Taken</div></div>
+      <div style="height:1px;background:#22323d"></div>
+      <div style="display:flex;align-items:center;gap:18px"><span class="av" style="width:56px;height:56px;font-size:29px;background:#f4c15d;border:2px solid #0f1a22">R</span><div style="flex:1"><div style="font-size:30px">Robin · Omega-3</div><div class="muted" style="font-size:18px">2 capsules · with food</div></div>
+        <div style="display:flex;align-items:center;height:52px;padding:0 24px;border-radius:26px;background:#f4c15d;color:#1d1605;font-size:18px;font-weight:600">Taken</div></div>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:26px"><button class="btn sec" style="font-size:16px;padding:10px 18px;">Remind me in 10 minutes</button><button class="btn sec" style="font-size:16px;padding:10px 18px;">Skip this time</button><span style="flex:1"></span><button class="btn sec" style="font-size:16px;padding:10px 18px;">Open medicines</button></div>
+    <div class="muted" style="font-size:14px;margin-top:16px">A soft chime plays once. If nobody taps, the card stays on the wall strip until the dose is ticked.</div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

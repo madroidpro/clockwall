@@ -295,6 +295,60 @@
       "h": 800,
       "title": "People · 7. QR setup page (computer)",
       "is_interactive": true
+    },
+    {
+      "file": "MedWall.dc.html",
+      "x": 0,
+      "y": 12408,
+      "w": 1280,
+      "h": 800,
+      "title": "Medicines · 1. The wall, a dose is due",
+      "is_interactive": true
+    },
+    {
+      "file": "MedToday.dc.html",
+      "x": 1360,
+      "y": 12408,
+      "w": 1280,
+      "h": 800,
+      "title": "Medicines · 2. Today's doses",
+      "is_interactive": true
+    },
+    {
+      "file": "MedAdd.dc.html",
+      "x": 2720,
+      "y": 12408,
+      "w": 1280,
+      "h": 800,
+      "title": "Medicines · 3. Add a medicine",
+      "is_interactive": true
+    },
+    {
+      "file": "MedDue.dc.html",
+      "x": 0,
+      "y": 13408,
+      "w": 1280,
+      "h": 800,
+      "title": "Medicines · 4. The reminder at dose time",
+      "is_interactive": true
+    },
+    {
+      "file": "MedWeek.dc.html",
+      "x": 1360,
+      "y": 13408,
+      "w": 1280,
+      "h": 800,
+      "title": "Medicines · 5. The last 7 days",
+      "is_interactive": true
+    },
+    {
+      "file": "MedSettings.dc.html",
+      "x": 2720,
+      "y": 13408,
+      "w": 1280,
+      "h": 800,
+      "title": "Medicines · 6. Settings → Medicines",
+      "is_interactive": true
     }
   ],
   "annotations": [
@@ -359,6 +413,15 @@
       "w": 240,
       "maxW": 5360,
       "text": "Colour per family member (proposal, for review): web and Android",
+      "kind": "title1"
+    },
+    {
+      "id": "medicines",
+      "x": 0,
+      "y": 12108,
+      "w": 240,
+      "maxW": 3920,
+      "text": "Medicine schedule (proposal, for review): Android",
       "kind": "title1"
     }
   ],

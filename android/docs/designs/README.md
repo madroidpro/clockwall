@@ -15,3 +15,8 @@ Colour per family member (proposal, for review): `People*.dc.html`. Each person 
 a colour from eight, and their initial. Events show a colour bar and initials on the wall, in the week view (where
 the names also filter) and on the big layouts. The family calendar stays as it is today. Set up on Android in
 Settings → Calendar or with one QR code; on Windows, one line per person in the calendar link file.
+
+Medicine schedule (proposal, for review): `Med*.dc.html`. Medicines are added on the tablet, each with whose it is
+(the People colours), a dose, times each day, which days and for how long. At dose time the wall shows a reminder
+card and a chime, the event strip leads with an amber "Due now" card, and Medicines (Today, Week, All medicines)
+ticks doses off. Everything stays on the tablet: no account, no upload, not in backups.
