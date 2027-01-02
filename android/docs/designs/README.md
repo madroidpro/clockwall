@@ -35,3 +35,9 @@ grouped the way the meal is put together. Each dish has food groups after ICMR-N
 millets called out), guessed from a South Indian word list and confirmed once. The week shows coloured dots per meal
 and a plain-words balance strip; Fill the gaps can lean towards what the week is short of. Groups, not grams: a
 nudge, not diet advice. The dish list follows the wall's location (South Indian for the southern states).
+
+Light and dark pages (proposal, for review, Android only): `ThemeSettings*.dc.html`, `Light*.dc.html`. Settings →
+Clock & night gets an Appearance choice: light by day and dark at night (the default, using the night hours), the
+tablet's own setting, always light or always dark. It changes Settings and the pages over the wall (week, month, to-do,
+weather, Healthcare, Meals, the timer's screens); the wall's sky or photos and its dark-glass panels stay as they are.
+In light, the accent mint becomes a deeper green (#2f7d6b) and amber and coral darken, so text keeps its contrast.
