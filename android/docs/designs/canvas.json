@@ -311,43 +311,79 @@
       "y": 12408,
       "w": 1280,
       "h": 800,
-      "title": "Medicines · 2. Today's doses",
-      "is_interactive": true
-    },
-    {
-      "file": "MedAdd.dc.html",
-      "x": 2720,
-      "y": 12408,
-      "w": 1280,
-      "h": 800,
-      "title": "Medicines · 3. Add a medicine",
+      "title": "Healthcare · 2. Today's doses",
       "is_interactive": true
     },
     {
       "file": "MedDue.dc.html",
+      "x": 2720,
+      "y": 12408,
+      "w": 1280,
+      "h": 800,
+      "title": "Medicines · 3. The reminder at dose time",
+      "is_interactive": true
+    },
+    {
+      "file": "MedStep1.dc.html",
       "x": 0,
       "y": 13408,
       "w": 1280,
       "h": 800,
-      "title": "Medicines · 4. The reminder at dose time",
+      "title": "Add a medicine · 4. Who is it for?",
       "is_interactive": true
     },
     {
-      "file": "MedWeek.dc.html",
+      "file": "MedStep2.dc.html",
       "x": 1360,
       "y": 13408,
       "w": 1280,
       "h": 800,
-      "title": "Medicines · 5. The last 7 days",
+      "title": "Add a medicine · 5. What is it?",
       "is_interactive": true
     },
     {
-      "file": "MedSettings.dc.html",
+      "file": "MedStep3.dc.html",
       "x": 2720,
       "y": 13408,
       "w": 1280,
       "h": 800,
-      "title": "Medicines · 6. Settings → Medicines",
+      "title": "Add a medicine · 6. When?",
+      "is_interactive": true
+    },
+    {
+      "file": "MedStep4.dc.html",
+      "x": 0,
+      "y": 14408,
+      "w": 1280,
+      "h": 800,
+      "title": "Add a medicine · 7. For how long?",
+      "is_interactive": true
+    },
+    {
+      "file": "MedCalendar.dc.html",
+      "x": 1360,
+      "y": 14408,
+      "w": 1280,
+      "h": 800,
+      "title": "Healthcare · 8. From Google Calendar",
+      "is_interactive": true
+    },
+    {
+      "file": "MedWeek.dc.html",
+      "x": 2720,
+      "y": 14408,
+      "w": 1280,
+      "h": 800,
+      "title": "Healthcare · 9. The last 7 days",
+      "is_interactive": true
+    },
+    {
+      "file": "MedSettings.dc.html",
+      "x": 0,
+      "y": 15408,
+      "w": 1280,
+      "h": 800,
+      "title": "Medicines · 10. Settings → Medicines",
       "is_interactive": true
     }
   ],
@@ -421,7 +457,7 @@
       "y": 12108,
       "w": 240,
       "maxW": 3920,
-      "text": "Medicine schedule (proposal, for review): Android",
+      "text": "Healthcare: medicine schedule (proposal, for review): Android only",
       "kind": "title1"
     }
   ],
