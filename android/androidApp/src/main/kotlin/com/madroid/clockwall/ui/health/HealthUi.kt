@@ -179,13 +179,14 @@ fun HealthChip(s: WallState, onOpen: () -> Unit, modifier: Modifier = Modifier) 
             .tap(onOpen).padding(horizontal = w.vw(1.3f)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(w.vw(4.4f)).clip(CircleShape).background(t.color.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-            PillIcon(w.vw(2.6f), t.color)
+        Box(Modifier.size(w.vw(3.8f)).clip(CircleShape).background(t.color.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+            PillIcon(w.vw(2.3f), t.color)
         }
-        Spacer(Modifier.width(w.vw(1.1f)))
-        Column {
-            Line(t.head, w.text(1.35f, t.color, FontWeight.Medium))
-            Line(t.sub, w.text(1.15f, WallColors.text), Modifier.padding(top = w.vw(0.35f)))
+        Spacer(Modifier.width(w.vw(0.9f)))
+        // Long names and "Next dose · 10:30 pm" shrink to fit the chip's fixed width before they're cut off.
+        Column(Modifier.weight(1f)) {
+            com.madroid.clockwall.ui.wall.FitText(t.head, 1.35f, 0.9f, { v -> w.text(v, t.color, FontWeight.Medium) }, Modifier.fillMaxWidth())
+            com.madroid.clockwall.ui.wall.FitText(t.sub, 1.15f, 0.9f, { v -> w.text(v, WallColors.text) }, Modifier.fillMaxWidth().padding(top = w.vw(0.35f)))
         }
     }
 }

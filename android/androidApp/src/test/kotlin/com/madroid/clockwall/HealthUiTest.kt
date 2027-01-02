@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -174,6 +175,24 @@ class HealthScreens {
     @Test fun wallF() = chipSpot(Layout.F)
     @Test fun wallG() = chipSpot(Layout.G)
     @Test fun wallH() = chipSpot(Layout.H)
+
+    /** "Next dose · 9:30 pm" used to be cut off; now it shrinks to fit. */
+    @Test fun longChipTextFits() {
+        val h = Demo.healthData()
+        val done = h.ticks + listOf("med|iron|2026-03-06|480", "med|syrup|2026-03-06|780", "med|syrup|2026-03-06|1200")
+            .associateWith { Tick(Mark.TAKEN, Demo.at(20, 5)) }
+        show(Demo.state(Demo.at(20, 10), Layout.C, people = true, health = h.copy(ticks = done)))
+        shoot("wall-C-evening")
+        val texts = compose.onAllNodesWithText("Next dose · 9:30 pm", useUnmergedTree = true).fetchSemanticsNodes()
+        assertEquals(1, texts.size)
+        val chip = compose.onNodeWithTag(HealthTags.CHIP, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val line = texts[0].boundsInRoot
+        assertTrue("the line fits in the chip", line.right <= chip.right + 1)
+        val layout = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        compose.onAllNodesWithText("Next dose · 9:30 pm", useUnmergedTree = true)[0]
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(layout) }
+        assertTrue("not cut off with …", !layout[0].isLineEllipsized(0))
+    }
 
     @Test fun offInSettingsMeansNoChip() {
         show(healthState(13, 5) { it.copy(healthOnWall = false) })
